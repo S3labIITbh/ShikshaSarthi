@@ -66,7 +66,8 @@ import {
   ArrowRight,
   TrendingDown,
   Minus,
-  MessageSquare
+  MessageSquare,
+  Compass
 } from "lucide-react";
 import SubjectIcon from "@/components/SubjectIcon";
 import { getCurrentUser } from "@/lib/session";
@@ -117,6 +118,7 @@ const StudentDashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [language, setLanguage] = useState(() => localStorage.getItem("appLanguage") || "hi");
   const [enrolledClassLabel, setEnrolledClassLabel] = useState("");
+  const [monthlyAttendance, setMonthlyAttendance] = useState<number | null>(null);
 
   useEffect(() => {
     const handleLanguageChange = (event: Event) => {
@@ -144,6 +146,14 @@ const StudentDashboard: React.FC = () => {
             .then((res) => {
               setStudent(res.data);
               setLoading(false);
+              axios
+                .get(`${API_URL}/api/attendance/student/${encodeURIComponent(studentId)}/monthly`)
+                .then((aRes) => {
+                  if (typeof aRes.data?.percentage === "number") {
+                    setMonthlyAttendance(aRes.data.percentage);
+                  }
+                })
+                .catch(() => {});
             })
             .catch((error) => {
               console.error("Failed to fetch student data:", error);
@@ -337,7 +347,7 @@ const StudentDashboard: React.FC = () => {
             </div>
 
             {/* Quick Info Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-6">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
               <Card className="glass-card border-0 border-l-4 border-l-edu-blue">
                 <CardContent className="pt-4">
                   <div className="flex items-center justify-between">
@@ -396,6 +406,20 @@ const StudentDashboard: React.FC = () => {
                       <p className="text-lg font-bold text-cyan-700">{student?.adaptiveRating?.rating || (isHindi ? "शुरू करें" : "Start")}</p>
                     </div>
                     <BrainCircuit className="h-8 w-8 text-cyan-500/40" />
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="glass-card border-0 border-l-4 border-l-emerald-500">
+                <CardContent className="pt-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm text-gray-600">{isHindi ? "मासिक उपस्थिति" : "Attendance"}</p>
+                      <p className="text-lg font-bold text-emerald-700">
+                        {monthlyAttendance !== null ? `${monthlyAttendance}%` : "100%"}
+                      </p>
+                    </div>
+                    <Calendar className="h-8 w-8 text-emerald-500/30" />
                   </div>
                 </CardContent>
               </Card>
@@ -476,6 +500,39 @@ const StudentDashboard: React.FC = () => {
                 <Link to="/student/my-classes" className="w-full">
                   <Button variant="outline" className="w-full border-emerald-600 text-emerald-700 hover:bg-emerald-50">
                     {isHindi ? "Classes खोलें" : "Open Classes"}
+                  </Button>
+                </Link>
+              </CardFooter>
+            </Card>
+
+            <Card className="border-2 border-indigo-300/30 hover:border-indigo-400/50 transition-colors bg-gradient-to-br from-indigo-50 to-white">
+              <CardHeader>
+                <div className="flex items-start justify-between">
+                  <div>
+                    <Award className="h-10 w-10 text-indigo-600 mb-2" />
+                    <CardTitle className="flex items-center gap-2">
+                      {isHindi ? "यूनिट टेस्ट एवं परीक्षा रिपोर्ट" : "Unit Test Report Card"}
+                      <Badge className="bg-indigo-600">2026</Badge>
+                    </CardTitle>
+                    <CardDescription>
+                      {isHindi
+                        ? "अपने सभी यूनिट टेस्ट और त्रैमासिक परीक्षा अंक देखें"
+                        : "View your Unit Test & Quarterly examination marksheet"}
+                    </CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-gray-500">
+                  {isHindi
+                    ? "जुलाई, अगस्त यूनिट टेस्ट और सितंबर त्रैमासिक परीक्षा के विषयवार अंक, कुल प्राप्तांक, प्रतिशत एवं श्रेणी।"
+                    : "Access subject-wise marks, totals, percentages, and divisions for July, August, and Quarterly exams."}
+                </p>
+              </CardContent>
+              <CardFooter>
+                <Link to="/student/exam-results" className="w-full">
+                  <Button className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium">
+                    {isHindi ? "प्रगति पत्रक देखें" : "View My Report Card"}
                   </Button>
                 </Link>
               </CardFooter>
@@ -612,6 +669,39 @@ const StudentDashboard: React.FC = () => {
                 <Link to="/student/feedback" className="w-full">
                   <Button variant="outline" className="w-full border-teal-500 text-teal-600 hover:bg-teal-500/10">
                     Give Feedback
+                  </Button>
+                </Link>
+              </CardFooter>
+            </Card>
+
+            <Card className="group relative overflow-hidden border-0 bg-gradient-to-br from-indigo-600/95 via-blue-600/90 to-purple-700/95 text-white shadow-lg backdrop-blur-xl transition hover:-translate-y-1 hover:shadow-xl md:col-span-2 xl:col-span-1">
+              <CardHeader>
+                <div className="flex items-start justify-between">
+                  <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-white/15 text-white">
+                    <Compass className="h-7 w-7" />
+                  </div>
+                  <Badge className="bg-white/20 text-cyan-200 border-0 text-[10px]">
+                    {isHindi ? "कक्षा 8–12" : "Grades 8–12"}
+                  </Badge>
+                </div>
+                <CardTitle className="text-xl">
+                  {isHindi ? "करियर मार्गदर्शन एवं आत्म-खोज" : "Career Discovery & Counselling"}
+                </CardTitle>
+                <CardDescription className="text-indigo-100">
+                  {isHindi ? "भविष्य की दिशा, बुद्धि परीक्षण व रोडमैप" : "Aptitude assessment, self-discovery & roadmaps"}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-indigo-50">
+                  {isHindi
+                    ? "अपनी रुचियों, खूबियों और 10वीं/12वीं के बाद सही करियर स्ट्रीम (PCM, PCB, कॉमर्स, आर्ट्स, आदि) का पता लगाएँ।"
+                    : "Discover your passions, practical problem-solving aptitude, and ideal post-10th/12th career pathways."}
+                </p>
+              </CardContent>
+              <CardFooter>
+                <Link to="/student/counselling" className="w-full">
+                  <Button className="w-full bg-white text-indigo-700 hover:bg-cyan-50 font-bold shadow-md">
+                    {isHindi ? "करियर हब खोलें" : "Explore Career Hub"}
                   </Button>
                 </Link>
               </CardFooter>

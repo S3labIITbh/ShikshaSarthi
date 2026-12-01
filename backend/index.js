@@ -62,6 +62,10 @@ const phaseTwoUpdateRoutes = require("./routes/update");
 const backupRoutes = require("./routes/backup");
 const awsRoutes = require("./routes/aws");
 const notificationRoutes = require("./routes/notifications");
+const counsellingRoutes = require("./routes/counselling");
+const attendanceRoutes = require("./routes/attendance");
+const examResultRoutes = require("./routes/examResults");
+const academicAnalyticsRoutes = require("./routes/academicAnalytics");
 const helmet = require("helmet");
 const { mongoSanitize, globalRateLimiter } = require("./middleware/security");
 
@@ -141,15 +145,23 @@ mongoose
   });
 
 app.use("/questions", questionRoutes);
+app.use("/api/questions", questionRoutes);
 app.use("/quizzes", quizRoutes);
+app.use("/api/quizzes", quizRoutes);
 app.use("/students", studentRoutes);
+app.use("/api/students", studentRoutes);
 app.use("/teachers", teacherRoutes);
+app.use("/api/teachers", teacherRoutes);
 app.use("/reports", reportRoutes);
+app.use("/api/reports", reportRoutes);
 app.use("/schools", schoolRoutes);
+app.use("/api/schools", schoolRoutes);
 app.use("/vocab", vocabRoutes);
+app.use("/api/vocab", vocabRoutes);
 app.use("/superadmin", superAdminRoutes);
 app.use("/schooladmin", schoolAdminRoutes);
 app.use("/classes", classRoutes);
+app.use("/api/classes", classRoutes);
 app.use("/video-questions", videoQuestionRoutes);
 app.use("/audio-questions", audioQuestionRoutes);
 app.use("/puzzles", puzzlesRoutes);
@@ -170,6 +182,12 @@ app.use("/api/update", requireAuth("superadmin"), phaseTwoUpdateRoutes);
 app.use("/api/backup", requireAuth("superadmin"), backupRoutes);
 app.use("/api/aws", requireAuth("superadmin"), awsRoutes);
 app.use("/notifications", notificationRoutes);
+app.use("/api/notifications", notificationRoutes);
+app.use("/api/counselling", counsellingRoutes);
+app.use("/api/attendance", attendanceRoutes);
+app.use("/api/exam-results", examResultRoutes);
+app.use("/exam-results", examResultRoutes);
+app.use("/api/academic-analytics", academicAnalyticsRoutes);
 
 const frontendDistDir = process.env.FRONTEND_DIST_DIR
   ? path.resolve(process.env.FRONTEND_DIST_DIR)

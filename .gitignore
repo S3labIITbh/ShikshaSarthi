@@ -72,3 +72,6 @@ videoQuestionsData.json
 backend/videoQuestionsData.json
 shikshasarthi-launcher/data/
 shikshasarthi-launcher/desktop-wrapper/launcher-data/
+
+# Real student result sheets (personal data) - never commit
+XII_2026_Result*.xlsx

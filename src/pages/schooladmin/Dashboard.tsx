@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { useToast } from "@/components/ui/use-toast";
-import { Users, GraduationCap, PlusCircle, School, Eye, MessageSquare, Key, Copy, Check, Activity, Cloud, Server, Wifi, RefreshCw, Trash2 } from 'lucide-react';
+import { Users, GraduationCap, PlusCircle, School, Eye, MessageSquare, Key, Copy, Check, Activity, Cloud, Server, Wifi, RefreshCw, Trash2, FileSpreadsheet, Compass, TrendingUp } from 'lucide-react';
 import axios from 'axios';
 import {
   Dialog,
@@ -360,7 +360,7 @@ const SchoolAdminDashboard: React.FC = () => {
           </div>
 
           {/* Quick Actions */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
             <Card className="border-2 border-edu-blue/20 hover:border-edu-blue/40 transition-colors">
               <CardHeader>
                 <div className="flex items-start justify-between">
@@ -368,12 +368,80 @@ const SchoolAdminDashboard: React.FC = () => {
                     <CardTitle className="text-xl mb-1">Register New Users</CardTitle>
                     <CardDescription>Add teachers or students to your school</CardDescription>
                   </div>
-                  <PlusCircle className="h-8 w-8 text-edu-blue" />
+                  <PlusCircle className="h-8 w-8 text-edu-blue shrink-0" />
                 </div>
               </CardHeader>
               <CardContent>
                 <Link to="/register">
                   <Button className="w-full">Register</Button>
+                </Link>
+              </CardContent>
+            </Card>
+
+            <Card className="border-2 border-emerald-500/20 hover:border-emerald-500/40 transition-colors">
+              <CardHeader>
+                <div className="flex items-start justify-between">
+                  <div>
+                    <CardTitle className="text-xl mb-1">DO Office Progress Reports</CardTitle>
+                    <CardDescription>Monthly attendance & quiz performance dossiers</CardDescription>
+                  </div>
+                  <FileSpreadsheet className="h-8 w-8 text-emerald-600 shrink-0" />
+                </div>
+              </CardHeader>
+              <CardContent>
+                <Link to="/schooladmin/attendance-reports">
+                  <Button className="w-full bg-emerald-600 hover:bg-emerald-700 text-white">View DO Reports</Button>
+                </Link>
+              </CardContent>
+            </Card>
+
+            <Card className="border-2 border-indigo-500/20 hover:border-indigo-500/40 transition-colors">
+              <CardHeader>
+                <div className="flex items-start justify-between">
+                  <div>
+                    <CardTitle className="text-xl mb-1">Career Counselling</CardTitle>
+                    <CardDescription>Student questionnaires & stream guidance</CardDescription>
+                  </div>
+                  <Compass className="h-8 w-8 text-indigo-600 shrink-0" />
+                </div>
+              </CardHeader>
+              <CardContent>
+                <Link to="/teacher/counselling">
+                  <Button className="w-full bg-indigo-600 hover:bg-indigo-700 text-white">View Counselling</Button>
+                </Link>
+              </CardContent>
+            </Card>
+
+            <Card className="border-2 border-teal-500/20 hover:border-teal-500/40 transition-colors">
+              <CardHeader>
+                <div className="flex items-start justify-between">
+                  <div>
+                    <CardTitle className="text-xl mb-1">Unit Test & Exam Marksheets</CardTitle>
+                    <CardDescription>Direct marks entry, class tests & Board compliance</CardDescription>
+                  </div>
+                  <FileSpreadsheet className="h-8 w-8 text-teal-600 shrink-0" />
+                </div>
+              </CardHeader>
+              <CardContent>
+                <Link to="/schooladmin/exam-results">
+                  <Button className="w-full bg-teal-600 hover:bg-teal-700 text-white">Open Marksheet Manager</Button>
+                </Link>
+              </CardContent>
+            </Card>
+
+            <Card className="border-2 border-purple-500/20 hover:border-purple-500/40 transition-colors">
+              <CardHeader>
+                <div className="flex items-start justify-between">
+                  <div>
+                    <CardTitle className="text-xl mb-1">Academic Performance Analytics</CardTitle>
+                    <CardDescription>Subject mastery radar & class progression</CardDescription>
+                  </div>
+                  <TrendingUp className="h-8 w-8 text-purple-600 shrink-0" />
+                </div>
+              </CardHeader>
+              <CardContent>
+                <Link to="/schooladmin/class-analytics">
+                  <Button className="w-full bg-purple-600 hover:bg-purple-700 text-white">Open Analytics & Progression</Button>
                 </Link>
               </CardContent>
             </Card>
@@ -385,7 +453,7 @@ const SchoolAdminDashboard: React.FC = () => {
                     <CardTitle className="text-xl mb-1">Feedback Management</CardTitle>
                     <CardDescription>Create and manage feedback forms</CardDescription>
                   </div>
-                  <MessageSquare className="h-8 w-8 text-green-600" />
+                  <MessageSquare className="h-8 w-8 text-green-600 shrink-0" />
                 </div>
               </CardHeader>
               <CardContent>

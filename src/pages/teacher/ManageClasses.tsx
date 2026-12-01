@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { toast } from '@/components/ui/use-toast';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
-import { BookOpen, FileText, Megaphone, PlusCircle, Trash2, Upload, Users } from 'lucide-react';
+import { BookOpen, FileText, Megaphone, PlusCircle, Trash2, Upload, Users, Calendar, FileSpreadsheet, TrendingUp } from 'lucide-react';
 import axios from 'axios';
 import Cookies from 'js-cookie';
 
@@ -209,10 +209,32 @@ const ManageClasses: React.FC = () => {
                           <CardTitle>Class {selectedClass.className} - {selectedClass.subject}</CardTitle>
                           <CardDescription>{selectedClass.description || 'Classroom workspace'}</CardDescription>
                         </div>
-                        <Button variant="outline" onClick={() => navigate(`/teacher/class/${selectedClass.classId}/students`)}>
-                          <Users className="mr-2 h-4 w-4" />
-                          Manage Students
-                        </Button>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button variant="outline" onClick={() => navigate(`/teacher/class/${selectedClass.classId}/attendance`)}>
+                            <Calendar className="mr-2 h-4 w-4 text-blue-600" />
+                            Attendance & Progress
+                          </Button>
+                          <Button variant="outline" onClick={() => navigate(`/teacher/class/${selectedClass.classId}/students`)}>
+                            <Users className="mr-2 h-4 w-4" />
+                            Manage Students
+                          </Button>
+                          <Button
+                            variant="outline"
+                            onClick={() => navigate('/teacher/exam-results')}
+                            className="border-emerald-600 text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/50"
+                          >
+                            <FileSpreadsheet className="mr-2 h-4 w-4 text-emerald-600" />
+                            Unit Test Marksheets
+                          </Button>
+                          <Button
+                            variant="outline"
+                            onClick={() => navigate('/teacher/class-analytics')}
+                            className="border-indigo-600 text-indigo-700 hover:bg-indigo-50 dark:hover:bg-indigo-950/50"
+                          >
+                            <TrendingUp className="mr-2 h-4 w-4 text-indigo-600" />
+                            Performance Analytics
+                          </Button>
+                        </div>
                       </div>
                     </CardHeader>
                     <CardContent className="grid gap-3 sm:grid-cols-3">

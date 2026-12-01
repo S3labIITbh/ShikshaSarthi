@@ -22,6 +22,11 @@ const QuizReport = require("../models/QuizReport");
 const VocabularyChapter = require("../models/VocabularyChapter");
 const ClassDocument = require("../models/ClassDocument");
 const ClassAnnouncement = require("../models/ClassAnnouncement");
+const CounsellingQuestionnaire = require("../models/CounsellingQuestionnaire");
+const CounsellingAssessment = require("../models/CounsellingAssessment");
+const CounsellingFeedback = require("../models/CounsellingFeedback");
+const Attendance = require("../models/Attendance");
+const ExamResult = require("../models/ExamResult");
 
 const SYNC_MODELS = {
   questions: Question,
@@ -48,6 +53,11 @@ const SYNC_MODELS = {
   vocabularyChapters: VocabularyChapter,
   classDocuments: ClassDocument,
   classAnnouncements: ClassAnnouncement,
+  counsellingQuestionnaires: CounsellingQuestionnaire,
+  counsellingAssessments: CounsellingAssessment,
+  counsellingFeedbacks: CounsellingFeedback,
+  attendances: Attendance,
+  examResults: ExamResult,
 };
 
 const SYNC_COLLECTIONS = Object.keys(SYNC_MODELS);

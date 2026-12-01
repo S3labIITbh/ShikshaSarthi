@@ -90,6 +90,19 @@ router.post('/create', async (req, res) => {
   }
 });
 
+// Get all feedback forms (optional ?schoolId= query)
+router.get('/', async (req, res) => {
+  try {
+    const { schoolId } = req.query;
+    const filter = schoolId ? { schoolId } : {};
+    const forms = await FeedbackForm.find(filter).sort({ createdAt: -1 });
+    res.status(200).json({ forms });
+  } catch (error) {
+    console.error('Error fetching feedback forms:', error);
+    res.status(500).json({ message: 'Failed to fetch feedback forms', error: error.message });
+  }
+});
+
 // Get all feedback forms for a school
 router.get('/school/:schoolId', async (req, res) => {
   try {

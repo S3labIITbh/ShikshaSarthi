@@ -18,7 +18,11 @@ import {
   Video,
   Database,
   IdCard,
-  Phone
+  Phone,
+  Compass,
+  FileSpreadsheet,
+  TrendingUp,
+  Award
 } from 'lucide-react';
 import SubjectIcon from '@/components/SubjectIcon';
 
@@ -289,18 +293,65 @@ const TeacherDashboard: React.FC = () => {
           {/* Main Actions */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
 
+            <Card className="glass-card border-0 ring-1 ring-emerald-500/20 flex flex-col justify-between">
+              <CardHeader>
+                <div className="flex items-start justify-between">
+                  <div>
+                    <CardTitle className="text-xl mb-1">Unit Test & Exam Marksheets</CardTitle>
+                    <CardDescription>Class XII Unit Tests & Quarterly Exam records</CardDescription>
+                  </div>
+                  <FileSpreadsheet className="h-8 w-8 text-emerald-600 shrink-0" />
+                </div>
+              </CardHeader>
+              <CardContent className="flex-1">
+                <p className="text-sm text-gray-500">
+                  Enter, edit, and analyze Unit Test and Quarterly marks directly on the platform without manual spreadsheets. Live calculation, action-needed diagnostics, division tracking, and official export.
+                </p>
+              </CardContent>
+              <CardFooter>
+                <Link to="/teacher/exam-results" className="w-full">
+                  <Button variant="outline" className="w-full border-emerald-600 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/20">
+                    Open Marksheet Manager
+                  </Button>
+                </Link>
+              </CardFooter>
+            </Card>
 
-            <Card className="glass-card border-0 ring-1 ring-edu-green/20">
+            <Card className="glass-card border-0 ring-1 ring-indigo-500/20 flex flex-col justify-between">
+              <CardHeader>
+                <div className="flex items-start justify-between">
+                  <div>
+                    <CardTitle className="text-xl mb-1">Class Performance Analytics</CardTitle>
+                    <CardDescription>Subject mastery radar & student support roster</CardDescription>
+                  </div>
+                  <TrendingUp className="h-8 w-8 text-indigo-600 shrink-0" />
+                </div>
+              </CardHeader>
+              <CardContent className="flex-1">
+                <p className="text-sm text-gray-500">
+                  Subject mastery spider radar charts, longitudinal multi-term progression, subject benchmarks, and detailed student support rosters.
+                </p>
+              </CardContent>
+              <CardFooter>
+                <Link to="/teacher/class-analytics" className="w-full">
+                  <Button variant="outline" className="w-full border-indigo-600 text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/20">
+                    Open Performance Analytics
+                  </Button>
+                </Link>
+              </CardFooter>
+            </Card>
+
+            <Card className="glass-card border-0 ring-1 ring-edu-green/20 flex flex-col justify-between">
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div>
                     <CardTitle className="text-xl mb-1">Manage Classes</CardTitle>
                     <CardDescription>Create classes and manage students</CardDescription>
                   </div>
-                  <Layers className="h-8 w-8 text-edu-green" />
+                  <Layers className="h-8 w-8 text-edu-green shrink-0" />
                 </div>
               </CardHeader>
-              <CardContent>
+              <CardContent className="flex-1">
                 <p className="text-sm text-gray-500">
                   Create and manage your classes by subject. Add or remove students from each class.
                 </p>
@@ -314,17 +365,17 @@ const TeacherDashboard: React.FC = () => {
               </CardFooter>
             </Card>
 
-            <Card className="glass-card border-0 ring-1 ring-edu-purple/20">
+            <Card className="glass-card border-0 ring-1 ring-edu-purple/20 flex flex-col justify-between">
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div>
                     <CardTitle className="text-xl mb-1">Quiz Analytics</CardTitle>
                     <CardDescription>View performance reports and statistics</CardDescription>
                   </div>
-                  <BarChart className="h-8 w-8 text-edu-purple" />
+                  <BarChart className="h-8 w-8 text-edu-purple shrink-0" />
                 </div>
               </CardHeader>
-              <CardContent>
+              <CardContent className="flex-1">
                 <p className="text-sm text-gray-500">
                   See detailed analytics on student performance, question difficulty, and more for each quiz you've created.
                 </p>
@@ -338,17 +389,17 @@ const TeacherDashboard: React.FC = () => {
               </CardFooter>
             </Card>
 
-            <Card className="glass-card border-0 ring-1 ring-orange-500/20">
+            <Card className="glass-card border-0 ring-1 ring-orange-500/20 flex flex-col justify-between">
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div>
                     <CardTitle className="text-xl mb-1">Give Feedback</CardTitle>
                     <CardDescription>Provide feedback on school forms</CardDescription>
                   </div>
-                  <MessageSquare className="h-8 w-8 text-orange-600" />
+                  <MessageSquare className="h-8 w-8 text-orange-600 shrink-0" />
                 </div>
               </CardHeader>
-              <CardContent>
+              <CardContent className="flex-1">
                 <p className="text-sm text-gray-500">
                   View and submit feedback forms created by your school administration.
                 </p>
@@ -362,17 +413,17 @@ const TeacherDashboard: React.FC = () => {
               </CardFooter>
             </Card>
 
-            <Card className="glass-card border-0 ring-1 ring-teal-500/20">
+            <Card className="glass-card border-0 ring-1 ring-teal-500/20 flex flex-col justify-between">
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div>
                     <CardTitle className="text-xl mb-1">Question Bank</CardTitle>
                     <CardDescription>Browse all questions in the database</CardDescription>
                   </div>
-                  <Database className="h-8 w-8 text-teal-600" />
+                  <Database className="h-8 w-8 text-teal-600 shrink-0" />
                 </div>
               </CardHeader>
-              <CardContent>
+              <CardContent className="flex-1">
                 <p className="text-sm text-gray-500">
                   View all questions stored in the database along with their options and correct answers.
                 </p>
@@ -381,6 +432,30 @@ const TeacherDashboard: React.FC = () => {
                 <Link to="/teacher/all-questions" className="w-full">
                   <Button variant="outline" className="w-full border-teal-600 text-teal-600 hover:bg-teal-50">
                     View Questions
+                  </Button>
+                </Link>
+              </CardFooter>
+            </Card>
+
+            <Card className="glass-card border-0 ring-1 ring-indigo-500/20 flex flex-col justify-between">
+              <CardHeader>
+                <div className="flex items-start justify-between">
+                  <div>
+                    <CardTitle className="text-xl mb-1">Career Counselling</CardTitle>
+                    <CardDescription>Student discovery & teacher evaluations</CardDescription>
+                  </div>
+                  <Compass className="h-8 w-8 text-indigo-600 shrink-0" />
+                </div>
+              </CardHeader>
+              <CardContent className="flex-1">
+                <p className="text-sm text-gray-500">
+                  Review student self-discovery & aptitude progress, submit 12-item behavioral evaluations, and recommend stream pathways.
+                </p>
+              </CardContent>
+              <CardFooter>
+                <Link to="/teacher/counselling" className="w-full">
+                  <Button variant="outline" className="w-full border-indigo-600 text-indigo-600 hover:bg-indigo-50">
+                    Open Counselling Roster
                   </Button>
                 </Link>
               </CardFooter>

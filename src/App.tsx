@@ -61,6 +61,17 @@ import AdaptiveTest from "./pages/student/AdaptiveTest";
 import AdaptiveTestHistoryReview from "./pages/student/AdaptiveTestHistoryReview";
 import MyClasses from "./pages/student/MyClasses";
 
+// Career Counselling Pages
+import CounsellingHub from "./pages/student/counselling/CounsellingHub";
+import QuestionnairePage from "./pages/student/counselling/QuestionnairePage";
+import AssessmentPage from "./pages/student/counselling/AssessmentPage";
+import CareerRoadmapPage from "./pages/student/counselling/CareerRoadmapPage";
+import CounsellingReportPage from "./pages/student/counselling/CounsellingReportPage";
+import TeacherCounsellingRoster from "./pages/teacher/counselling/TeacherCounsellingRoster";
+import TeacherEvaluationPage from "./pages/teacher/counselling/TeacherEvaluationPage";
+import CounsellingAnalyticsPage from "./pages/teacher/counselling/CounsellingAnalyticsPage";
+import ClassAttendancePage from "./pages/teacher/ClassAttendancePage";
+
 // Question Page
 import Upload_question from "./components/questions/Upload_question";
 import LoginStudent from "./pages/LoginStudent";
@@ -77,6 +88,9 @@ import QuizAnalyticsPage from "./pages/teacher/QuizAnalyticsPage";
 import ManageClasses from "./pages/teacher/ManageClasses";
 import ClassStudents from "./pages/teacher/ClassStudents";
 import TeacherProfile from "./pages/TeacherProfileFixed";
+import UnitTestMarksPage from "./pages/teacher/UnitTestMarksPage";
+import ClassPerformanceAnalyticsPage from "./pages/teacher/ClassPerformanceAnalyticsPage";
+import StudentExamResultsPage from "./pages/student/StudentExamResultsPage";
 
 // Admin Pages
 import SuperAdminDashboard from "./pages/superadmin/Dashboard";
@@ -88,6 +102,7 @@ import FeedbackManagement from "./pages/schooladmin/FeedbackManagement";
 import CreateFeedbackForm from "./pages/schooladmin/CreateFeedbackForm";
 import EditFeedbackForm from "./pages/schooladmin/EditFeedbackForm";
 import AnalyzeFeedback from "./pages/schooladmin/AnalyzeFeedback";
+import AdminAttendanceReports from "./pages/schooladmin/AdminAttendanceReports";
 import GiveFeedback from "./pages/teacher/GiveFeedbackFixed";
 import AllQuestions from "./pages/teacher/AllQuestionsFixed";
 
@@ -127,6 +142,8 @@ const AppRoutes = () => {
       <Route path="/schooladmin/create-feedback-form" element={<CreateFeedbackForm />} />
       <Route path="/schooladmin/edit-feedback-form/:formId" element={<EditFeedbackForm />} />
       <Route path="/schooladmin/analyze-feedback" element={<AnalyzeFeedback />} />
+      <Route path="/schooladmin/attendance-reports" element={<AdminAttendanceReports />} />
+      <Route path="/schooladmin/exam-results" element={<UnitTestMarksPage />} />
 
       {/* Settings Routes */}
       <Route path="/student/settings" element={<Settings />} />
@@ -182,6 +199,15 @@ const AppRoutes = () => {
       <Route path='/login/student' element={<LoginStudent></LoginStudent>}></Route>
       <Route path="/student/puzzles/gyan-ki-yatra" element={<GyanKiYatra />} />
 
+      {/* Career Discovery & Counselling Routes */}
+      <Route path="/student/counselling" element={<CounsellingHub />} />
+      <Route path="/student/counselling/questionnaire" element={<QuestionnairePage />} />
+      <Route path="/student/counselling/assessment" element={<AssessmentPage />} />
+      <Route path="/student/counselling/roadmap" element={<CareerRoadmapPage />} />
+      <Route path="/student/counselling/report" element={<CounsellingReportPage />} />
+      <Route path="/student/exam-results" element={<StudentExamResultsPage />} />
+      <Route path="/student/results" element={<Navigate to="/student/exam-results" replace />} />
+
       {/* Quiz - redirect old route to merged Take Quiz page */}
       <Route path="/attemptquiz/:id" element={<Navigate to={"/student/take-advanced-quiz?quizId=" + window.location.pathname.split('/').pop()} replace />} />
 
@@ -199,6 +225,18 @@ const AppRoutes = () => {
       <Route path="/teacher/quiz-details/:quizId" element={<QuizDetails />} />
       <Route path="/teacher/quiz-analytics/:quizId" element={<QuizAnalyticsPage />} />
       <Route path="/teacher/all-questions" element={<AllQuestions />} />
+      <Route path="/teacher/counselling" element={<TeacherCounsellingRoster />} />
+      <Route path="/teacher/counselling/evaluate/:studentId" element={<TeacherEvaluationPage />} />
+      <Route path="/teacher/counselling/analytics" element={<CounsellingAnalyticsPage />} />
+      <Route path="/schooladmin/counselling/analytics" element={<CounsellingAnalyticsPage />} />
+      <Route path="/teacher/attendance" element={<ClassAttendancePage />} />
+      <Route path="/teacher/class-attendance" element={<ClassAttendancePage />} />
+      <Route path="/teacher/class/:classId/attendance" element={<ClassAttendancePage />} />
+      <Route path="/teacher/exam-results" element={<UnitTestMarksPage />} />
+      <Route path="/teacher/class/:classId/exam-results" element={<UnitTestMarksPage />} />
+      <Route path="/teacher/class-analytics" element={<ClassPerformanceAnalyticsPage />} />
+      <Route path="/teacher/class/:classId/analytics" element={<ClassPerformanceAnalyticsPage />} />
+      <Route path="/schooladmin/class-analytics" element={<ClassPerformanceAnalyticsPage />} />
 
 
       {/* 404 - Not Found */}

@@ -36,168 +36,7 @@ type NotificationItem = {
   createdAt?: string;
 };
 
-const UI_TRANSLATIONS: Record<string, string> = {
-  Online: 'ऑनलाइन',
-  Offline: 'ऑफ़लाइन',
-  Dashboard: 'डैशबोर्ड',
-  Settings: 'सेटिंग्स',
-  Register: 'रजिस्टर',
-  Logout: 'लॉग आउट',
-  Profile: 'प्रोफ़ाइल',
-  'School Admin Dashboard': 'स्कूल एडमिन डैशबोर्ड',
-  'School ID': 'स्कूल आईडी',
-  'Local Server Connectivity': 'लोकल सर्वर कनेक्टिविटी',
-  'LAN access, local database, AWS updates, and sync-agent status': 'LAN, लोकल डेटाबेस, AWS अपडेट और सिंक-एजेंट स्थिति',
-  Refresh: 'रीफ्रेश',
-  'Student LAN URL': 'छात्र LAN URL',
-  'Local Database': 'लोकल डेटाबेस',
-  Connected: 'कनेक्टेड',
-  Checking: 'जांच हो रही है',
-  'AWS Control': 'AWS कंट्रोल',
-  Configured: 'कॉन्फ़िगर',
-  'Offline-ready': 'ऑफ़लाइन तैयार',
-  'Sync Agent': 'सिंक एजेंट',
-  Enabled: 'चालू',
-  Disabled: 'बंद',
-  Waiting: 'प्रतीक्षा',
-  Version: 'वर्जन',
-  'Total Teachers': 'कुल शिक्षक',
-  'Total Students': 'कुल छात्र',
-  'Register New Users': 'नए उपयोगकर्ता रजिस्टर करें',
-  'Feedback Management': 'फीडबैक प्रबंधन',
-  Teachers: 'शिक्षक',
-  'Students by Class': 'कक्षा के अनुसार छात्र',
-  'Question Bank': 'प्रश्न बैंक',
-  'Add Question Manually': 'प्रश्न मैन्युअल जोड़ें',
-  'Advanced Quiz Creator': 'एडवांस्ड क्विज़ निर्माता',
-  'Quiz Configuration': 'क्विज़ कॉन्फ़िगरेशन',
-  'Question Slots': 'प्रश्न स्लॉट',
-  'Create Quiz': 'क्विज़ बनाएं',
-  'Adaptive Test': 'अनुकूली परीक्षण',
-  'Adaptive Test History': 'अनुकूली परीक्षण इतिहास',
-  'Start Adaptive Test': 'अनुकूली परीक्षण शुरू करें',
-  'Take New Test': 'नया परीक्षण दें',
-  'No Adaptive Tests Yet': 'अभी कोई अनुकूली परीक्षण नहीं',
-  'Adaptive Test Setup': 'अनुकूली परीक्षण सेटअप',
-  'Mixed Test': 'मिश्रित परीक्षण',
-  'Subject-wise Test': 'विषयवार परीक्षण',
-  Subject: 'विषय',
-  Class: 'कक्षा',
-  Topic: 'टॉपिक',
-  Question: 'प्रश्न',
-  Options: 'विकल्प',
-  'Correct Answer': 'सही उत्तर',
-  'Add Question': 'प्रश्न जोड़ें',
-  'Upload JSON': 'JSON अपलोड करें',
-  Search: 'खोजें',
-  'Back': 'वापस',
-  'Back to Dashboard': 'डैशबोर्ड पर वापस',
 
-  // Login / auth
-  'Login': 'लॉग इन',
-  'Welcome back': 'वापसी पर स्वागत है',
-  'Select Role': 'भूमिका चुनें',
-  'Student': 'छात्र',
-  'Teacher': 'अध्यापक',
-  'School Admin': 'स्कूल एडमिन',
-  'Super Admin': 'सुपर एडमिन',
-  'Student ID': 'छात्र आईडी',
-  'Teacher ID': 'शिक्षक आईडी',
-  'Username': 'उपयोगकर्ता नाम',
-  'Password': 'पासवर्ड',
-  'Forgot Password?': 'पासवर्ड भूल गए?',
-  'Logging in...': 'लॉग इन हो रहा है...',
-  'Registered Email': 'पंजीकृत ईमेल',
-  'Reset Password': 'पासवर्ड रीसेट करें',
-  'Forgot Password': 'पासवर्ड भूल गए',
-
-  // Common actions / status
-  'Save': 'सहेजें',
-  'Cancel': 'रद्द करें',
-  'Submit': 'जमा करें',
-  'Delete': 'हटाएं',
-  'Edit': 'संपादित करें',
-  'Loading...': 'लोड हो रहा है...',
-  'Loading': 'लोड हो रहा है',
-  'Error': 'त्रुटि',
-  'Success': 'सफलता',
-  'Yes': 'हाँ',
-  'No': 'नहीं',
-  'Next': 'अगला',
-  'Previous': 'पिछला',
-  'Continue': 'जारी रखें',
-  'Close': 'बंद करें',
-  'View': 'देखें',
-  'Download': 'डाउनलोड करें',
-  'Upload': 'अपलोड करें',
-  'Manage Classes': 'कक्षाएं प्रबंधित करें',
-  'My Classes': 'मेरी कक्षाएं',
-  'Notifications': 'सूचनाएं',
-  'Mark all read': 'सभी को पढ़ा हुआ चिह्नित करें',
-  'No notifications yet.': 'अभी कोई सूचना नहीं है।',
-
-  // Student dashboard
-  'Practice Questions': 'अभ्यास प्रश्न',
-  'Start Practice': 'अभ्यास शुरू करें',
-  'Open Classes': 'कक्षाएं खोलें',
-  'Group Quiz': 'समूह क्विज़',
-  'Multimedia Assessment': 'मल्टीमीडिया मूल्यांकन',
-  'Experiment Simulation': 'प्रयोग सिमुलेशन',
-  'Give Feedback': 'प्रतिक्रिया दें',
-  'Reports': 'रिपोर्ट',
-  'Member Since': 'सदस्य बने',
-  'Correct': 'सही',
-  'Incorrect': 'गलत',
-  'Accuracy': 'सटीकता',
-  'Rating': 'रेटिंग',
-  'Class Leaderboard': 'क्लास लीडरबोर्ड',
-  'Review Answers': 'उत्तर समीक्षा',
-  'Take Again': 'दोबारा दें',
-  'Hint used': 'संकेत इस्तेमाल किया',
-  'Skipped': 'छोड़ा गया',
-  'Show Hint': 'संकेत दिखाएं',
-  'Skip': 'छोड़ें',
-  'Finish Test': 'परीक्षण समाप्त करें',
-  'Next Question': 'अगला प्रश्न',
-
-  // Teacher / school admin
-  'Create Enhanced Quiz': 'एडवांस्ड क्विज़ बनाएं',
-  'Quiz Analytics': 'क्विज़ विश्लेषण',
-  'All Questions': 'सभी प्रश्न',
-  'Announcements': 'घोषणाएं',
-  'Documents': 'दस्तावेज़',
-  'Post Announcement': 'घोषणा पोस्ट करें',
-};
-
-const REVERSE_UI_TRANSLATIONS = Object.fromEntries(
-  Object.entries(UI_TRANSLATIONS).map(([en, hi]) => [hi, en])
-);
-
-function translateStaticUi(language: string) {
-  if (typeof document === 'undefined') return;
-  const source = language === 'hi' ? UI_TRANSLATIONS : REVERSE_UI_TRANSLATIONS;
-  const translateValue = (value: string) => {
-    const trimmed = value.trim();
-    if (!trimmed || !source[trimmed]) return value;
-    return value.replace(trimmed, source[trimmed]);
-  };
-
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  const textNodes: Text[] = [];
-  while (walker.nextNode()) {
-    const node = walker.currentNode as Text;
-    const parent = node.parentElement;
-    if (!parent || ['SCRIPT', 'STYLE', 'TEXTAREA'].includes(parent.tagName)) continue;
-    textNodes.push(node);
-  }
-  textNodes.forEach((node) => {
-    node.nodeValue = translateValue(node.nodeValue || '');
-  });
-
-  document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[placeholder]').forEach((element) => {
-    element.placeholder = translateValue(element.placeholder);
-  });
-}
 
 const getPhotoUrl = (photo: string) => {
   if (!photo) return '';
@@ -211,7 +50,7 @@ const Header: React.FC = () => {
   const [userName, setUserName] = useState<string>('');
   const [profilePhoto, setProfilePhoto] = useState<string>('');
   const [studentId, setStudentId] = useState<string>('');
-  const [language, setLanguage] = useState<string>(() => localStorage.getItem('appLanguage') || 'hi');
+  const [language, setLanguage] = useState<string>(() => localStorage.getItem('appLanguage') || 'en');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -332,16 +171,7 @@ const Header: React.FC = () => {
     };
   }, []);
 
-  useEffect(() => {
-    const run = () => translateStaticUi(language);
-    const id = window.setTimeout(run, 0);
-    const observer = new MutationObserver(run);
-    observer.observe(document.body, { childList: true, subtree: true });
-    return () => {
-      window.clearTimeout(id);
-      observer.disconnect();
-    };
-  }, [language]);
+
 
   const handleLogout = () => {
     // Clear every auth key/cookie (incl. nmmsUser + Login_student, which the old
@@ -405,8 +235,8 @@ const Header: React.FC = () => {
       {profilePhoto ? (
         <AvatarImage src={getPhotoUrl(profilePhoto)} alt={userName} className="object-cover" />
       ) : null}
-      <AvatarFallback className="bg-gradient-to-br from-edu-blue to-edu-purple text-white">
-        <span className={textSize}>
+      <AvatarFallback className="bg-gradient-to-br from-edu-blue to-edu-purple text-white select-none pointer-events-none" aria-hidden="true">
+        <span className={`${textSize} select-none`} aria-hidden="true">
           {userName ? userName.charAt(0).toUpperCase() : <User className="h-4 w-4" />}
         </span>
       </AvatarFallback>
@@ -456,39 +286,37 @@ const Header: React.FC = () => {
   );
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/50 bg-white/70 shadow-[0_1px_24px_-8px_rgba(30,64,175,0.25)] backdrop-blur-xl backdrop-saturate-150 supports-[backdrop-filter]:bg-white/60">
-      {/* subtle top sheen for the "liquid glass" look */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-full bg-gradient-to-b from-white/40 via-white/0 to-white/0" />
-      <div className="edu-container relative py-3 lg:py-4 flex items-center justify-between">
-        <div className="flex items-center space-x-2">
-          <Link to="/" className="flex items-center space-x-3">
-            <img src="/logo.png" alt="ShikshaSarthi logo" className="h-9 w-12 drop-shadow-sm" />
-            <span className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-edu-blue to-edu-purple bg-clip-text text-transparent">ShikshaSarthi</span>
+    <header className="sticky top-0 z-50 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
+      <div className="edu-container relative py-3 lg:py-3.5 flex items-center justify-between">
+        <div className="flex items-center space-x-2 shrink-0">
+          <Link to="/" className="flex items-center space-x-3 shrink-0">
+            <img src="/logo.png" alt="ShikshaSarthi logo" className="h-9 w-12 drop-shadow-sm shrink-0" />
+            <span className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-edu-blue to-edu-purple bg-clip-text text-transparent whitespace-nowrap">ShikshaSarthi</span>
           </Link>
         </div>
 
-        <div className="hidden lg:flex items-center space-x-3 xl:space-x-4">
+        <div className="hidden lg:flex items-center space-x-1.5 xl:space-x-3 shrink-0">
           <div
-            className={`flex items-center gap-1 rounded-full border px-2 py-1 text-xs font-medium backdrop-blur-sm ${
-              isOnline ? 'border-emerald-200 bg-emerald-100/80 text-emerald-700' : 'border-red-200 bg-red-100/80 text-red-700'
+            className={`flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold ${
+              isOnline ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-red-300 bg-red-50 text-red-700'
             }`}
             title={isOnline ? 'Online' : 'Offline'}
           >
             {isOnline ? <Wifi className="h-3.5 w-3.5" /> : <WifiOff className="h-3.5 w-3.5" />}
-            <span>{isOnline ? 'Online' : 'Offline'}</span>
+            <span className="hidden xl:inline">{isOnline ? 'Online' : 'Offline'}</span>
           </div>
           {userRole ? (
             <>
             <Link to={getDashboardPath()}>
-                <Button variant="ghost" size="sm">
-                  <Home className="h-4 w-4 mr-2" />
-                  {language === 'hi' ? 'डैशबोर्ड' : 'Dashboard'}
+                <Button variant="ghost" size="sm" className="px-2 xl:px-3">
+                  <Home className="h-4 w-4 xl:mr-2" />
+                  <span className="hidden xl:inline">{language === 'hi' ? 'डैशबोर्ड' : 'Dashboard'}</span>
                 </Button>
               </Link>
 
-              <Button variant="outline" size="sm" onClick={toggleLanguage}>
-                <Languages className="h-4 w-4 mr-2" />
-                {language === 'hi' ? 'English' : 'हिंदी'}
+              <Button variant="outline" size="sm" onClick={toggleLanguage} className="px-2 xl:px-3">
+                <Languages className="h-4 w-4 xl:mr-1.5" />
+                <span>{language === 'hi' ? 'English' : 'हिंदी'}</span>
               </Button>
 
               {(userRole === 'teacher' || userRole === 'student') && renderNotifications()}
@@ -496,9 +324,9 @@ const Header: React.FC = () => {
               {/* User Profile Button */}
               {userRole === 'student' && studentId ? (
                 <Link to={`/student/profile/${studentId}`}>
-                  <Button variant="ghost" size="sm">
+                  <Button variant="ghost" size="sm" className="px-2 xl:px-3">
                     {renderAvatar('h-6 w-6', 'text-xs')}
-                    <span className="ml-2">{userName} ({userRole})</span>
+                    <span className="ml-1.5 max-w-[100px] xl:max-w-[150px] truncate">{userName} ({userRole})</span>
                   </Button>
                 </Link>
               ) : (
@@ -509,9 +337,9 @@ const Header: React.FC = () => {
               {(userRole === 'teacher' || userRole === 'schooladmin') && (
                 <>
                   <Link to={userRole === 'teacher' ? "/teacher/profile" : "/schooladmin/profile"}>
-                    <Button variant="ghost" size="sm">
+                    <Button variant="ghost" size="sm" className="px-2 xl:px-3">
                       {renderAvatar('h-6 w-6', 'text-xs')}
-                      <span className="ml-2">{userName}</span>
+                      <span className="ml-1.5 max-w-[100px] xl:max-w-[150px] truncate">{userName}</span>
                     </Button>
                   </Link>
                 </>
@@ -520,9 +348,9 @@ const Header: React.FC = () => {
               {/* Settings button for all logged-in users */}
               {userRole !== 'superadmin' && (
                 <Link to={`/${userRole}/settings`}>
-                  <Button variant="ghost" size="sm">
-                    <Settings className="h-4 w-4 mr-2" />
-                    Settings
+                  <Button variant="ghost" size="sm" className="px-2 xl:px-3" title="Settings">
+                    <Settings className="h-4 w-4 xl:mr-1.5" />
+                    <span className="hidden xl:inline">Settings</span>
                   </Button>
                 </Link>
               )}
@@ -530,17 +358,17 @@ const Header: React.FC = () => {
               {/* Show Register button for admins and teachers */}
               {(userRole === 'superadmin' || userRole === 'schooladmin' || userRole === 'teacher') && (
                 <Link to="/register">
-                  <Button variant="ghost" size="sm">
-                    <UserPlus className="h-4 w-4 mr-2" />
-                    Register
+                  <Button variant="ghost" size="sm" className="hidden 2xl:inline-flex px-2 xl:px-3">
+                    <UserPlus className="h-4 w-4 xl:mr-1.5" />
+                    <span>Register</span>
                   </Button>
                 </Link>
               )}
 
               
-              <Button variant="ghost" size="sm" onClick={handleLogout}>
-                <LogOut className="h-4 w-4 mr-2" />
-                {language === 'hi' ? 'लॉग आउट' : 'Logout'}
+              <Button variant="ghost" size="sm" onClick={handleLogout} className="px-2 xl:px-3" title={language === 'hi' ? 'लॉग आउट' : 'Logout'}>
+                <LogOut className="h-4 w-4 xl:mr-1.5" />
+                <span className="hidden xl:inline">{language === 'hi' ? 'लॉग आउट' : 'Logout'}</span>
               </Button>
             </>
           ) : (

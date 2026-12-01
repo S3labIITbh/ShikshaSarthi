@@ -7,9 +7,9 @@ const EVENT = "appLanguageChanged";
 function readLanguage(): Language {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
-    return stored === "en" ? "en" : "hi"; // default Hindi (matches existing app default)
+    return stored === "hi" ? "hi" : "en"; // default English
   } catch (_error) {
-    return "hi";
+    return "en";
   }
 }
 

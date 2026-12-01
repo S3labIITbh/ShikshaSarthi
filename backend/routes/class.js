@@ -51,6 +51,19 @@ function assertTeacherOwnsClass(classData, teacherId) {
   return classData && String(classData.teacherId) === String(teacherId);
 }
 
+// Get all classes (supports optional schoolId and teacherId query params)
+router.get("/", async (req, res) => {
+  try {
+    const filter = {};
+    if (req.query.schoolId) filter.schoolId = req.query.schoolId;
+    if (req.query.teacherId) filter.teacherId = req.query.teacherId;
+    const classes = await Class.find(filter).sort({ createdAt: -1 }).lean();
+    res.status(200).json(classes);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // Create a new class
 router.post("/", async (req, res) => {
   try {
@@ -197,6 +210,20 @@ router.get("/:classId", async (req, res) => {
     const payload = await getClassWithContent(req.params.classId);
     if (!payload) return res.status(404).json({ message: "Class not found" });
     res.status(200).json(payload);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Get students in a specific class
+router.get("/:classId/students", async (req, res) => {
+  try {
+    const classData = await Class.findOne({ classId: req.params.classId }).lean();
+    if (!classData) return res.status(404).json({ error: "Class not found" });
+    const students = await Student.find({
+      studentId: { $in: classData.students || [] },
+    }).select("studentId name class batch phone schoolId profilePhoto");
+    res.status(200).json(students);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

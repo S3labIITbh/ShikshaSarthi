@@ -5,11 +5,30 @@ import { componentTagger } from "lovable-tagger";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
+  define: {
+    'import.meta.env.VITE_API_URL': JSON.stringify(process.env.VITE_API_URL || ''),
+  },
   server: {
     host: "::",
     port: 6091,
     proxy: {
+      '/api': {
+        target: 'http://localhost:5000',
+        changeOrigin: true,
+      },
       '/students': {
+        target: 'http://localhost:5000',
+        changeOrigin: true,
+      },
+      '/teachers': {
+        target: 'http://localhost:5000',
+        changeOrigin: true,
+      },
+      '/classes': {
+        target: 'http://localhost:5000',
+        changeOrigin: true,
+      },
+      '/schooladmin': {
         target: 'http://localhost:5000',
         changeOrigin: true,
       },
@@ -22,6 +41,10 @@ export default defineConfig(({ mode }) => ({
         changeOrigin: true,
       },
       '/vqg': {
+        target: 'http://localhost:5000',
+        changeOrigin: true,
+      },
+      '/exam-results': {
         target: 'http://localhost:5000',
         changeOrigin: true,
       },

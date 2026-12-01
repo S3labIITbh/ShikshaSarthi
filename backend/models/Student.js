@@ -89,6 +89,10 @@ const studentSchema = new mongoose.Schema({
       ]
     }
   ],
+  metadata: {
+    type: mongoose.Schema.Types.Mixed,
+    default: {},
+  },
   createdAt: { type: Date, default: Date.now }
 });
 

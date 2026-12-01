@@ -24,7 +24,7 @@ router.post("/", async (req, res) => {
     res.status(400).json({ error: err.message });
   }
 });
-// Helper: find a teacher by either their custom teacherId or their MongoDB _id
+// Helper: find a teacher by either their custom teacherId, username, or their MongoDB _id
 async function findTeacherByIdentifier(identifier) {
   if (!identifier) return null;
   // if it's a valid ObjectId, try by _id first
@@ -32,8 +32,10 @@ async function findTeacherByIdentifier(identifier) {
     const byId = await Teacher.findById(identifier);
     if (byId) return byId;
   }
-  // fallback to teacherId field
-  return await Teacher.findOne({ teacherId: identifier });
+  // fallback to teacherId or username field
+  return await Teacher.findOne({
+    $or: [{ teacherId: identifier }, { username: identifier }],
+  });
 }
 
 function teacherIdentifierValues(teacher) {
