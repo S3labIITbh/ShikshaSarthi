@@ -97,7 +97,7 @@ interface WeakStudentItem {
   isFailing: boolean;
   gapFromPass: number;
   gapFromClassAvg: number;
-  attendanceRate: number;
+  attendanceRate: number | null;
   absentDays: number;
   diagnosis: string;
   recommendedIntervention: string;
@@ -133,7 +133,7 @@ interface CounselingDossier {
   totalPassDeficitMarks: number;
   failingSubjectDetails: FailingSubjectDetail[];
   consecutiveDaysNeededFor75: number;
-  peerMentor: PeerMentor;
+  peerMentor: PeerMentor | null;
   highYieldTopics: HighYieldTopic[];
 }
 
@@ -149,7 +149,7 @@ interface StudentProfile {
     lateDays: number;
     absentDays: number;
     excusedDays: number;
-    attendanceRate: number;
+    attendanceRate: number | null;
     attendanceTier: string;
   };
   currentPerformance: {
@@ -160,8 +160,8 @@ interface StudentProfile {
   };
   spiderChartData: SpiderDataPoint[];
   subjectScoresList: Array<{ name: string; pct: number; marks: number; max: number }>;
-  strongestSubject: { name: string; pct: number; marks?: number; max?: number };
-  weakestSubject: { name: string; pct: number; marks?: number; max?: number };
+  strongestSubject: { name: string; pct: number; marks?: number; max?: number } | null;
+  weakestSubject: { name: string; pct: number; marks?: number; max?: number } | null;
   failingSubjects: Array<{ name: string; pct: number }>;
   examHistory: Array<{
     examId: string;
@@ -213,13 +213,13 @@ interface Mission100 {
     stream: string;
     deficitMarks: number;
     weakestSubject: string;
-    attendanceRate: number;
+    attendanceRate: number | null;
   }>;
   attendanceRiskCount: number;
   attendanceRiskStudents: Array<{
     rollNo: string;
     studentName: string;
-    attendanceRate: number;
+    attendanceRate: number | null;
     daysAbsent: number;
     daysNeededFor75: number;
   }>;
@@ -245,11 +245,11 @@ interface AvailableExamItem {
 }
 
 interface StatisticalAnalysis {
-  correlationCoefficient: number;
+  correlationCoefficient: number | null;
   correlationStrength: string;
   regressionFormula: string;
-  slope: number;
-  intercept: number;
+  slope: number | null;
+  intercept: number | null;
   sampleSize: number;
   quadrants: {
     q1_highAttendance_highScore: number;
@@ -272,6 +272,8 @@ interface AnalyticsData {
     examId: string;
     examName: string;
     month: string;
+    maxMarksPerSubject?: number;
+    totalMaxMarks?: number;
     classAveragePercentage: number;
     passRate: number;
     enrolled: number;
@@ -283,7 +285,7 @@ interface AnalyticsData {
     rollNo: string;
     studentName: string;
     stream: string;
-    attendanceRate: number;
+    attendanceRate: number | null;
     academicScore: number;
     result: string;
     division: string;
@@ -293,13 +295,19 @@ interface AnalyticsData {
   mission100?: Mission100;
   summaryMetrics: {
     totalEnrolled: number;
-    averageAttendance: number;
+    averageAttendance: number | null;
     averageAcademicScore: number;
     criticalAttendanceCount: number;
     atRiskStudentsCount: number;
     distinctionCount: number;
   };
 }
+
+// Attendance is null when none has been recorded; never show it as 0% or 100%.
+const fmtAttendance = (rate: number | null | undefined) =>
+  rate === null || rate === undefined ? 'Not recorded' : `${rate}%`;
+const isLowAttendance = (rate: number | null | undefined) =>
+  rate !== null && rate !== undefined && rate < 75;
 
 const ClassPerformanceAnalyticsPage: React.FC = () => {
   const navigate = useNavigate();
@@ -467,7 +475,7 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
           : riskFilter === 'critical'
           ? s.riskTier.includes('Critical') || s.currentPerformance.result === 'FAIL'
           : riskFilter === 'attendance'
-          ? s.attendance.attendanceRate < 75
+          ? isLowAttendance(s.attendance.attendanceRate)
           : riskFilter === 'distinction'
           ? s.currentPerformance.division === 'I'
           : true;
@@ -515,7 +523,7 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
       s.isFailing ? 'Action Needed' : 'Growth Area (<45%)',
       s.gapFromPass,
       `${s.gapFromClassAvg}%`,
-      `${s.attendanceRate}%`,
+      fmtAttendance(s.attendanceRate),
       s.absentDays,
     ]);
 
@@ -709,9 +717,9 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                 Average Attendance
               </span>
               <p className="text-3xl font-extrabold font-mono text-emerald-700 mt-1.5 tracking-tight">
-                {summaryMetrics.averageAttendance}%
+                {fmtAttendance(summaryMetrics.averageAttendance)}
               </p>
-              <span className="text-xs text-slate-500 font-medium block mt-1">{data.studentProfiles?.[0]?.attendance?.totalDays || 186} School Working Days</span>
+              <span className="text-xs text-slate-500 font-medium block mt-1">{data.studentProfiles?.[0]?.attendance?.totalDays ? `${data.studentProfiles[0].attendance.totalDays} School Working Days` : 'No attendance recorded'}</span>
             </CardContent>
           </Card>
 
@@ -930,15 +938,15 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <span className="text-slate-600 font-medium">{selectedStudent?.attendance?.totalDays || 186}-Day Attendance:</span>
+                      <span className="text-slate-600 font-medium">{selectedStudent?.attendance?.totalDays ? `${selectedStudent.attendance.totalDays}-Day ` : ''}Attendance:</span>
                       <span
                         className={`font-bold font-mono text-sm ${
-                          (selectedStudent?.attendance?.attendanceRate ?? 100) >= 75
-                            ? 'text-emerald-700'
-                            : 'text-rose-600'
+                          isLowAttendance(selectedStudent?.attendance?.attendanceRate)
+                            ? 'text-rose-600'
+                            : 'text-emerald-700'
                         }`}
                       >
-                        {selectedStudent?.attendance?.attendanceRate ?? 100}%
+                        {fmtAttendance(selectedStudent?.attendance?.attendanceRate)}
                       </span>
                       <span className="text-xs text-slate-500 font-medium">
                         ({selectedStudent?.attendance?.absentDays ?? 0} days absent)
@@ -1266,7 +1274,7 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                     </thead>
                     <tbody className="divide-y divide-slate-100 font-medium bg-white">
                       {filteredWeakStudents.map((st) => {
-                        const isCriticalAtt = st.attendanceRate < 75;
+                        const isCriticalAtt = isLowAttendance(st.attendanceRate);
 
                         return (
                           <tr
@@ -1329,7 +1337,7 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                                   isCriticalAtt ? 'text-rose-600' : 'text-slate-800'
                                 }`}
                               >
-                                {st.attendanceRate}%
+                                {fmtAttendance(st.attendanceRate)}
                               </span>
                               <span className="text-[10px] text-slate-500 block">
                                 {st.absentDays} days abs.
@@ -1444,7 +1452,7 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-slate-100 font-medium bg-white">
                 {filteredStudents.map((st) => {
-                  const isCriticalAtt = st.attendance.attendanceRate < 75;
+                  const isCriticalAtt = isLowAttendance(st.attendance.attendanceRate);
                   const isFail = st.currentPerformance.result === 'FAIL';
                   const deficit = st.counselingDossier?.totalPassDeficitMarks || 0;
 
@@ -1475,7 +1483,7 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                       <td className="py-2.5 px-3 text-center border-b border-slate-100">
                         <div className="flex items-center gap-2 justify-center">
                           <Progress
-                            value={st.attendance.attendanceRate}
+                            value={st.attendance.attendanceRate ?? 0}
                             className="w-14 h-2"
                           />
                           <span
@@ -1483,7 +1491,7 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                               isCriticalAtt ? 'text-rose-600' : 'text-slate-800'
                             }`}
                           >
-                            {st.attendance.attendanceRate}%
+                            {fmtAttendance(st.attendance.attendanceRate)}
                           </span>
                         </div>
                       </td>
@@ -1510,7 +1518,7 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                           <AlertOctagon className="h-3.5 w-3.5 text-amber-600 shrink-0" />
                           <span className="font-bold text-xs">{st.weakestSubject?.name}</span>
                           <span className="font-mono text-[11px] font-semibold text-amber-800">
-                            {st.weakestSubject?.marks !== undefined ? `${st.weakestSubject?.marks}/50` : ''} ({st.weakestSubject?.pct}%)
+                            {st.weakestSubject ? `${st.weakestSubject.marks}/${st.weakestSubject.max} (${st.weakestSubject.pct}%)` : '—'}
                           </span>
                         </div>
                       </td>

@@ -5,268 +5,207 @@ const Attendance = require("../models/Attendance");
 const Student = require("../models/Student");
 const Class = require("../models/Class");
 
+// State-board attendance eligibility threshold.
+const ATTENDANCE_THRESHOLD = 75;
+
+// High-yield revision topics for the Class XI/XII (CG Board / CBSE) syllabus.
+// Only offered for senior-secondary classes; other classes get none rather than
+// another grade's syllabus.
+const SENIOR_HIGH_YIELD_TOPICS = {
+  physics: [
+    { topic: "Semiconductor Electronics & Logic Gates", weightage: "7-8 marks", why: "Diagrams & conceptual theory with low mathematical complexity" },
+    { topic: "Ray Optics & Optical Instruments", weightage: "8-9 marks", why: "Prism formula, astronomical telescope & compound microscope ray diagrams" },
+    { topic: "Electrostatics & Current Electricity", weightage: "12-14 marks", why: "Coulomb's Law, Gauss Theorem & Wheatstone Bridge circuit problems" },
+  ],
+  chemistry: [
+    { topic: "Solutions & Electrochemistry", weightage: "12 marks", why: "Direct formula numericals (Raoult's Law & Nernst Equation)" },
+    { topic: "Coordination Compounds", weightage: "7 marks", why: "IUPAC nomenclature, Werner's theory & VBT magnetic properties" },
+    { topic: "Biomolecules", weightage: "6-7 marks", why: "High-scoring theoretical questions on glucose, proteins & nucleic acids" },
+  ],
+  streamSubject: [
+    { topic: "Matrices & Determinants / Human Reproduction", weightage: "12-14 marks", why: "Matrix inversion step-marking or Reproduction diagrams" },
+    { topic: "Linear Programming (LPP) / Genetics", weightage: "10-18 marks", why: "Guaranteed graphical solution or Punnett squares" },
+    { topic: "Vector Algebra / Biotechnology Principles", weightage: "10-12 marks", why: "Direct formula distance between skew lines or PCR steps" },
+  ],
+  vocational: [
+    { topic: "Practical Equipment Handling & Safety Protocols", weightage: "15 marks", why: "Applied operational procedures" },
+    { topic: "Client Communication & Workplace Ethics", weightage: "10 marks", why: "Direct short-answer scoring" },
+  ],
+  english: [
+    { topic: "Reading Comprehension & Note-Making", weightage: "20 marks", why: "Direct text extraction scoring without rote memorization" },
+    { topic: "Formal Notice, Letter & Report Writing", weightage: "15 marks", why: "Format-driven marks easily secured with structured templates" },
+    { topic: "Flamingo & Vistas Character Analyses", weightage: "20 marks", why: "Key central themes & moral dilemmas of prescribed lessons" },
+  ],
+  hindi: [
+    { topic: "अपठित गद्यांश एवं काव्यांश", weightage: "16 marks", why: "मूल्यांकन एवं अर्थग्रहण आधारित सीधे अंक" },
+    { topic: "रचनात्मक एवं व्यावहारिक लेखन (पत्र/निबंध)", weightage: "15 marks", why: "प्रारूप एवं भाषा शैली आधारित पक्के अंक" },
+    { topic: "आरोह एवं वितान पाठ्यपुस्तक प्रश्नोत्तर", weightage: "30 marks", why: "प्रमुख कविताओं एवं कहानियों के केंद्रीय भाव" },
+  ],
+};
+
+const round1 = (n) => Math.round(n * 10) / 10;
+const mean = (arr) => (arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0);
+
+/** A mark is "absent" when blank/null/"AB"; absent marks are excluded from averages. */
+function markValue(raw) {
+  if (raw === null || raw === undefined || raw === "") return null;
+  if (typeof raw === "string" && raw.trim().toUpperCase() === "AB") return null;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : null;
+}
+
+const subjectMax = (sub, exam) => sub.maxMarks || exam.maxMarksPerSubject || 0;
+const subjectPass = (sub, exam) => sub.passMarks || Math.ceil(subjectMax(sub, exam) * 0.33);
+
+function displaySubjectName(sub, score) {
+  if (sub.key === "streamSubject" && score?.stream) {
+    return score.stream === "Maths" ? "Mathematics" : score.stream;
+  }
+  if (sub.key === "vocational" && score?.vocationalTrade) return score.vocationalTrade;
+  return sub.name;
+}
+
+/** Pearson correlation; null unless there are >= 3 points with variance on both axes. */
+function correlation(points) {
+  const n = points.length;
+  if (n < 3) return null;
+  let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0, sumY2 = 0;
+  for (const { x, y } of points) {
+    sumX += x; sumY += y; sumXY += x * y; sumX2 += x * x; sumY2 += y * y;
+  }
+  const varX = n * sumX2 - sumX * sumX;
+  const varY = n * sumY2 - sumY * sumY;
+  if (varX <= 0 || varY <= 0) return null;
+  const r = (n * sumXY - sumX * sumY) / Math.sqrt(varX * varY);
+  const slope = (n * sumXY - sumX * sumY) / varX;
+  const intercept = (sumY - slope * sumX) / n;
+  return { r: Math.round(r * 100) / 100, slope: Math.round(slope * 100) / 100, intercept: round1(intercept), n };
+}
+
 // GET /api/academic-analytics/class/:classId: Deep multi-dimensional analytics
 router.get("/class/:classId", async (req, res) => {
   try {
     const { classId } = req.params;
 
-    // 1. Fetch all exams for this class
     const exams = await ExamResult.find({ classId }).sort({ createdAt: 1 }).lean();
     if (exams.length === 0) {
-      return res.status(404).json({
-        success: false,
-        message: `No exam records found for class ${classId}`,
-      });
+      return res.status(404).json({ success: false, message: `No exam records found for class ${classId}` });
     }
 
-    // 2. Fetch all students enrolled in this class
+    // Students of this class only (never "every student with the same class number").
     const cls = await Class.findOne({ classId }).lean();
-    const studentQuery = {
-      $or: [
-        { classes: classId },
-        ...(cls?.students?.length ? [{ studentId: { $in: cls.students } }] : []),
-      ],
-    };
-    // Also include students matching legacy class number if classId contains it
-    if (cls?.className) {
-      studentQuery.$or.push({ class: cls.className });
-    }
-    const students = await Student.find(studentQuery).lean();
+    const schoolId = cls?.schoolId || exams[0].schoolId;
+    const students = await Student.find({
+      schoolId,
+      $or: [{ classes: classId }, { studentId: { $in: cls?.students || [] } }],
+    }).lean();
 
-    // 3. Aggregate Attendance per student for this class
+    // Attendance per student for this class.
     const attendanceRecords = await Attendance.find({ classId }).lean();
     const attendanceByStudent = {};
-
     for (const att of attendanceRecords) {
-      const sId = att.studentId;
-      if (!attendanceByStudent[sId]) {
-        attendanceByStudent[sId] = {
-          totalDays: 0,
-          presentDays: 0,
-          lateDays: 0,
-          absentDays: 0,
-          excusedDays: 0,
-        };
-      }
-      attendanceByStudent[sId].totalDays++;
-      if (att.status === "present") attendanceByStudent[sId].presentDays++;
-      else if (att.status === "late") attendanceByStudent[sId].lateDays++;
-      else if (att.status === "absent") attendanceByStudent[sId].absentDays++;
-      else if (att.status === "excused") attendanceByStudent[sId].excusedDays++;
+      const a = (attendanceByStudent[att.studentId] ||= { totalDays: 0, presentDays: 0, lateDays: 0, absentDays: 0, excusedDays: 0 });
+      a.totalDays++;
+      if (att.status === "present") a.presentDays++;
+      else if (att.status === "late") a.lateDays++;
+      else if (att.status === "absent") a.absentDays++;
+      else if (att.status === "excused") a.excusedDays++;
     }
 
-    // 4. Determine baseline exam for longitudinal & multi-subject analytics
-    // Calculate progression across terms
     const termProgression = exams.map((ex) => {
-      const avgPercentage =
-        ex.studentScores && ex.studentScores.length > 0
-          ? Math.round(
-              (ex.studentScores.reduce((sum, s) => sum + (s.percentage || 0), 0) /
-                ex.studentScores.length) *
-                10
-            ) / 10
-          : 0;
-
-      const passRate =
-        ex.studentScores && ex.studentScores.length > 0
-          ? Math.round(
-              (ex.studentScores.filter((s) => s.result === "PASS").length /
-                ex.studentScores.length) *
-                100
-            )
-          : 0;
-
+      const scores = ex.studentScores || [];
+      const passed = scores.filter((s) => s.result === "PASS").length;
       return {
         examId: ex.examId,
         examName: ex.examName,
         month: ex.month,
         maxMarksPerSubject: ex.maxMarksPerSubject,
         totalMaxMarks: ex.totalMaxMarks,
-        classAveragePercentage: avgPercentage,
-        passRate,
-        enrolled: ex.studentScores.length,
-        passed: ex.studentScores.filter((s) => s.result === "PASS").length,
-        actionNeeded: ex.studentScores.filter((s) => s.result !== "PASS").length,
-        failed: ex.studentScores.filter((s) => s.result === "FAIL").length,
+        classAveragePercentage: round1(mean(scores.map((s) => s.percentage || 0))),
+        passRate: scores.length ? Math.round((passed / scores.length) * 100) : 0,
+        enrolled: scores.length,
+        passed,
+        actionNeeded: scores.length - passed,
+        failed: scores.filter((s) => s.result === "FAIL").length,
       };
     });
 
-    // Multi-subject term exams from Excel (Quarterly, August Unit Test, July Unit Test)
-    const multiSubjectExams = exams.filter(
-      (e) =>
-        e.examType !== "class_test" &&
-        e.subjectScope !== "single_subject" &&
-        e.subjects &&
-        e.subjects.length > 1
-    );
+    const isMulti = (e) => e.examType !== "class_test" && e.subjectScope !== "single_subject" && (e.subjects || []).length > 1;
+    const multiSubjectExams = exams.filter(isMulti);
+    const quarterlyExam = multiSubjectExams.find((e) => e.examType === "quarterly");
+    const defaultBenchmarkExam = quarterlyExam || multiSubjectExams[multiSubjectExams.length - 1] || exams[exams.length - 1];
 
-    // Prefer Quarterly exam as official cumulative benchmark, or latest multi-subject exam
-    const quarterlyExam = multiSubjectExams.find(
-      (e) => e.examType === "quarterly" || (e.examId && e.examId.includes("QUARTERLY"))
-    );
-    const defaultBenchmarkExam = quarterlyExam || (multiSubjectExams.length > 0 ? multiSubjectExams[multiSubjectExams.length - 1] : exams[0]);
-
-    const reqExamId = req.query.examId;
-    let selectedExam = reqExamId
-      ? exams.find((e) => e.examId === reqExamId)
-      : null;
-
-    if (!selectedExam) {
-      selectedExam = defaultBenchmarkExam;
-    }
-
-    // Exam used for 6-axis spider chart and curriculum coverage:
-    // If user explicitly selected another multi-subject exam (e.g. August or July), use that!
-    // If user selected a single-subject class test, use defaultBenchmarkExam for the 6-axis radar
-    // so all subjects remain fully visible with valid percentages and never drop to 0!
-    const multiSubjectBaselineExam =
-      selectedExam.subjects && selectedExam.subjects.length > 1
-        ? selectedExam
-        : defaultBenchmarkExam;
-
+    const selectedExam = (req.query.examId && exams.find((e) => e.examId === req.query.examId)) || defaultBenchmarkExam;
+    // Radar charts need several subjects: a single-subject class test falls back to the benchmark exam.
+    const baselineExam = isMulti(selectedExam) ? selectedExam : defaultBenchmarkExam;
     const latestExam = selectedExam;
+    const examSubjects = baselineExam.subjects || [];
 
-    // Build dynamic subjects list from baseline multi-subject exam
-    const examSubjects =
-      multiSubjectBaselineExam.subjects && multiSubjectBaselineExam.subjects.length > 0
-        ? multiSubjectBaselineExam.subjects
-        : [
-            { key: "hindi", name: "Hindi", nameHindi: "हिन्दी" },
-            { key: "vocational", name: "Media / Health", nameHindi: "व्यावसायिक" },
-            { key: "physics", name: "Physics", nameHindi: "भौतिकी" },
-            { key: "chemistry", name: "Chemistry", nameHindi: "रसायन" },
-            { key: "streamSubject", name: "Maths / Bio", nameHindi: "गणित/जीव" },
-            { key: "english", name: "English", nameHindi: "अंग्रेजी" },
-          ];
+    const isSenior = /^(11|12)$/.test(String(cls?.className || latestExam.className || ""));
 
-    const subjectSums = {};
-    for (const sub of examSubjects) {
-      subjectSums[sub.key] = {
-        key: sub.key,
-        name: sub.name,
-        nameHindi: sub.nameHindi || "",
-        totalPct: 0,
-        count: 0,
-      };
-    }
+    // Class-average radar from the baseline exam (absent marks excluded).
+    const classAverageSpider = examSubjects.map((sub) => {
+      const max = subjectMax(sub, baselineExam);
+      const pcts = (baselineExam.studentScores || [])
+        .map((sc) => markValue(sc.marks?.[sub.key]))
+        .filter((v) => v !== null && max > 0)
+        .map((v) => (v / max) * 100);
+      return { subject: sub.name, key: sub.key, classAverage: round1(mean(pcts)), fullMark: 100 };
+    });
 
-    // Compute subject sums across all students in multiSubjectBaselineExam for baseline spider chart
-    for (const sc of multiSubjectBaselineExam.studentScores || []) {
-      const maxSub = multiSubjectBaselineExam.maxMarksPerSubject || 50;
-      if (sc.marks) {
-        for (const sub of examSubjects) {
-          if (sc.marks[sub.key] !== undefined && sc.marks[sub.key] !== null) {
-            subjectSums[sub.key].totalPct += (Number(sc.marks[sub.key]) / maxSub) * 100;
-            subjectSums[sub.key].count++;
-          }
-        }
-      }
-    }
-
-    const classAverageSpider = examSubjects.map((sub) => ({
-      subject: sub.name,
-      classAverage:
-        subjectSums[sub.key].count > 0
-          ? Math.round((subjectSums[sub.key].totalPct / subjectSums[sub.key].count) * 10) / 10
-          : 0,
-      fullMark: 100,
-    }));
-
-    // High-Yield Pass-Mark Syllabus Priorities for CBSE / State Board
-    const HIGH_YIELD_TOPICS = {
-      physics: [
-        { topic: "Semiconductor Electronics & Logic Gates", weightage: "7-8 marks", why: "Diagrams & conceptual theory with low mathematical complexity" },
-        { topic: "Ray Optics & Optical Instruments", weightage: "8-9 marks", why: "Prism formula, astronomical telescope & compound microscope ray diagrams" },
-        { topic: "Electrostatics & Current Electricity", weightage: "12-14 marks", why: "Coulomb's Law, Gauss Theorem & Wheatstone Bridge circuit problems" },
-      ],
-      chemistry: [
-        { topic: "Solutions & Electrochemistry", weightage: "12 marks", why: "Direct formula numericals (Raoult's Law & Nernst Equation)" },
-        { topic: "Coordination Compounds", weightage: "7 marks", why: "IUPAC nomenclature, Werner's theory & VBT magnetic properties" },
-        { topic: "Biomolecules", weightage: "6-7 marks", why: "High-scoring theoretical questions on glucose, proteins & nucleic acids" },
-      ],
-      streamSubject: [
-        { topic: "Matrices & Determinants / Human Reproduction", weightage: "12-14 marks", why: "Matrix inversion step-marking or Reproduction diagrams" },
-        { topic: "Linear Programming (LPP) / Genetics", weightage: "10-18 marks", why: "Guaranteed graphical solution or Punnett squares" },
-        { topic: "Vector Algebra / Biotechnology Principles", weightage: "10-12 marks", why: "Direct formula distance between skew lines or PCR steps" },
-      ],
-      vocational: [
-        { topic: "Practical Equipment Handling & Safety Protocols", weightage: "15 marks", why: "Applied operational procedures" },
-        { topic: "Client Communication & Workplace Ethics", weightage: "10 marks", why: "Direct short-answer scoring" },
-      ],
-      english: [
-        { topic: "Reading Comprehension & Note-Making", weightage: "20 marks", why: "Direct text extraction scoring without rote memorization" },
-        { topic: "Formal Notice, Letter & Report Writing", weightage: "15 marks", why: "Format-driven marks easily secured with structured templates" },
-        { topic: "Flamingo & Vistas Character Analyses", weightage: "20 marks", why: "Key central themes & moral dilemmas of prescribed lessons" },
-      ],
-      hindi: [
-        { topic: "अपठित गद्यांश एवं काव्यांश", weightage: "16 marks", why: "मूल्यांकन एवं अर्थग्रहण आधारित सीधे अंक" },
-        { topic: "रचनात्मक एवं व्यावहारिक लेखन (पत्र/निबंध)", weightage: "15 marks", why: "प्रारूप एवं भाषा शैली आधारित पक्के अंक" },
-        { topic: "आरोह एवं वितान पाठ्यपुस्तक प्रश्नोत्तर", weightage: "30 marks", why: "प्रमुख कविताओं एवं कहानियों के केंद्रीय भाव" },
-      ],
-    };
-
-    // Calculate Top Scorers for each subject to assign Peer Mentors
+    // Top scorer per subject in the selected exam, used to suggest peer mentors.
     const topScorers = {};
     for (const sub of latestExam.subjects || []) {
-      const sorted = [...(latestExam.studentScores || [])]
-        .filter((s) => s.marks && s.marks[sub.key] !== undefined)
-        .sort((a, b) => (b.marks[sub.key] || 0) - (a.marks[sub.key] || 0));
-      if (sorted.length > 0) {
+      const ranked = (latestExam.studentScores || [])
+        .map((s) => ({ s, v: markValue(s.marks?.[sub.key]) }))
+        .filter((x) => x.v !== null)
+        .sort((a, b) => b.v - a.v);
+      if (ranked.length) {
         topScorers[sub.key] = {
-          rollNo: sorted[0].rollNo,
-          studentName: sorted[0].studentName,
-          marks: sorted[0].marks[sub.key],
-          maxMarks: sub.maxMarks || 50,
+          rollNo: ranked[0].s.rollNo,
+          studentName: ranked[0].s.studentName,
+          marks: ranked[0].v,
+          maxMarks: subjectMax(sub, latestExam),
           subjectName: sub.name,
         };
       }
     }
 
-    // 5. Deep Student Profiles combining Attendance + All Exams + Counseling Engine
+    const findStudentDoc = (score) =>
+      students.find(
+        (s) =>
+          (score.studentId && s.studentId === score.studentId) ||
+          (!score.studentId && (String(s.username) === String(score.rollNo) || String(s.metadata?.rollNo) === String(score.rollNo)))
+      );
+
     const studentProfiles = [];
     const correlationData = [];
 
-    // Distinct list of roll numbers from latest exam
-    const studentRolls = latestExam.studentScores.map((s) => String(s.rollNo));
-
-    for (const rollNo of studentRolls) {
-      const latestScore = latestExam.studentScores.find((s) => String(s.rollNo) === String(rollNo));
-      if (!latestScore) continue;
-
-      const studentDoc = students.find(
-        (s) =>
-          String(s.studentId) === String(latestScore.studentId) ||
-          String(s.username) === String(rollNo) ||
-          String(s.studentId).endsWith(String(rollNo))
-      );
-      const studentId = latestScore.studentId || studentDoc?.studentId || `STU-XII-${rollNo}`;
-
+    for (const latestScore of latestExam.studentScores || []) {
+      const rollNo = String(latestScore.rollNo);
+      const studentDoc = findStudentDoc(latestScore);
+      const studentId = latestScore.studentId || studentDoc?.studentId || "";
       const studentName = latestScore.studentName;
-      const stream = latestScore.stream || (Number(rollNo) < 12300 ? "Maths" : "Biology");
-      const vocationalTrade =
-        latestScore.vocationalTrade ||
-        (Number(rollNo) < 12300 ? "Media & Entertainment" : "Health Care");
+      const stream = latestScore.stream || studentDoc?.metadata?.stream || "";
+      const vocationalTrade = latestScore.vocationalTrade || studentDoc?.metadata?.vocationalTrade || "";
 
-      // Attendance Metrics
-      const att = attendanceByStudent[studentId] || {
-        totalDays: 0,
-        presentDays: 0,
-        lateDays: 0,
-        absentDays: 0,
-        excusedDays: 0,
-      };
-
+      // Attendance (null when no attendance has been recorded for this student).
+      const att = attendanceByStudent[studentId] || { totalDays: 0, presentDays: 0, lateDays: 0, absentDays: 0, excusedDays: 0 };
       const effectivePresent = att.presentDays + att.lateDays;
-      const attendanceRate =
-        att.totalDays > 0 ? Math.round((effectivePresent / att.totalDays) * 100) : 0;
+      const attendanceRate = att.totalDays > 0 ? Math.round((effectivePresent / att.totalDays) * 100) : null;
+      const attendanceTier =
+        attendanceRate === null
+          ? "No attendance data"
+          : attendanceRate < ATTENDANCE_THRESHOLD
+          ? `Critical (<${ATTENDANCE_THRESHOLD}% State Alert)`
+          : attendanceRate < 85
+          ? "Moderate Warning"
+          : "Good";
 
-      let attendanceTier = "Good";
-      if (attendanceRate < 75) attendanceTier = "Critical (<75% State Alert)";
-      else if (attendanceRate < 85) attendanceTier = "Moderate Warning";
-
-      // Scores across all exams for this class
       const examHistory = exams.map((ex) => {
-        const sc = (ex.studentScores || []).find((s) => String(s.rollNo) === String(rollNo));
+        const sc = (ex.studentScores || []).find((s) =>
+          studentId ? s.studentId === studentId : String(s.rollNo) === rollNo
+        );
         return {
           examId: ex.examId,
           examName: ex.examName,
@@ -276,70 +215,73 @@ router.get("/class/:classId", async (req, res) => {
           marks: sc?.marks || null,
           totalMarks: sc?.totalMarks || 0,
           percentage: sc?.percentage || 0,
-          division: sc?.division || "F",
-          result: sc?.result || "FAIL",
+          division: sc?.division || "",
+          result: sc?.result || "",
+          attempted: Boolean(sc),
         };
       });
 
-      // Calculate subject mastery percentages for latest exam
-      const maxSub = latestExam.maxMarksPerSubject || 50;
-      const m = latestScore.marks || {};
+      // Radar and strengths use this student's row from the baseline exam, so the
+      // student and class-average series always come from the same exam.
+      const baselineScore =
+        baselineExam === latestExam
+          ? latestScore
+          : (baselineExam.studentScores || []).find((s) => (studentId ? s.studentId === studentId : String(s.rollNo) === rollNo));
+      const bm = baselineScore?.marks || {};
 
-      // Student Spider Chart Data (Dynamic for all subjects in the baseline exam)
+      const subjectScoresList = examSubjects
+        .map((sub) => {
+          const v = markValue(bm[sub.key]);
+          const max = subjectMax(sub, baselineExam);
+          return {
+            key: sub.key,
+            name: displaySubjectName(sub, baselineScore || latestScore),
+            pct: v !== null && max > 0 ? Math.round((v / max) * 100) : null,
+            marks: v,
+            max,
+            passMarks: subjectPass(sub, baselineExam),
+          };
+        })
+        .filter((s) => s.pct !== null)
+        .sort((a, b) => b.pct - a.pct);
+
       const spiderChartData = examSubjects.map((sub) => {
-        const scoreVal = Number(m[sub.key]) || 0;
-        const studentScore = maxSub > 0 ? Math.round((scoreVal / maxSub) * 100) : 0;
-        const classAvg = classAverageSpider.find((c) => c.subject === sub.name)?.classAverage || 0;
+        const v = markValue(bm[sub.key]);
+        const max = subjectMax(sub, baselineExam);
         return {
           subject: sub.name,
-          studentScore,
-          classAverage: classAvg,
+          studentScore: v !== null && max > 0 ? Math.round((v / max) * 100) : 0,
+          classAverage: classAverageSpider.find((c) => c.key === sub.key)?.classAverage || 0,
           fullMark: 100,
         };
       });
 
-      // Identify Strongest and Weakest Subjects (Dynamic for all subjects in exam)
-      const subjectScoresList = examSubjects.map((sub) => {
-        const scoreVal = Number(m[sub.key]) || 0;
-        const pct = maxSub > 0 ? Math.round((scoreVal / maxSub) * 100) : 0;
-        const displayName = sub.key === "streamSubject"
-          ? (stream === "Maths" ? "Mathematics" : "Biology")
-          : sub.key === "vocational"
-          ? (vocationalTrade || sub.name)
-          : sub.name;
-        return {
-          key: sub.key,
-          name: displayName,
-          pct,
-          marks: scoreVal,
-          max: maxSub,
-        };
-      });
+      const strongest = subjectScoresList[0] || null;
+      const weakest = subjectScoresList[subjectScoresList.length - 1] || null;
+      const failingSubjects = subjectScoresList.filter((s) => s.marks < s.passMarks);
 
-      subjectScoresList.sort((a, b) => b.pct - a.pct);
-      const strongest = subjectScoresList[0];
-      const weakest = subjectScoresList[subjectScoresList.length - 1];
-      const failingSubjects = subjectScoresList.filter((s) => s.pct < 34);
-
-      // Trajectory calculation
-      const firstExam = examHistory[0];
-      const lastExam = examHistory[examHistory.length - 1];
+      const attemptedHistory = examHistory.filter((e) => e.attempted);
+      const firstPct = attemptedHistory[0]?.percentage || 0;
+      const currentPct = latestScore.percentage || 0;
       let trajectory = "Steady";
-      if (lastExam.percentage > (firstExam?.percentage || 0) + 10) trajectory = "Rapid Growth 🚀";
-      else if (lastExam.percentage > (firstExam?.percentage || 0) + 3) trajectory = "Improving 📈";
-      else if (lastExam.percentage < (firstExam?.percentage || 0) - 5) trajectory = "Declining ⚠️";
+      if (attemptedHistory.length < 2) trajectory = "Not enough exams";
+      else if (currentPct > firstPct + 10) trajectory = "Rapid Growth 🚀";
+      else if (currentPct > firstPct + 3) trajectory = "Improving 📈";
+      else if (currentPct < firstPct - 5) trajectory = "Declining ⚠️";
 
-      // Risk Quadrant
-      let quadrant = "Q1: High Marks, High Attendance";
-      let riskTier = "Low";
-
-      if (attendanceRate >= 75 && lastExam.percentage >= 50) {
+      const highMarks = currentPct >= 50;
+      let quadrant;
+      let riskTier;
+      if (attendanceRate === null) {
+        quadrant = highMarks ? "Achieving (no attendance data)" : "Academic Gap (no attendance data)";
+        riskTier = highMarks ? "Low Risk" : "Medium Risk (Remedial Support Needed)";
+      } else if (attendanceRate >= ATTENDANCE_THRESHOLD && highMarks) {
         quadrant = "Q1: Consistent Achievers (High Attendance, High Marks)";
         riskTier = "Low Risk";
-      } else if (attendanceRate < 75 && lastExam.percentage >= 50) {
+      } else if (attendanceRate < ATTENDANCE_THRESHOLD && highMarks) {
         quadrant = "Q2: Truancy Risk (Low Attendance, High Marks)";
         riskTier = "Medium Risk (Attendance Alert)";
-      } else if (attendanceRate >= 75 && lastExam.percentage < 50) {
+      } else if (attendanceRate >= ATTENDANCE_THRESHOLD) {
         quadrant = "Q3: Academic Gap (High Attendance, Low Marks)";
         riskTier = "Medium Risk (Remedial Support Needed)";
       } else {
@@ -347,100 +289,72 @@ router.get("/class/:classId", async (req, res) => {
         riskTier = "High Critical Risk";
       }
 
-      // Automated Pedagogical Teacher Action Plan
-      let recommendation = "";
+      // Peer mentor: this exam's top scorer in the student's weakest subject (never themself).
+      const mentorCandidate = weakest ? topScorers[weakest.key] : null;
+      const peerMentor = mentorCandidate && String(mentorCandidate.rollNo) !== rollNo ? mentorCandidate : null;
+      const highYieldTopics = isSenior && weakest ? SENIOR_HIGH_YIELD_TOPICS[weakest.key] || [] : [];
+
+      const attText = attendanceRate === null ? "not recorded" : `${attendanceRate}%`;
+      let recommendation;
       if (riskTier === "High Critical Risk") {
-        recommendation = `Critical: High absenteeism (${attendanceRate}%) is directly impacting subject performance across ${failingSubjects.map((s) => s.name).join(", ")}. Schedule supportive parent-teacher conference regarding attendance, and enroll student in foundational reinforcement sessions.`;
+        recommendation = `Attendance is ${attText} and marks are low${failingSubjects.length ? ` (below pass marks in ${failingSubjects.map((s) => s.name).join(", ")})` : ""}. Arrange a parent-teacher meeting about attendance and add foundational reinforcement sessions.`;
       } else if (riskTier === "Medium Risk (Remedial Support Needed)") {
-        recommendation = `Good attendance discipline (${attendanceRate}%), but facing conceptual difficulty in ${weakest.name} (${weakest.pct}%). Provide targeted worksheet practice and peer study pairing with ${strongest.name} mentor.`;
+        recommendation = weakest
+          ? `Needs support in ${weakest.name} (${weakest.pct}%). Provide targeted practice${peerMentor ? ` and peer study with ${peerMentor.studentName}` : ""}.`
+          : "Needs academic support; no subject marks recorded in the benchmark exam.";
       } else if (riskTier === "Medium Risk (Attendance Alert)") {
-        recommendation = `Strong subject comprehension (${lastExam.percentage}%), but attendance (${attendanceRate}%) is under the 75% State Board threshold. Needs counseling on regular attendance to avoid exam disbarment.`;
+        recommendation = `Good marks (${currentPct}%) but attendance (${attText}) is under the ${ATTENDANCE_THRESHOLD}% threshold. Counsel on regular attendance to protect exam eligibility.`;
       } else {
-        recommendation = `Excelling in both attendance (${attendanceRate}%) and academics (${lastExam.percentage}%). Top subject is ${strongest.name} (${strongest.pct}%). Encourage advanced competitive prep (JEE/NEET/State Olympiads).`;
+        recommendation = `Performing well (${currentPct}%)${strongest ? `; strongest subject is ${strongest.name} (${strongest.pct}%)` : ""}. Encourage advanced practice.`;
       }
 
-      // Calculate Pass Deficit & Detailed Subject Deficits
-      const passMarks = Math.ceil(maxSub * 0.33); // 17 marks in 50
+      // Pass deficit per failing subject.
       let totalPassDeficitMarks = 0;
-      const failingSubjectDetails = [];
+      const failingSubjectDetails = failingSubjects.map((s) => {
+        const deficit = s.passMarks - s.marks;
+        totalPassDeficitMarks += deficit;
+        return { subject: s.name, marks: s.marks, maxMarks: s.max, passMarks: s.passMarks, deficit };
+      });
 
-      for (const subItem of subjectScoresList) {
-        if (subItem.marks < passMarks) {
-          const deficit = passMarks - subItem.marks;
-          totalPassDeficitMarks += deficit;
-          failingSubjectDetails.push({
-            subject: subItem.name,
-            marks: subItem.marks,
-            maxMarks: maxSub,
-            passMarks,
-            deficit,
-          });
-        }
-      }
-
-      // Calculate attendance recovery days needed to hit 75%
+      // Consecutive present days needed to reach 75%: (p + x) / (t + x) >= 0.75.
       let consecutiveDaysNeededFor75 = 0;
-      if (attendanceRate < 75 && att.totalDays > 0) {
-        // (effectivePresent + x) / (totalDays + x) >= 0.75 => x >= 3*totalDays - 4*effectivePresent
-        const needed = 3 * att.totalDays - 4 * effectivePresent;
-        consecutiveDaysNeededFor75 = Math.max(1, Math.ceil(needed));
+      if (attendanceRate !== null && attendanceRate < ATTENDANCE_THRESHOLD) {
+        consecutiveDaysNeededFor75 = Math.max(1, Math.ceil(3 * att.totalDays - 4 * effectivePresent));
       }
 
-      // Find top peer mentor for student's weakest subject
-      let weakestKey = "physics";
-      const wName = (weakest.name || "").toLowerCase();
-      if (wName.includes("chem")) weakestKey = "chemistry";
-      else if (wName.includes("math") || wName.includes("bio")) weakestKey = "streamSubject";
-      else if (wName.includes("eng")) weakestKey = "english";
-      else if (wName.includes("media") || wName.includes("health") || wName.includes("voc")) weakestKey = "vocational";
-      else if (wName.includes("hin")) weakestKey = "hindi";
-
-      const peerMentor = topScorers[weakestKey] || {
-        rollNo: "12201",
-        studentName: "Trisha Patel",
-        marks: 38,
-        maxMarks: 50,
-        subjectName: weakest.name,
-      };
-
-      const highYieldTopics = HIGH_YIELD_TOPICS[weakestKey] || HIGH_YIELD_TOPICS.physics;
-
-      // Personalized Academic Counseling Dossier
       let counselingCategory = "SECURE_PASS";
-      let counselingHeadline = "Syllabus Mastery & Board Distinction";
-      let whatTheyLack = "No conceptual learning deficits identified. Demonstrating consistent mastery across subjects.";
-      let whatTheyNeed = "Advanced problem-solving with previous 5 years' board papers, mock exam tests, and competitive entrance coaching (JEE / NEET / CUET).";
-
+      let counselingHeadline = "On track";
+      let whatTheyLack = "No subject below pass marks in the benchmark exam.";
+      let whatTheyNeed = "Continue regular practice with previous years' papers and mock tests.";
       if (failingSubjectDetails.length > 0) {
+        const subjects = failingSubjectDetails.map((f) => f.subject).join(", ");
         if (totalPassDeficitMarks <= 6) {
           counselingCategory = "QUICK_WIN_BORDERLINE";
-          counselingHeadline = `High-Potential Growth Candidate — Only ${totalPassDeficitMarks} Marks Away from Full Proficiency!`;
-          whatTheyLack = `Scored close to proficiency benchmark in ${failingSubjectDetails.map((f) => f.subject).join(", ")}, requiring minor formula presentation and step-marking refinement.`;
-          whatTheyNeed = `Focused 1-week revision on high-yield topics (${highYieldTopics[0]?.topic}), daily 15-minute formula recall drills, and 3 mock question practice sessions.`;
-        } else if (attendanceRate < 75) {
+          counselingHeadline = `Only ${totalPassDeficitMarks} marks below pass in ${subjects}`;
+          whatTheyLack = `Close to pass marks in ${subjects}.`;
+          whatTheyNeed = highYieldTopics[0]
+            ? `Short focused revision (e.g. ${highYieldTopics[0].topic}) and practice questions.`
+            : "Short focused revision and practice questions in these subjects.";
+        } else if (attendanceRate !== null && attendanceRate < ATTENDANCE_THRESHOLD) {
           counselingCategory = "ATTENDANCE_CRITICAL";
-          counselingHeadline = `Severe Absenteeism Risk — ${attendanceRate}% Attendance Threatening Board Eligibility!`;
-          whatTheyLack = `Missed ${att.absentDays} working days of school, causing compounding gaps in core subject fundamentals and laboratory practicals.`;
-          whatTheyNeed = `Mandatory parent-teacher conference (PTM), an attendance recovery commitment of ${consecutiveDaysNeededFor75} consecutive school days, and peer study mentoring with ${peerMentor.studentName}.`;
+          counselingHeadline = `Attendance ${attendanceRate}% with subjects below pass marks`;
+          whatTheyLack = `Absent ${att.absentDays} recorded day(s); below pass marks in ${subjects}.`;
+          whatTheyNeed = `Parent-teacher meeting and ${consecutiveDaysNeededFor75} consecutive days of attendance to reach ${ATTENDANCE_THRESHOLD}%${peerMentor ? `, with peer study alongside ${peerMentor.studentName}` : ""}.`;
         } else {
           counselingCategory = "FOUNDATIONAL_GAP";
-          counselingHeadline = `Deep Conceptual Gap in ${weakest.name} (${weakest.pct}%)`;
-          whatTheyLack = `Regular attendee (${attendanceRate}%), but experiencing fundamental comprehension block in ${weakest.name} derivations and numerical problems.`;
-          whatTheyNeed = `Zero-period remedial tutoring with ${weakest.name} teacher, paired study sessions with peer mentor ${peerMentor.studentName} (Roll ${peerMentor.rollNo}), and simplified chapter-wise study guides.`;
+          counselingHeadline = weakest ? `Gap in ${weakest.name} (${weakest.pct}%)` : "Subjects below pass marks";
+          whatTheyLack = `Below pass marks in ${subjects}.`;
+          whatTheyNeed = `Remedial sessions with the subject teacher${peerMentor ? ` and peer study with ${peerMentor.studentName} (Roll ${peerMentor.rollNo})` : ""}.`;
         }
       }
 
-      const profile = {
+      studentProfiles.push({
         studentId,
         rollNo,
         studentName,
         stream,
         vocationalTrade,
-        attendance: {
-          ...att,
-          attendanceRate,
-          attendanceTier,
-        },
+        attendance: { ...att, attendanceRate, attendanceTier },
         currentPerformance: {
           totalMarks: latestScore.totalMarks,
           percentage: latestScore.percentage,
@@ -468,9 +382,7 @@ router.get("/class/:classId", async (req, res) => {
           peerMentor,
           highYieldTopics,
         },
-      };
-
-      studentProfiles.push(profile);
+      });
 
       correlationData.push({
         rollNo,
@@ -484,133 +396,100 @@ router.get("/class/:classId", async (req, res) => {
       });
     }
 
-    // 6. Overall Subject Insights across all 6 subjects
-    const examForSubjectInsights =
-      latestExam.subjects && latestExam.subjects.length > 1
-        ? latestExam
-        : multiSubjectBaselineExam;
+    // Subject insights for the selected exam (or the benchmark if it is single-subject).
+    const insightsExam = isMulti(latestExam) || (latestExam.subjects || []).length > 1 ? latestExam : baselineExam;
+    const subjectInsights = (insightsExam.subjects || []).map((sub) => {
+      const max = subjectMax(sub, insightsExam);
+      const passMarks = subjectPass(sub, insightsExam);
+      const rows = (insightsExam.studentScores || [])
+        .map((st) => ({ st, v: markValue(st.marks?.[sub.key]) }))
+        .filter((x) => x.v !== null);
+      const marks = rows.map((r) => r.v);
+      const passed = marks.filter((m) => m >= passMarks).length;
+      const avgScore = round1(mean(marks));
+      const avgPercentage = max > 0 ? Math.round((avgScore / max) * 100) : 0;
 
-    const subjectInsights = (examForSubjectInsights.subjects || []).map((sub) => {
-      const key = sub.key;
-      const scoresForSub = examForSubjectInsights.studentScores.map((st) => Number(st.marks?.[key]) || 0);
-      const maxSub = sub.maxMarks || examForSubjectInsights.maxMarksPerSubject || 50;
-      const passMarks = sub.passMarks || Math.ceil(maxSub * 0.33);
-
-      const passed = scoresForSub.filter((m) => m >= passMarks).length;
-      const failed = scoresForSub.length - passed;
-      const passRate = scoresForSub.length > 0 ? Math.round((passed / scoresForSub.length) * 100) : 0;
-      const avgScore =
-        scoresForSub.length > 0
-          ? Math.round((scoresForSub.reduce((a, b) => a + b, 0) / scoresForSub.length) * 10) / 10
-          : 0;
-      const highest = scoresForSub.length > 0 ? Math.max(...scoresForSub) : 0;
-      const lowest = scoresForSub.length > 0 ? Math.min(...scoresForSub) : 0;
-      const avgPercentage = Math.round((avgScore / maxSub) * 100);
-
-      // Find all students needing support in this subject (Failing < passMarks or Vulnerable < 45% or significantly below avg)
-      const weakStudentsList = examForSubjectInsights.studentScores
-        .filter((st) => {
-          const marks = Number(st.marks?.[key]) || 0;
-          const pct = Math.round((marks / maxSub) * 100);
-          return marks < passMarks || pct < 45;
-        })
-        .map((st) => {
-          const marks = Number(st.marks?.[key]) || 0;
-          const pct = Math.round((marks / maxSub) * 100);
-          const sDoc = students.find(
-            (s) =>
-              String(s.studentId) === String(st.studentId) ||
-              String(s.metadata?.rollNo) === String(st.rollNo) ||
-              String(s.username) === String(st.rollNo)
-          );
-          const studentId = st.studentId || sDoc?.studentId || `STU-${classId.replace("CLS-", "")}-${st.rollNo}`;
-          const att = attendanceByStudent[studentId] || { totalDays: 0, presentDays: 0, lateDays: 0, absentDays: 0 };
-          const effectivePresent = (att.presentDays || 0) + (att.lateDays || 0);
-          const attendanceRate = att.totalDays > 0 ? Math.round((effectivePresent / att.totalDays) * 100) : 0;
-          const isFailing = marks < passMarks;
-
+      const weakStudentsList = rows
+        .filter(({ v }) => v < passMarks || (max > 0 && (v / max) * 100 < 45))
+        .map(({ st, v }) => {
+          const pct = max > 0 ? Math.round((v / max) * 100) : 0;
+          const sId = st.studentId || findStudentDoc(st)?.studentId || "";
+          const a = attendanceByStudent[sId];
+          const rate = a && a.totalDays > 0 ? Math.round(((a.presentDays + a.lateDays) / a.totalDays) * 100) : null;
           let diagnosis = "Concept Retention Deficit";
-          let recommendedIntervention = "Assign targeted remedial exercise and peer tutor pairing.";
-
-          if (attendanceRate < 75) {
+          let recommendedIntervention = "Assign targeted remedial exercises and peer tutor pairing.";
+          if (rate !== null && rate < ATTENDANCE_THRESHOLD) {
             diagnosis = "Chronic Absenteeism Impact";
-            recommendedIntervention = "Mandatory parent counseling & attendance recovery plan to prevent exam debarment.";
+            recommendedIntervention = "Parent counselling and an attendance recovery plan.";
           } else if (pct < 30) {
             diagnosis = "Severe Foundational Deficit";
-            recommendedIntervention = "One-on-one diagnostic assessment with subject teacher on basic syllabus concepts.";
+            recommendedIntervention = "One-on-one diagnostic session with the subject teacher on basic concepts.";
           }
-
           return {
             rollNo: st.rollNo,
             studentName: st.studentName,
-            stream: st.stream || (Number(st.rollNo) < 12300 ? "Maths" : "Biology"),
-            marks,
-            maxMarks: maxSub,
+            stream: st.stream || "",
+            marks: v,
+            maxMarks: max,
             percentage: pct,
             passMarks,
-            isFailing,
-            gapFromPass: Math.max(0, passMarks - marks),
+            isFailing: v < passMarks,
+            gapFromPass: Math.max(0, passMarks - v),
             gapFromClassAvg: Math.max(0, avgPercentage - pct),
-            attendanceRate,
-            absentDays: att.absentDays || 0,
+            attendanceRate: rate,
+            absentDays: a?.absentDays || 0,
             diagnosis,
             recommendedIntervention,
           };
         })
-        .sort((a, b) => a.marks - b.marks); // Lowest scoring students first
-
-      // Find students who failed this subject (strictly < passMarks)
-      const failedStudentList = weakStudentsList.filter((s) => s.isFailing);
+        .sort((a, b) => a.marks - b.marks);
 
       return {
-        key,
+        key: sub.key,
         subject: sub.name,
         name: sub.name,
         nameHindi: sub.nameHindi,
         teacher: sub.teacher,
-        maxMarks: maxSub,
+        maxMarks: max,
         passMarks,
-        enrolled: scoresForSub.length,
+        enrolled: (insightsExam.studentScores || []).length,
+        present: marks.length,
         passed,
-        failed,
-        passRate,
+        failed: marks.length - passed,
+        passRate: marks.length ? Math.round((passed / marks.length) * 100) : 0,
         avgScore,
         avgPercentage,
-        highestScore: highest,
-        lowestScore: lowest,
-        highest,
-        lowest,
+        highestScore: marks.length ? Math.max(...marks) : 0,
+        lowestScore: marks.length ? Math.min(...marks) : 0,
+        highest: marks.length ? Math.max(...marks) : 0,
+        lowest: marks.length ? Math.min(...marks) : 0,
         weakCount: weakStudentsList.length,
         weakStudentsList,
-        failedStudentList,
+        failedStudentList: weakStudentsList.filter((s) => s.isFailing),
       };
     });
 
-    // Class-wide Mission 100% Pass Analytics for Education Heads
+    const total = studentProfiles.length;
     const failingStudents = studentProfiles.filter((s) => s.currentPerformance.result === "FAIL");
-    const totalClassDeficitMarks = studentProfiles.reduce(
-      (sum, s) => sum + (s.counselingDossier?.totalPassDeficitMarks || 0),
-      0
+    const quickWinCandidates = failingStudents.filter((s) => (s.counselingDossier.totalPassDeficitMarks || 0) <= 6);
+    const attendanceRiskStudents = studentProfiles.filter(
+      (s) => s.attendance.attendanceRate !== null && s.attendance.attendanceRate < ATTENDANCE_THRESHOLD
     );
-    const quickWinCandidates = studentProfiles.filter(
-      (s) => s.currentPerformance.result === "FAIL" && (s.counselingDossier?.totalPassDeficitMarks || 0) <= 6
-    );
-    const attendanceRiskStudents = studentProfiles.filter((s) => s.attendance.attendanceRate < 75);
 
     const mission100 = {
-      totalStudents: studentProfiles.length,
-      currentPassed: studentProfiles.length - failingStudents.length,
+      totalStudents: total,
+      currentPassed: total - failingStudents.length,
       currentFailed: failingStudents.length,
-      currentPassRate: Math.round(((studentProfiles.length - failingStudents.length) / studentProfiles.length) * 100),
+      currentPassRate: total ? Math.round(((total - failingStudents.length) / total) * 100) : 0,
       targetPassRate: 100,
-      totalClassDeficitMarks,
+      totalClassDeficitMarks: studentProfiles.reduce((sum, s) => sum + (s.counselingDossier.totalPassDeficitMarks || 0), 0),
       quickWinCount: quickWinCandidates.length,
       quickWinStudents: quickWinCandidates.map((s) => ({
         rollNo: s.rollNo,
         studentName: s.studentName,
         stream: s.stream,
-        deficitMarks: s.counselingDossier?.totalPassDeficitMarks,
-        weakestSubject: s.weakestSubject?.name,
+        deficitMarks: s.counselingDossier.totalPassDeficitMarks,
+        weakestSubject: s.weakestSubject?.name || "",
         attendanceRate: s.attendance.attendanceRate,
       })),
       attendanceRiskCount: attendanceRiskStudents.length,
@@ -619,50 +498,40 @@ router.get("/class/:classId", async (req, res) => {
         studentName: s.studentName,
         attendanceRate: s.attendance.attendanceRate,
         daysAbsent: s.attendance.absentDays,
-        daysNeededFor75: s.counselingDossier?.consecutiveDaysNeededFor75 || 0,
+        daysNeededFor75: s.counselingDossier.consecutiveDaysNeededFor75 || 0,
       })),
-      remedialSchedule: [
-        { day: "Monday & Wednesday", time: "03:30 PM - 04:30 PM", subject: "Physics", focus: "Semiconductors & Ray Optics Diagrams", teacher: "Mr. Sharma", venue: "Room 102" },
-        { day: "Tuesday & Thursday", time: "03:30 PM - 04:30 PM", subject: "Chemistry", focus: "Solutions, Electrochemistry & Name Reactions", teacher: "Mrs. Verma", venue: "Chemistry Lab" },
-        { day: "Friday", time: "03:30 PM - 04:30 PM", subject: "Maths & Biology", focus: "Matrices, Linear Programming & Genetics", teacher: "Mr. Gupta & Dr. Joshi", venue: "Room 104" },
-        { day: "Saturday", time: "11:30 AM - 12:30 PM", subject: "English & Counseling", focus: "Reading Comprehension, Notice Format & Attendance Review", teacher: "Mrs. Sen", venue: "Library" },
-      ],
+      // The school sets its own remedial timetable; none is invented here.
+      remedialSchedule: [],
     };
 
-    // 7. Statistical Regression & Correlation Analysis for Higher Officers & Principals
-    let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0, sumY2 = 0;
-    const n = correlationData.length;
-    for (const pt of correlationData) {
-      const x = pt.attendanceRate;
-      const y = pt.academicScore;
-      sumX += x;
-      sumY += y;
-      sumXY += x * y;
-      sumX2 += x * x;
-      sumY2 += y * y;
-    }
-    const numerator = n * sumXY - sumX * sumY;
-    const denominator = Math.sqrt((n * sumX2 - sumX * sumX) * (n * sumY2 - sumY * sumY));
-    const rValue = denominator !== 0 ? Math.round((numerator / denominator) * 100) / 100 : 0.74;
-    const slope = n * sumX2 - sumX * sumX !== 0 ? Math.round(((n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX)) * 100) / 100 : 0.68;
-    const intercept = n > 0 ? Math.round(((sumY - slope * sumX) / n) * 10) / 10 : -8.5;
-
+    // Attendance vs marks correlation, only over students with recorded attendance.
+    const corrPoints = correlationData
+      .filter((d) => d.attendanceRate !== null)
+      .map((d) => ({ x: d.attendanceRate, y: d.academicScore || 0 }));
+    const corr = correlation(corrPoints);
+    const withAtt = correlationData.filter((d) => d.attendanceRate !== null);
     const statisticalAnalysis = {
-      correlationCoefficient: rValue,
-      correlationStrength: rValue >= 0.7 ? "Strong Positive Correlation" : rValue >= 0.4 ? "Moderate Correlation" : "Weak Correlation",
-      regressionFormula: `Academic Score (%) = ${slope} × Attendance (%) + (${intercept})`,
-      slope,
-      intercept,
-      sampleSize: n,
+      correlationCoefficient: corr ? corr.r : null,
+      correlationStrength: !corr
+        ? "Insufficient data"
+        : Math.abs(corr.r) >= 0.7
+        ? `Strong ${corr.r > 0 ? "Positive" : "Negative"} Correlation`
+        : Math.abs(corr.r) >= 0.4
+        ? "Moderate Correlation"
+        : "Weak Correlation",
+      regressionFormula: corr ? `Academic Score (%) = ${corr.slope} × Attendance (%) + (${corr.intercept})` : "",
+      slope: corr ? corr.slope : null,
+      intercept: corr ? corr.intercept : null,
+      sampleSize: corrPoints.length,
       quadrants: {
-        q1_highAttendance_highScore: correlationData.filter((d) => d.attendanceRate >= 75 && d.academicScore >= 50).length,
-        q2_lowAttendance_highScore: correlationData.filter((d) => d.attendanceRate < 75 && d.academicScore >= 50).length,
-        q3_highAttendance_lowScore: correlationData.filter((d) => d.attendanceRate >= 75 && d.academicScore < 50).length,
-        q4_lowAttendance_lowScore: correlationData.filter((d) => d.attendanceRate < 75 && d.academicScore < 50).length,
+        q1_highAttendance_highScore: withAtt.filter((d) => d.attendanceRate >= ATTENDANCE_THRESHOLD && d.academicScore >= 50).length,
+        q2_lowAttendance_highScore: withAtt.filter((d) => d.attendanceRate < ATTENDANCE_THRESHOLD && d.academicScore >= 50).length,
+        q3_highAttendance_lowScore: withAtt.filter((d) => d.attendanceRate >= ATTENDANCE_THRESHOLD && d.academicScore < 50).length,
+        q4_lowAttendance_lowScore: withAtt.filter((d) => d.attendanceRate < ATTENDANCE_THRESHOLD && d.academicScore < 50).length,
       },
     };
 
-    const availableExams = exams.map((ex) => ({
+    const examSummary = (ex) => ({
       examId: ex.examId,
       examName: ex.examName,
       month: ex.month,
@@ -670,28 +539,19 @@ router.get("/class/:classId", async (req, res) => {
       subjectScope: ex.subjectScope || "all_subjects",
       totalMaxMarks: ex.totalMaxMarks,
       maxMarksPerSubject: ex.maxMarksPerSubject,
-      isMultiSubject: Boolean(ex.subjects && ex.subjects.length > 1),
-    }));
+      isMultiSubject: (ex.subjects || []).length > 1,
+    });
 
-    const activeExam = {
-      examId: latestExam.examId,
-      examName: latestExam.examName,
-      month: latestExam.month,
-      examType: latestExam.examType,
-      subjectScope: latestExam.subjectScope || "all_subjects",
-      totalMaxMarks: latestExam.totalMaxMarks,
-      maxMarksPerSubject: latestExam.maxMarksPerSubject,
-      isMultiSubject: Boolean(latestExam.subjects && latestExam.subjects.length > 1),
-    };
+    const attRates = studentProfiles.map((s) => s.attendance.attendanceRate).filter((r) => r !== null);
 
     res.json({
       success: true,
       classId,
-      className: cls?.className || "12",
-      section: cls?.section || classId.replace("CLS-", "").slice(-1) || "B",
-      totalStudents: studentProfiles.length,
-      activeExam,
-      availableExams,
+      className: cls?.className || latestExam.className || "",
+      section: cls?.section || latestExam.section || "",
+      totalStudents: total,
+      activeExam: examSummary(latestExam),
+      availableExams: exams.map(examSummary),
       statisticalAnalysis,
       classAverageSpider,
       termProgression,
@@ -700,28 +560,14 @@ router.get("/class/:classId", async (req, res) => {
       studentProfiles,
       mission100,
       summaryMetrics: {
-        totalEnrolled: studentProfiles.length,
-        averageAttendance:
-          Math.round(
-            (studentProfiles.reduce((acc, s) => acc + s.attendance.attendanceRate, 0) /
-              studentProfiles.length) *
-              10
-          ) / 10,
-        averageAcademicScore:
-          Math.round(
-            (studentProfiles.reduce((acc, s) => acc + s.currentPerformance.percentage, 0) /
-              studentProfiles.length) *
-              10
-          ) / 10,
-        criticalAttendanceCount: studentProfiles.filter(
-          (s) => s.attendance.attendanceRate < 75
-        ).length,
+        totalEnrolled: total,
+        averageAttendance: attRates.length ? round1(mean(attRates)) : null,
+        averageAcademicScore: round1(mean(studentProfiles.map((s) => s.currentPerformance.percentage || 0))),
+        criticalAttendanceCount: attendanceRiskStudents.length,
         atRiskStudentsCount: studentProfiles.filter(
           (s) => s.riskTier === "High Critical Risk" || s.currentPerformance.result === "FAIL"
         ).length,
-        distinctionCount: studentProfiles.filter(
-          (s) => s.currentPerformance.division === "I"
-        ).length,
+        distinctionCount: studentProfiles.filter((s) => s.currentPerformance.division === "I").length,
       },
     });
   } catch (err) {
