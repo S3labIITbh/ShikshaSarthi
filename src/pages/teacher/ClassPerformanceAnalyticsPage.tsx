@@ -66,6 +66,7 @@ import {
   HeartHandshake,
 } from 'lucide-react';
 import axios from 'axios';
+import { getStaffScope, classListQuery } from '@/lib/session';
 
 interface SchoolClass {
   classId: string;
@@ -312,7 +313,7 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
   // Multi-Class Management
   const [availableClasses, setAvailableClasses] = useState<SchoolClass[]>([]);
   const [selectedClassId, setSelectedClassId] = useState<string>(
-    routeClassId || searchParams.get('classId') || 'CLS-12B'
+    routeClassId || searchParams.get('classId') || ''
   );
 
   // Active Assessment Benchmark Selector
@@ -334,9 +335,15 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
   // 0. Fetch classes list
   const fetchClasses = async () => {
     try {
-      const res = await axios.get(`${API_BASE}/api/classes`);
+      // Only the signed-in teacher's classes (or the admin's school's classes).
+      const scope = getStaffScope();
+      if (!scope) {
+        navigate('/login');
+        return;
+      }
+      const res = await axios.get(`${API_BASE}/api/classes?${classListQuery(scope)}`);
       if (res.data && Array.isArray(res.data) && res.data.length > 0) {
-        const valid = res.data.filter((c: any) => c.classId && (c.students?.length > 0 || c.classId.startsWith('CLS-')));
+        const valid = res.data.filter((c: any) => c.classId);
         valid.sort((a: any, b: any) => a.classId.localeCompare(b.classId));
         setAvailableClasses(valid);
         if (routeClassId && valid.some((c: any) => c.classId === routeClassId)) {

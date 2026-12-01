@@ -81,46 +81,39 @@ const StudentExamResultsPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
 
   useEffect(() => {
-    // Resolve student identity from cookie/localStorage or default to first Class XII student
-    let studentId = '';
-    let studentName = '';
-
-    try {
-      const studentCookie = Cookies.get('student');
-      if (studentCookie) {
-        const parsed = JSON.parse(studentCookie);
-        studentId = parsed.studentId || parsed.username || '';
-        studentName = parsed.name || '';
-      }
-    } catch (e) {}
-
-    if (!studentId) {
+    // Resolve the signed-in student. Login stores { student: {...} }; currentUser is flat.
+    const readStudent = (raw: string | null | undefined) => {
+      if (!raw) return null;
       try {
-        const studentStorage = localStorage.getItem('student') || localStorage.getItem('currentUser');
-        if (studentStorage) {
-          const parsed = JSON.parse(studentStorage);
-          studentId = parsed.studentId || parsed.username || '';
-          studentName = parsed.name || '';
-        }
-      } catch (e) {}
-    }
+        const parsed = JSON.parse(raw);
+        const s = parsed?.student || parsed;
+        return s?.studentId ? s : null;
+      } catch {
+        return null;
+      }
+    };
+    const signedIn =
+      readStudent(Cookies.get('student')) ||
+      readStudent(localStorage.getItem('student')) ||
+      readStudent(localStorage.getItem('currentUser'));
 
-    // Default demo student if none logged in
-    if (!studentId) {
-      studentId = '12201';
-      studentName = 'Diksha Patel';
+    // Never fall back to another student's marks.
+    if (!signedIn) {
+      navigate('/login');
+      return;
     }
+    const studentId: string = signedIn.studentId;
 
     setStudentInfo({
-      name: studentName || 'Class XII Student',
-      rollNo: studentId.replace(/\D/g, '') || '12201',
+      name: signedIn.name || '',
+      rollNo: signedIn.username || '',
       studentId,
     });
 
     const fetchReports = async () => {
       try {
         setLoading(true);
-        const res = await axios.get(`${API_BASE}/api/exam-results/student/${studentId}`);
+        const res = await axios.get(`${API_BASE}/api/exam-results/student/${encodeURIComponent(studentId)}`);
         if (res.data.success && res.data.data.length > 0) {
           setReports(res.data.data);
           if (res.data.data[0]?.score?.studentName) {

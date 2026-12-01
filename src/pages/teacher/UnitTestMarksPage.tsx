@@ -41,6 +41,7 @@ import {
   UserPlus
 } from 'lucide-react';
 import axios from 'axios';
+import { getStaffScope, classListQuery } from '@/lib/session';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
 
@@ -50,6 +51,8 @@ interface SchoolClass {
   section?: string;
   subject: string;
   teacherId?: string;
+  schoolId: string;
+  stream?: string;
   description?: string;
   students?: string[];
 }
@@ -183,7 +186,7 @@ const UnitTestMarksPage: React.FC = () => {
   const { classId: routeClassId } = useParams<{ classId?: string }>();
   const [availableClasses, setAvailableClasses] = useState<SchoolClass[]>([]);
   const [selectedClassId, setSelectedClassId] = useState<string>(
-    routeClassId || searchParams.get('classId') || 'CLS-12B'
+    routeClassId || searchParams.get('classId') || ''
   );
 
   const selectedClassDoc = useMemo(() => {
@@ -198,9 +201,15 @@ const UnitTestMarksPage: React.FC = () => {
   // 0. Fetch school classes list
   const fetchClasses = async () => {
     try {
-      const res = await axios.get(`${API_BASE}/api/classes`);
+      // Only the signed-in teacher's classes (or the admin's school's classes).
+      const scope = getStaffScope();
+      if (!scope) {
+        navigate('/login');
+        return;
+      }
+      const res = await axios.get(`${API_BASE}/api/classes?${classListQuery(scope)}`);
       if (res.data && Array.isArray(res.data) && res.data.length > 0) {
-        const valid = res.data.filter((c: any) => c.classId && (c.students?.length > 0 || c.classId.startsWith('CLS-')));
+        const valid = res.data.filter((c: any) => c.classId);
         valid.sort((a: any, b: any) => a.classId.localeCompare(b.classId));
         setAvailableClasses(valid);
         if (routeClassId && valid.some((c: any) => c.classId === routeClassId)) {
@@ -223,7 +232,7 @@ const UnitTestMarksPage: React.FC = () => {
     try {
       setLoading(true);
       const cId = classIdParam !== undefined ? classIdParam : selectedClassId;
-      const url = cId ? `${API_BASE}/api/exam-results?classId=${cId}` : `${API_BASE}/api/exam-results`;
+      const url = `${API_BASE}/api/exam-results?classId=${encodeURIComponent(cId)}`;
       const res = await axios.get(url);
       if (res.data.success) {
         setExams(res.data.data || []);
@@ -605,15 +614,19 @@ const UnitTestMarksPage: React.FC = () => {
     const isSingle = createScope === 'single_subject';
     const effectiveTotalMax = isSingle ? Number(newMaxMarks) : Number(newTotalMaxMarks);
     const selectedClassDoc = availableClasses.find((c) => c.classId === selectedClassId);
-    const targetClassId = selectedClassId || 'CLS-12B';
-    const targetClassName = selectedClassDoc?.className || targetClassId.replace('CLS-', '').slice(0, 2);
-    const targetSection = selectedClassDoc?.section || targetClassId.slice(-1) || 'A';
+    if (!selectedClassDoc) {
+      toast({ title: 'Select a class', description: 'Choose one of your classes before creating an assessment.', variant: 'destructive' });
+      return;
+    }
+    const targetClassId = selectedClassDoc.classId;
+    const targetClassName = selectedClassDoc.className;
+    const targetSection = selectedClassDoc.section || '';
 
     try {
       setLoading(true);
       const res = await axios.post(`${API_BASE}/api/exam-results`, {
         examName: newExamName.trim(),
-        schoolId: selectedClassDoc?.schoolId || 'SCH-DEMO-01',
+        schoolId: selectedClassDoc.schoolId,
         classId: targetClassId,
         className: targetClassName,
         section: targetSection,

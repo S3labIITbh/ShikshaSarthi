@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUser, getStaffScope } from "@/lib/session";
 import {
   ArrowLeft,
   Printer,
@@ -35,6 +35,7 @@ import {
 const API_URL = import.meta.env.VITE_API_URL || "";
 
 const CounsellingReportPage: React.FC = () => {
+  const [searchParams] = useSearchParams();
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [language, setLanguage] = useState(() => localStorage.getItem("appLanguage") || "en");
@@ -54,7 +55,13 @@ const CounsellingReportPage: React.FC = () => {
     const currentUser = getCurrentUser();
     const localData = localStorage.getItem("student");
     const parsedData = localData ? JSON.parse(localData) : {};
-    const studentId = currentUser?.studentId || parsedData.student?.studentId || parsedData.studentId;
+    // Teachers/admins open a specific student's report via ?studentId=; students see their own.
+    const requestedId = searchParams.get("studentId");
+    const studentId =
+      (requestedId && getStaffScope() ? requestedId : null) ||
+      currentUser?.studentId ||
+      parsedData.student?.studentId ||
+      parsedData.studentId;
 
     if (!studentId) {
       setLoading(false);

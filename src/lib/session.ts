@@ -108,3 +108,30 @@ export function getCurrentStudentBatch(): string | null {
   const value = user?.batch ?? user?.class ?? null;
   return value != null ? String(value) : null;
 }
+
+/**
+ * The signed-in staff member's data scope, used to keep class, exam and
+ * attendance lists inside the user's own school. Teachers are scoped to their
+ * own classes; school admins to their school. Returns null when there is no
+ * staff session (callers should send the user to /login).
+ */
+export function getStaffScope(): { role: "teacher" | "schooladmin"; teacherId?: string; schoolId?: string } | null {
+  const role = getActiveRole();
+  const user = getCurrentUser();
+  if (!user) return null;
+  if (role === "teacher" && user.teacherId) {
+    return { role: "teacher", teacherId: String(user.teacherId), schoolId: user.schoolId ? String(user.schoolId) : undefined };
+  }
+  if (role === "schooladmin" && user.schoolId) {
+    return { role: "schooladmin", schoolId: String(user.schoolId) };
+  }
+  return null;
+}
+
+/** Query string for GET /api/classes matching getStaffScope(). */
+export function classListQuery(scope: ReturnType<typeof getStaffScope>): string {
+  if (!scope) return "";
+  return scope.role === "teacher"
+    ? `teacherId=${encodeURIComponent(scope.teacherId || "")}`
+    : `schoolId=${encodeURIComponent(scope.schoolId || "")}`;
+}

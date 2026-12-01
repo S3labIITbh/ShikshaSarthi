@@ -51,9 +51,13 @@ function assertTeacherOwnsClass(classData, teacherId) {
   return classData && String(classData.teacherId) === String(teacherId);
 }
 
-// Get all classes (supports optional schoolId and teacherId query params)
+// List classes for one school or one teacher (a filter is required so one
+// school's classes are never listed to another school).
 router.get("/", async (req, res) => {
   try {
+    if (!req.query.schoolId && !req.query.teacherId) {
+      return res.status(400).json({ error: "schoolId or teacherId is required" });
+    }
     const filter = {};
     if (req.query.schoolId) filter.schoolId = req.query.schoolId;
     if (req.query.teacherId) filter.teacherId = req.query.teacherId;

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
+import { getStaffScope, getCurrentUser } from "@/lib/session";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import {
@@ -93,12 +94,16 @@ const AdminAttendanceReports: React.FC = () => {
 
   // Fetch classes and school admin info
   useEffect(() => {
-    const currentUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
-    const uname = currentUser.username || "admin";
+    // Admin reports are always scoped to the signed-in admin's school.
+    const scope = getStaffScope();
+    const currentUser = getCurrentUser() || {};
+    if (!scope?.schoolId) {
+      navigate("/login");
+      return;
+    }
 
-    // Fetch classes
     axios
-      .get(`${API_URL}/classes`)
+      .get(`${API_URL}/api/classes?schoolId=${encodeURIComponent(scope.schoolId)}`)
       .then((res) => {
         const list = Array.isArray(res.data) ? res.data : [];
         setClassesList(list);
@@ -110,23 +115,17 @@ const AdminAttendanceReports: React.FC = () => {
         console.warn("Could not fetch classes:", err);
       });
 
-    // Fetch school admin stats
-    axios
-      .get(`${API_URL}/schooladmin/${uname}/stats`)
-      .then((res) => {
-        if (res.data) {
-          setSchoolInfo({
-            schoolId: res.data.schoolId || "SCH-DEMO-01",
-            schoolName: res.data.schoolName || "Govt. Model Higher Secondary School, Bhilai",
-          });
-        }
-      })
-      .catch(() => {
-        setSchoolInfo({
-          schoolId: currentUser.schoolId || "SCH-DEMO-01",
-          schoolName: "Govt. Model Higher Secondary School, Bhilai",
-        });
-      });
+    setSchoolInfo({ schoolId: scope.schoolId, schoolName: "" });
+    if (currentUser.username) {
+      axios
+        .get(`${API_URL}/schooladmin/${encodeURIComponent(currentUser.username)}/stats`)
+        .then((res) => {
+          if (res.data?.schoolName) {
+            setSchoolInfo({ schoolId: scope.schoolId!, schoolName: res.data.schoolName });
+          }
+        })
+        .catch(() => {});
+    }
   }, []);
 
   // Fetch Attendance & Monthly Summary Data
@@ -141,19 +140,8 @@ const AdminAttendanceReports: React.FC = () => {
       .get(
         `${API_URL}/api/attendance/class/${selectedClassId}/monthly-summary?year=${selectedYear}&month=${selectedMonth}`
       )
-      .then(async (res) => {
+      .then((res) => {
         const students = res.data?.students || [];
-
-        // Also fetch counselling status for each student to provide an integrated DO dossier
-        try {
-          const counsellingRosterRes = await axios.get(
-            `${API_URL}/api/counselling/analytics/${schoolInfo.schoolId || "SCH-DEMO-01"}`
-          );
-          // If available, enhance student items
-        } catch (cErr) {
-          // ignore counselling analytics failure
-        }
-
         setStudentsData(students);
       })
       .catch((err) => {
@@ -684,13 +672,13 @@ const AdminAttendanceReports: React.FC = () => {
                             <td className="py-3.5 px-4">
                               <Badge variant="outline" className="gap-1 border-indigo-200 text-indigo-700 bg-indigo-50/50">
                                 <Compass className="h-3 w-3" />
-                                {isHindi ? "उपलब्ध" : "Active"}
+                                {s.counsellingStatus ? s.counsellingStatus.replace("_", " ") : "—"}
                               </Badge>
                             </td>
 
                             {/* Actions */}
                             <td className="py-3.5 px-4 text-right">
-                              <Link to={`/student/counselling/report`}>
+                              <Link to={`/student/counselling/report?studentId=${encodeURIComponent(s.studentId)}`}>
                                 <Button
                                   variant="ghost"
                                   size="sm"

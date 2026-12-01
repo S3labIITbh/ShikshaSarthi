@@ -278,6 +278,9 @@ const updateExamMarksSchema = z.object({
 router.get("/", async (req, res) => {
   try {
     const { schoolId, classId, className, academicYear, examType } = req.query;
+    if (!schoolId && !classId) {
+      return res.status(400).json({ success: false, message: "schoolId or classId is required" });
+    }
     const filter = {};
     if (schoolId) filter.schoolId = schoolId;
     if (classId) filter.classId = classId;
@@ -710,25 +713,35 @@ router.delete("/:id", async (req, res) => {
 });
 
 // 8. GET /api/exam-results/student/:studentId: Get student report card across all exams
+// Scoped to the student's own school. A row matches by studentId; a row without
+// a studentId matches by roll number only inside one of the student's own classes.
 router.get("/student/:studentId", async (req, res) => {
   try {
     const { studentId } = req.params;
-    // Student could be studentId (e.g. STU-XII-12201) or rollNo (e.g. 12201)
-    const cleanRoll = studentId.replace(/^STU-XII-/, "");
+    const student = await Student.findOne({ studentId }).lean();
+    if (!student) {
+      return res.status(404).json({ success: false, message: "Student not found" });
+    }
 
-    const allExams = await ExamResult.find({ status: "published" })
+    const studentClasses = new Set((student.classes || []).map(String));
+    const rollKeys = new Set([student.username, student.metadata?.rollNo].filter(Boolean).map(String));
+
+    const allExams = await ExamResult.find({
+      status: "published",
+      schoolId: student.schoolId,
+      $or: [{ "studentScores.studentId": studentId }, { classId: { $in: [...studentClasses] } }],
+    })
       .sort({ createdAt: 1 })
       .lean();
 
     const studentReports = [];
-
     for (const exam of allExams) {
-      const studentRecord = (exam.studentScores || []).find(
-        (s) =>
-          s.studentId === studentId ||
-          String(s.rollNo) === String(cleanRoll) ||
-          String(s.rollNo) === String(studentId)
-      );
+      const scores = exam.studentScores || [];
+      const studentRecord =
+        scores.find((s) => s.studentId === studentId) ||
+        (studentClasses.has(String(exam.classId))
+          ? scores.find((s) => !s.studentId && rollKeys.has(String(s.rollNo)))
+          : undefined);
 
       if (studentRecord) {
         studentReports.push({
@@ -750,7 +763,7 @@ router.get("/student/:studentId", async (req, res) => {
     res.json({
       success: true,
       studentId,
-      rollNo: cleanRoll,
+      rollNo: student.username || "",
       count: studentReports.length,
       data: studentReports,
     });
