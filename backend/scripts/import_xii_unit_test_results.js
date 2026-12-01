@@ -2,7 +2,6 @@ const path = require("path");
 const fs = require("fs");
 const mongoose = require("mongoose");
 const xlsx = require("xlsx");
-const bcrypt = require("bcrypt");
 
 require("dotenv").config({ path: path.join(__dirname, "../.env") });
 
@@ -59,7 +58,9 @@ async function importData() {
   console.log(`Found ${rawStudentRows.length} student rows from July sheet`);
 
   const studentIds = [];
-  const defaultPasswordHash = await bcrypt.hash("Student@123", 10);
+  // Plain text on purpose: the Student model hashes passwords in its pre-save
+  // hook. Hashing here as well made every imported account impossible to log in.
+  const DEFAULT_PASSWORD = "Student@123";
 
   for (const row of rawStudentRows) {
     const sNo = row[0];
@@ -80,7 +81,8 @@ async function importData() {
         username: rollNo,
         name,
         schoolId,
-        password: defaultPasswordHash,
+        password: DEFAULT_PASSWORD,
+        must_change_password: true,
         class: "12",
         batch: "2026",
         classes: [classId],
