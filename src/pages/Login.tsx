@@ -111,32 +111,10 @@ const Login: React.FC = () => {
     try {
       setIsLoading(true);
 
-      let authResult: { data: any; resolvedRole: string; redirectPath: string } | null = null;
-      let usedFallback = false;
-
-      // 1. Try selected role first
-      try {
-        authResult = await tryAuth(role, username, password);
-      } catch (primaryErr) {
-        // 2. If primary role failed, intelligently attempt cross-role fallbacks
-        const otherRoles = ["teacher", "student", "schooladmin", "superadmin"].filter((r) => r !== role);
-        for (const candidateRole of otherRoles) {
-          try {
-            const fallbackResult = await tryAuth(candidateRole, username, password);
-            if (fallbackResult && fallbackResult.data) {
-              authResult = fallbackResult;
-              usedFallback = true;
-              break;
-            }
-          } catch {
-            // keep trying next role
-          }
-        }
-
-        if (!authResult) {
-          throw primaryErr;
-        }
-      }
+      // Log in only with the role the user selected. Silently retrying the
+      // password against every other role multiplied failed attempts against
+      // the login rate limit and could sign a user in as a role they did not pick.
+      const authResult = await tryAuth(role, username, password);
 
       if (authResult && authResult.data) {
         const { data: responseData, resolvedRole, redirectPath } = authResult;
@@ -186,10 +164,8 @@ const Login: React.FC = () => {
         window.dispatchEvent(new CustomEvent("userLoggedIn"));
 
         toast({
-          title: usedFallback ? `Logged in as ${resolvedRole.toUpperCase()}` : "Success",
-          description: usedFallback
-            ? `Role automatically resolved for ${userData?.name || username}`
-            : `Welcome back, ${responseData.user?.name || userData?.name || username}!`,
+          title: "Success",
+          description: `Welcome back, ${responseData.user?.name || userData?.name || username}!`,
         });
 
         if (userData?.must_change_password) {
@@ -201,7 +177,7 @@ const Login: React.FC = () => {
     } catch (error: any) {
       toast({
         title: "Login failed",
-        description: error?.response?.data?.error || "Invalid credentials. Please verify your role and password.",
+        description: error?.response?.data?.error || "Invalid credentials. Please check your role and password.",
         variant: "destructive",
       });
     } finally {
@@ -317,7 +293,7 @@ const Login: React.FC = () => {
                 <Input
                   id="username"
                   type="text"
-                  placeholder={`Enter your ${role === "student" ? "Student ID (e.g. 12201)" : role === "teacher" ? "Teacher ID (e.g. teacher1)" : "Username"}`}
+                  placeholder={`Enter your ${role === "student" ? "Student ID" : role === "teacher" ? "Teacher ID" : "Username"}`}
                   value={username}
                   onChange={(e) => handleUsernameChange(e.target.value)}
                   required
@@ -350,64 +326,6 @@ const Login: React.FC = () => {
                 {isLoading ? "Logging in..." : "Login"}
               </Button>
 
-              {/* Quick Demo Access Bar */}
-              <div className="w-full pt-3 border-t border-gray-100">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
-                    ⚡ Quick Demo Accounts
-                  </span>
-                  <span className="text-[10px] text-gray-400">Click to autofill</span>
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setRole("teacher");
-                      setUsername("teacher1");
-                      setPassword("password123");
-                    }}
-                    className="p-2 rounded-lg border border-blue-200 bg-blue-50/80 hover:bg-blue-100 text-left transition-all hover:scale-[1.02] cursor-pointer"
-                  >
-                    <div className="text-xs font-bold text-blue-900 flex items-center gap-1">
-                      👨‍🏫 Teacher
-                    </div>
-                    <div className="text-[11px] text-blue-700 font-mono mt-0.5">teacher1</div>
-                    <div className="text-[9px] text-blue-500">password123</div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setRole("student");
-                      setUsername("12201");
-                      setPassword("password123");
-                    }}
-                    className="p-2 rounded-lg border border-emerald-200 bg-emerald-50/80 hover:bg-emerald-100 text-left transition-all hover:scale-[1.02] cursor-pointer"
-                  >
-                    <div className="text-xs font-bold text-emerald-900 flex items-center gap-1">
-                      🎓 Student
-                    </div>
-                    <div className="text-[11px] text-emerald-700 font-mono mt-0.5">12201</div>
-                    <div className="text-[9px] text-emerald-500">password123</div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setRole("schooladmin");
-                      setUsername("admin");
-                      setPassword("admin123");
-                    }}
-                    className="p-2 rounded-lg border border-purple-200 bg-purple-50/80 hover:bg-purple-100 text-left transition-all hover:scale-[1.02] cursor-pointer"
-                  >
-                    <div className="text-xs font-bold text-purple-900 flex items-center gap-1">
-                      🏫 Admin
-                    </div>
-                    <div className="text-[11px] text-purple-700 font-mono mt-0.5">admin</div>
-                    <div className="text-[9px] text-purple-500">admin123</div>
-                  </button>
-                </div>
-              </div>
             </CardFooter>
           </form>
         </Card>
