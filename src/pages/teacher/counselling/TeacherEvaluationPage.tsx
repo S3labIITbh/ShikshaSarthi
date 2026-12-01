@@ -46,13 +46,13 @@ const TeacherEvaluationPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
-  const [language, setLanguage] = useState(() => localStorage.getItem("appLanguage") || "hi");
+  const [language, setLanguage] = useState(() => localStorage.getItem("appLanguage") || "en");
   const isHindi = language === "hi";
 
   useEffect(() => {
     const handleLanguageChange = (event: Event) => {
       const detail = (event as CustomEvent).detail;
-      setLanguage(detail?.language || localStorage.getItem("appLanguage") || "hi");
+      setLanguage(detail?.language || localStorage.getItem("appLanguage") || "en");
     };
 
     window.addEventListener("appLanguageChanged", handleLanguageChange);
@@ -96,7 +96,12 @@ const TeacherEvaluationPage: React.FC = () => {
       }
     }
 
-    const tId = tInfo?.teacherId || tInfo?.id || tInfo?._id || "teacher1";
+    // Only a real teacher session may use this page; never fall back to a demo teacher.
+    const tId = tInfo?.teacherId || "";
+    if (!tId) {
+      navigate("/login");
+      return;
+    }
     setTeacherId(tId);
 
     if (studentId) {
@@ -106,7 +111,12 @@ const TeacherEvaluationPage: React.FC = () => {
           setStudentData(res.data);
           if (res.data?.feedback) {
             const f = res.data.feedback;
-            if (f.ratings) setRatings(f.ratings);
+            if (Array.isArray(f.ratings)) {
+              // Older records store ratings as [{ questionId, rating }]
+              setRatings(Object.fromEntries(f.ratings.map((r: any) => [r.questionId || r.competencyId, r.rating])));
+            } else if (f.ratings) {
+              setRatings(f.ratings);
+            }
             if (Array.isArray(f.strongestAreas)) setStrongestAreas(f.strongestAreas);
             if (Array.isArray(f.interestedAreas)) setInterestedAreas(f.interestedAreas);
             if (f.workingStyle) setWorkingStyle(f.workingStyle);
@@ -174,9 +184,10 @@ const TeacherEvaluationPage: React.FC = () => {
       setTimeout(() => {
         navigate("/teacher/counselling");
       }, 1500);
-    } catch (err) {
+    } catch (err: any) {
       console.error("Failed to save evaluation:", err);
-      alert(isHindi ? "मूल्यांकन सबमिट करने में विफल।" : "Failed to save evaluation.");
+      const serverMsg = err?.response?.data?.error;
+      alert(isHindi ? "मूल्यांकन सबमिट करने में विफल।" : serverMsg || "Failed to save evaluation.");
     } finally {
       setSubmitting(false);
     }

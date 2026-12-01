@@ -52,13 +52,13 @@ const CareerRoadmapPage: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [activeItem, setActiveItem] = useState<CareerStreamOption | null>(null);
-  const [language, setLanguage] = useState(() => localStorage.getItem("appLanguage") || "hi");
+  const [language, setLanguage] = useState(() => localStorage.getItem("appLanguage") || "en");
   const isHindi = language === "hi";
 
   useEffect(() => {
     const handleLanguageChange = (event: Event) => {
       const detail = (event as CustomEvent).detail;
-      setLanguage(detail?.language || localStorage.getItem("appLanguage") || "hi");
+      setLanguage(detail?.language || localStorage.getItem("appLanguage") || "en");
     };
 
     window.addEventListener("appLanguageChanged", handleLanguageChange);

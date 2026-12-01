@@ -55,13 +55,13 @@ const CounsellingHub: React.FC = () => {
     assessmentScore: null,
   });
   const [loading, setLoading] = useState(true);
-  const [language, setLanguage] = useState(() => localStorage.getItem("appLanguage") || "hi");
+  const [language, setLanguage] = useState(() => localStorage.getItem("appLanguage") || "en");
   const isHindi = language === "hi";
 
   useEffect(() => {
     const handleLanguageChange = (event: Event) => {
       const detail = (event as CustomEvent).detail;
-      setLanguage(detail?.language || localStorage.getItem("appLanguage") || "hi");
+      setLanguage(detail?.language || localStorage.getItem("appLanguage") || "en");
     };
 
     window.addEventListener("appLanguageChanged", handleLanguageChange);

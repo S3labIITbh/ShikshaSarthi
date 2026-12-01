@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -50,6 +50,7 @@ const TeacherCounsellingRoster: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedClass, setSelectedClass] = useState("all");
+  const navigate = useNavigate();
   const [teacherId, setTeacherId] = useState("");
   const { language } = useLanguage();
   const isHindi = language === "hi";
@@ -91,7 +92,12 @@ const TeacherCounsellingRoster: React.FC = () => {
       }
     }
 
-    const tId = tInfo?.teacherId || tInfo?.id || tInfo?._id || "teacher1";
+    // Only a real teacher session may use this page; never fall back to a demo teacher.
+    const tId = tInfo?.teacherId || "";
+    if (!tId) {
+      navigate("/login");
+      return;
+    }
     setTeacherId(tId);
     axios
       .get(`${API_URL}/api/counselling/teacher/${encodeURIComponent(tId)}/students`)

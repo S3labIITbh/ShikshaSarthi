@@ -42,13 +42,13 @@ const QuestionnairePage: React.FC = () => {
   const [studentId, setStudentId] = useState<string>("");
   const [submitting, setSubmitting] = useState(false);
   const [completed, setCompleted] = useState(false);
-  const [language, setLanguage] = useState(() => localStorage.getItem("appLanguage") || "hi");
+  const [language, setLanguage] = useState(() => localStorage.getItem("appLanguage") || "en");
   const isHindi = language === "hi";
 
   useEffect(() => {
     const handleLanguageChange = (event: Event) => {
       const detail = (event as CustomEvent).detail;
-      setLanguage(detail?.language || localStorage.getItem("appLanguage") || "hi");
+      setLanguage(detail?.language || localStorage.getItem("appLanguage") || "en");
     };
 
     window.addEventListener("appLanguageChanged", handleLanguageChange);
@@ -72,6 +72,7 @@ const QuestionnairePage: React.FC = () => {
             if (raw.answers) setAnswers(raw.answers);
             if (raw.proofs) setProofs(raw.proofs);
             if (raw.followUps) setFollowUps(raw.followUps);
+            if (res.data.questionnaire.status === "completed") setCompleted(true);
           }
         })
         .catch((err) => {
@@ -383,7 +384,7 @@ const QuestionnairePage: React.FC = () => {
                     {q.type === "conditional" && q.followUp && currentVal === q.followUp.triggerValue && (
                       <div className="mt-4 rounded-xl bg-purple-50/50 p-4 border border-purple-100">
                         <label className="block text-xs font-semibold text-purple-900 mb-1.5">
-                          {isHindi ? q.followUp.promptHi || q.followUp.prompt : q.followUp.prompt}
+                          {isHindi ? q.followUp.question.questionHi || q.followUp.question.question : q.followUp.question.question}
                         </label>
                         <input
                           type="text"
@@ -391,8 +392,8 @@ const QuestionnairePage: React.FC = () => {
                           onChange={(e) => handleFollowUpChange(q.id, e.target.value)}
                           placeholder={
                             isHindi
-                              ? q.followUp.placeholderHi || q.followUp.placeholder
-                              : q.followUp.placeholder
+                              ? q.followUp.question.placeholderHi || q.followUp.question.placeholder
+                              : q.followUp.question.placeholder
                           }
                           className="w-full text-xs sm:text-sm rounded-lg border border-gray-200 p-2.5 focus:outline-none focus:ring-2 focus:ring-purple-500 bg-white"
                         />

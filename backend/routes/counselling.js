@@ -12,25 +12,113 @@ const {
   getStandardizedDreamCareer,
   deduceRecommendedStream,
 } = require("../utils/academic-insights");
+// Generated from src/data/counselling/*.ts by scripts/build_counselling_key.mjs
+const COUNSELLING_KEY = require("../data/counsellingKey.json");
 
-// Helper to sanitize student identifier
-const getStudentQuery = (id) => {
-  return { studentId: String(id).trim() };
-};
+const ASSESSMENT_KEY = COUNSELLING_KEY.assessment;
+const TOTAL_ASSESSMENT_QUESTIONS = ASSESSMENT_KEY.length;
+// Counselling targets classes 8-12 (as in the original Counselling-Tutor).
+const COUNSELLING_CLASSES = ["8", "9", "10", "11", "12"];
+
+const studentQuery = (id) => ({ studentId: String(id).trim() });
+
+function findTeacher(identifier) {
+  const id = String(identifier || "").trim();
+  if (!id) return null;
+  const or = [{ teacherId: id }, { username: id }];
+  if (mongoose.isValidObjectId(id)) or.push({ _id: id });
+  return Teacher.findOne({ $or: or });
+}
+
+function classNumber(student) {
+  const match = String(student.class || "").match(/\d+/);
+  return match ? match[0] : "";
+}
+
+function optionLabel(questionId, value) {
+  const opt = COUNSELLING_KEY.questionnaire[questionId]?.[value];
+  if (opt) return opt.label;
+  return String(value).replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+/**
+ * Normalises a stored questionnaire into { answers, proofs, followUps } keyed by
+ * question id (q1..q10). Accepts the shape QuestionnairePage.tsx submits
+ * ({ answers, proofs, followUps }) and the original Counselling-Tutor shape
+ * ([{ questionId, answer }] where q4/q7 answers may be { choice, detail }).
+ */
+function normaliseQuestionnaire(responses) {
+  const out = { answers: {}, proofs: {}, followUps: {} };
+  if (!responses) return out;
+
+  if (Array.isArray(responses)) {
+    for (const item of responses) {
+      if (!item || typeof item.questionId !== "string") continue;
+      const ans = item.answer;
+      if (ans && typeof ans === "object" && !Array.isArray(ans) && "choice" in ans) {
+        out.answers[item.questionId] = ans.choice;
+        if (typeof ans.detail === "string" && ans.detail.trim()) {
+          if (item.questionId === "q7") out.followUps.q7 = ans.detail;
+          else out.proofs[item.questionId] = ans.detail;
+        }
+      } else {
+        out.answers[item.questionId] = ans;
+      }
+    }
+    return out;
+  }
+
+  if (typeof responses === "object") {
+    out.answers = responses.answers && typeof responses.answers === "object" ? responses.answers : {};
+    out.proofs = responses.proofs && typeof responses.proofs === "object" ? responses.proofs : {};
+    out.followUps = responses.followUps && typeof responses.followUps === "object" ? responses.followUps : {};
+  }
+  return out;
+}
+
+/** Ratings arrive as { competencyId: n } from TeacherEvaluationPage.tsx, or as [{ questionId, rating }]. */
+function normaliseRatings(ratings) {
+  if (Array.isArray(ratings)) {
+    return ratings
+      .map((r) => [r && (r.questionId || r.competencyId), r && r.rating])
+      .filter(([k, v]) => k && typeof v === "number");
+  }
+  if (ratings && typeof ratings === "object") {
+    return Object.entries(ratings).filter(([, v]) => typeof v === "number");
+  }
+  return [];
+}
+
+function gradeAssessment(answers) {
+  const answerMap = new Map(
+    (Array.isArray(answers) ? answers : [])
+      .filter((a) => a && typeof a.questionId === "string")
+      .map((a) => [a.questionId, String(a.selectedAnswer ?? "")])
+  );
+  const graded = ASSESSMENT_KEY.map((q) => {
+    const selected = answerMap.get(q.id) || "";
+    return {
+      questionId: q.id,
+      selectedAnswer: selected,
+      isCorrect: Boolean(selected && (selected === q.correctAnswer || selected === q.correctAnswerHi)),
+    };
+  });
+  return { graded, score: graded.filter((r) => r.isCorrect).length };
+}
 
 // 1. Get student counselling status and existing responses
 router.get("/student/:studentId", async (req, res) => {
   try {
     const { studentId } = req.params;
-    const student = await Student.findOne(getStudentQuery(studentId));
+    const student = await Student.findOne(studentQuery(studentId));
     if (!student) {
       return res.status(404).json({ error: "Student not found" });
     }
 
     const [questionnaire, assessment, feedback] = await Promise.all([
-      CounsellingQuestionnaire.findOne({ studentId }).lean(),
-      CounsellingAssessment.findOne({ studentId }).lean(),
-      CounsellingFeedback.findOne({ studentId }).lean(),
+      CounsellingQuestionnaire.findOne({ studentId: student.studentId }).lean(),
+      CounsellingAssessment.findOne({ studentId: student.studentId }).lean(),
+      CounsellingFeedback.findOne({ studentId: student.studentId }).lean(),
     ]);
 
     res.json({
@@ -59,21 +147,27 @@ router.get("/student/:studentId", async (req, res) => {
 router.post("/student/:studentId/questionnaire", async (req, res) => {
   try {
     const { studentId } = req.params;
-    const { responses, status = "completed" } = req.body;
+    const { responses } = req.body || {};
+    const status = req.body?.status === "in_progress" ? "in_progress" : "completed";
 
-    if (!responses) {
+    if (!responses || typeof responses !== "object") {
       return res.status(400).json({ error: "Responses are required" });
     }
 
-    const student = await Student.findOne(getStudentQuery(studentId));
+    const student = await Student.findOne(studentQuery(studentId));
     if (!student) {
       return res.status(404).json({ error: "Student not found" });
     }
 
+    const existing = await CounsellingQuestionnaire.findOne({ studentId: student.studentId }).lean();
+    if (existing && existing.status === "completed") {
+      return res.status(409).json({ error: "Questionnaire already completed" });
+    }
+
     const updated = await CounsellingQuestionnaire.findOneAndUpdate(
-      { studentId },
+      { studentId: student.studentId },
       {
-        studentId,
+        studentId: student.studentId,
         schoolId: student.schoolId,
         responses,
         status,
@@ -82,46 +176,44 @@ router.post("/student/:studentId/questionnaire", async (req, res) => {
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
 
-    res.json({
-      message: "Questionnaire saved successfully",
-      questionnaire: updated,
-    });
+    res.json({ message: "Questionnaire saved successfully", questionnaire: updated });
   } catch (error) {
     console.error("Error saving questionnaire:", error);
     res.status(500).json({ error: "Failed to save questionnaire" });
   }
 });
 
-// 3. Submit Part 2: Brain & Life Assessment
+// 3. Submit Part 2: Brain & Life Assessment (graded on the server; client scores are ignored)
 router.post("/student/:studentId/assessment", async (req, res) => {
   try {
     const { studentId } = req.params;
-    const { responses, score, totalQuestions = 15, status = "completed" } = req.body;
+    const answers = req.body?.answers || req.body?.responses;
 
-    if (!responses) {
-      return res.status(400).json({ error: "Responses are required" });
+    if (!Array.isArray(answers)) {
+      return res.status(400).json({ error: "Answers are required" });
     }
 
-    const student = await Student.findOne(getStudentQuery(studentId));
+    const student = await Student.findOne(studentQuery(studentId));
     if (!student) {
       return res.status(404).json({ error: "Student not found" });
     }
 
-    // Calculate score if not provided
-    let calculatedScore = typeof score === "number" ? score : 0;
-    if (typeof score !== "number" && Array.isArray(responses)) {
-      calculatedScore = responses.filter((r) => r.isCorrect).length;
+    const existing = await CounsellingAssessment.findOne({ studentId: student.studentId }).lean();
+    if (existing && existing.status === "completed") {
+      return res.status(409).json({ error: "Assessment already completed" });
     }
 
+    const { graded, score } = gradeAssessment(answers);
+
     const updated = await CounsellingAssessment.findOneAndUpdate(
-      { studentId },
+      { studentId: student.studentId },
       {
-        studentId,
+        studentId: student.studentId,
         schoolId: student.schoolId,
-        responses,
-        score: calculatedScore,
-        totalQuestions,
-        status,
+        responses: graded,
+        score,
+        totalQuestions: TOTAL_ASSESSMENT_QUESTIONS,
+        status: "completed",
         completedAt: new Date(),
       },
       { upsert: true, new: true, setDefaultsOnInsert: true }
@@ -129,6 +221,8 @@ router.post("/student/:studentId/assessment", async (req, res) => {
 
     res.json({
       message: "Assessment saved successfully",
+      score,
+      total: TOTAL_ASSESSMENT_QUESTIONS,
       assessment: updated,
     });
   } catch (error) {
@@ -140,50 +234,27 @@ router.post("/student/:studentId/assessment", async (req, res) => {
 // 4. Get teacher's students with their counselling progress
 router.get("/teacher/:teacherId/students", async (req, res) => {
   try {
-    const { teacherId } = req.params;
-    const teacher = await Teacher.findOne({
-      $or: [{ teacherId }, { id: teacherId }],
-    });
-
+    const teacher = await findTeacher(req.params.teacherId);
     if (!teacher) {
       return res.status(404).json({ error: "Teacher not found" });
     }
 
-    // Find classes managed by this teacher
-    const classes = await ClassModel.find({
-      $or: [{ teacherId: teacher.teacherId }, { teacherId: teacher.id }],
-    }).lean();
+    const classes = await ClassModel.find({ teacherId: teacher.teacherId }).lean();
+    const studentIds = [...new Set(classes.flatMap((c) => (Array.isArray(c.students) ? c.students : [])))];
 
-    let studentIds = [];
-    classes.forEach((c) => {
-      if (Array.isArray(c.students)) {
-        studentIds.push(...c.students);
-      }
-    });
-
-    // If teacher has classes, filter to enrolled students; otherwise, find students in same school
+    // Students in the teacher's classes; if the teacher has no classes yet, the
+    // counselling-age students (classes 8-12) of the teacher's own school.
     let students = [];
+    const fields = "studentId name class batch schoolId profilePhoto";
     if (studentIds.length > 0) {
-      const validStudentObjectIds = studentIds.filter((id) => mongoose.isValidObjectId(id));
-      const studentQueryOr = [{ studentId: { $in: studentIds } }];
-      if (validStudentObjectIds.length > 0) {
-        studentQueryOr.push({ _id: { $in: validStudentObjectIds } });
-      }
-      students = await Student.find({
-        $or: studentQueryOr,
-      })
-        .select("studentId name class batch schoolId profilePhoto")
-        .lean();
+      students = await Student.find({ studentId: { $in: studentIds } }).select(fields).lean();
     } else if (teacher.schoolId) {
-      students = await Student.find({ schoolId: teacher.schoolId })
-        .select("studentId name class batch schoolId profilePhoto")
-        .limit(100)
-        .lean();
+      students = (await Student.find({ schoolId: teacher.schoolId }).select(fields).lean()).filter((s) =>
+        COUNSELLING_CLASSES.includes(classNumber(s))
+      );
     }
 
     const allStudentIds = students.map((s) => s.studentId);
-
-    // Fetch existing records in parallel
     const [questionnaires, assessments, feedbacks] = await Promise.all([
       CounsellingQuestionnaire.find({ studentId: { $in: allStudentIds } }).lean(),
       CounsellingAssessment.find({ studentId: { $in: allStudentIds } }).lean(),
@@ -200,19 +271,15 @@ router.get("/teacher/:teacherId/students", async (req, res) => {
       class: s.class || s.batch || "-",
       schoolId: s.schoolId,
       profilePhoto: s.profilePhoto,
-      questionnaireStatus: qMap.has(s.studentId) ? qMap.get(s.studentId).status : "not_started",
-      assessmentStatus: aMap.has(s.studentId) ? aMap.get(s.studentId).status : "not_started",
+      questionnaireStatus: qMap.get(s.studentId)?.status || "not_started",
+      assessmentStatus: aMap.get(s.studentId)?.status || "not_started",
       assessmentScore: aMap.has(s.studentId) ? aMap.get(s.studentId).score : null,
-      feedbackStatus: fMap.has(s.studentId) ? fMap.get(s.studentId).status : "not_started",
-      evaluatedAt: fMap.has(s.studentId) ? fMap.get(s.studentId).completedAt : null,
+      feedbackStatus: fMap.get(s.studentId)?.status || "not_started",
+      evaluatedAt: fMap.get(s.studentId)?.completedAt || null,
     }));
 
     res.json({
-      teacher: {
-        teacherId: teacher.teacherId,
-        name: teacher.name,
-        schoolId: teacher.schoolId,
-      },
+      teacher: { teacherId: teacher.teacherId, name: teacher.name, schoolId: teacher.schoolId },
       students: roster,
     });
   } catch (error) {
@@ -224,27 +291,36 @@ router.get("/teacher/:teacherId/students", async (req, res) => {
 // 5. Submit Part 3: Teacher Evaluation
 router.post("/teacher/:teacherId/evaluate/:studentId", async (req, res) => {
   try {
-    const { teacherId, studentId } = req.params;
-    const { ratings, strongestAreas, interestedAreas, workingStyle, comment } = req.body;
+    const { studentId } = req.params;
+    const { ratings, strongestAreas, interestedAreas, workingStyle, comment } = req.body || {};
 
-    if (!ratings) {
+    if (normaliseRatings(ratings).length === 0) {
       return res.status(400).json({ error: "Ratings are required" });
     }
 
-    const student = await Student.findOne(getStudentQuery(studentId));
+    const [teacher, student] = await Promise.all([
+      findTeacher(req.params.teacherId),
+      Student.findOne(studentQuery(studentId)),
+    ]);
+    if (!teacher) {
+      return res.status(404).json({ error: "Teacher not found" });
+    }
     if (!student) {
       return res.status(404).json({ error: "Student not found" });
     }
+    if (teacher.schoolId && student.schoolId && String(teacher.schoolId) !== String(student.schoolId)) {
+      return res.status(403).json({ error: "Teacher and student belong to different schools" });
+    }
 
     const updated = await CounsellingFeedback.findOneAndUpdate(
-      { studentId },
+      { studentId: student.studentId },
       {
-        studentId,
-        teacherId,
+        studentId: student.studentId,
+        teacherId: teacher.teacherId,
         schoolId: student.schoolId,
         ratings,
-        strongestAreas: strongestAreas || [],
-        interestedAreas: interestedAreas || [],
+        strongestAreas: Array.isArray(strongestAreas) ? strongestAreas : [],
+        interestedAreas: Array.isArray(interestedAreas) ? interestedAreas : [],
         workingStyle: workingStyle || "",
         comment: comment || "",
         status: "completed",
@@ -253,10 +329,7 @@ router.post("/teacher/:teacherId/evaluate/:studentId", async (req, res) => {
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
 
-    res.json({
-      message: "Teacher evaluation saved successfully",
-      feedback: updated,
-    });
+    res.json({ message: "Teacher evaluation saved successfully", feedback: updated });
   } catch (error) {
     console.error("Error saving teacher evaluation:", error);
     res.status(500).json({ error: "Failed to save teacher evaluation" });
@@ -266,25 +339,20 @@ router.post("/teacher/:teacherId/evaluate/:studentId", async (req, res) => {
 // 6. Comprehensive Student Counselling Dossier
 router.get("/student/:studentId/report", async (req, res) => {
   try {
-    const { studentId } = req.params;
-    const student = await Student.findOne(getStudentQuery(studentId)).lean();
+    const student = await Student.findOne(studentQuery(req.params.studentId)).lean();
     if (!student) {
       return res.status(404).json({ error: "Student not found" });
     }
 
     const [questionnaire, assessment, feedback] = await Promise.all([
-      CounsellingQuestionnaire.findOne({ studentId }).lean(),
-      CounsellingAssessment.findOne({ studentId }).lean(),
-      CounsellingFeedback.findOne({ studentId }).lean(),
+      CounsellingQuestionnaire.findOne({ studentId: student.studentId }).lean(),
+      CounsellingAssessment.findOne({ studentId: student.studentId }).lean(),
+      CounsellingFeedback.findOne({ studentId: student.studentId }).lean(),
     ]);
 
     let teacher = null;
     if (feedback && feedback.teacherId) {
-      teacher = await Teacher.findOne({
-        $or: [{ teacherId: feedback.teacherId }, { id: feedback.teacherId }],
-      })
-        .select("name email schoolId")
-        .lean();
+      teacher = await Teacher.findOne({ teacherId: feedback.teacherId }).select("name email schoolId").lean();
     }
 
     res.json({
@@ -306,24 +374,52 @@ router.get("/student/:studentId/report", async (req, res) => {
   }
 });
 
-// 7. Comprehensive Cohort Analytics Engine
+function toChart(counts, totalStudents, questionId, colorFor) {
+  return Object.entries(counts)
+    .sort((a, b) => b[1] - a[1])
+    .map(([key, count], i) => ({
+      id: key,
+      label: questionId ? optionLabel(questionId, key) : key,
+      count,
+      percent: totalStudents > 0 ? Math.round((count / totalStudents) * 100) : 0,
+      color: colorFor(i),
+    }));
+}
+
+// 7. Cohort analytics for one school (optionally one class)
 router.get("/analytics/:schoolId", async (req, res) => {
   try {
     const { schoolId } = req.params;
-    const query = schoolId && schoolId !== "all" ? { schoolId } : {};
+    if (!schoolId || schoolId === "all") {
+      return res.status(400).json({ error: "A schoolId is required for counselling analytics" });
+    }
 
-    const [students, questionnaires, assessments, feedbacks] = await Promise.all([
-      Student.find(query).select("studentId name class batch schoolId").lean(),
-      CounsellingQuestionnaire.find(query).lean(),
-      CounsellingAssessment.find(query).lean(),
-      CounsellingFeedback.find(query).lean(),
+    const [allStudents, questionnaires, assessments, feedbacks] = await Promise.all([
+      Student.find({ schoolId }).select("studentId name class batch schoolId").lean(),
+      CounsellingQuestionnaire.find({ schoolId }).lean(),
+      CounsellingAssessment.find({ schoolId }).lean(),
+      CounsellingFeedback.find({ schoolId }).lean(),
     ]);
 
-    const totalStudents = students.length;
     const qMap = new Map(questionnaires.map((q) => [q.studentId, q]));
     const aMap = new Map(assessments.map((a) => [a.studentId, a]));
     const fMap = new Map(feedbacks.map((f) => [f.studentId, f]));
 
+    // Cohort: counselling-age students (classes 8-12) plus anyone who has counselling records.
+    let students = allStudents.filter(
+      (s) =>
+        COUNSELLING_CLASSES.includes(classNumber(s)) ||
+        qMap.has(s.studentId) ||
+        aMap.has(s.studentId) ||
+        fMap.has(s.studentId)
+    );
+    if (req.query.classId) {
+      const cls = await ClassModel.findOne({ classId: req.query.classId, schoolId }).lean();
+      const enrolled = new Set(cls?.students || []);
+      students = students.filter((s) => enrolled.has(s.studentId));
+    }
+
+    const totalStudents = students.length;
     let qCompletedCount = 0;
     let aCompletedCount = 0;
     let fCompletedCount = 0;
@@ -341,249 +437,140 @@ router.get("/analytics/:schoolId", async (req, res) => {
     const roster = [];
     const feedbackRatingSums = {};
 
+    const countMulti = (counts, value, collect) => {
+      for (const v of Array.isArray(value) ? value : value ? [value] : []) {
+        counts[v] = (counts[v] || 0) + 1;
+        if (collect) collect.push(v);
+      }
+    };
+
     students.forEach((student, idx) => {
       const qRes = qMap.get(student.studentId);
       const aRes = aMap.get(student.studentId);
       const fRes = fMap.get(student.studentId);
 
-      let studentPassions = [];
-      let studentSuperpowers = [];
-      let studentDreamRaw = "";
-      let studentProofRaw = "";
+      const passionIds = [];
+      const superpowerIds = [];
+      let dreamRaw = "";
+      let proofRaw = "";
 
-      // Process Questionnaire
-      if (qRes && (qRes.status === "completed" || qRes.isComplete || Array.isArray(qRes.responses))) {
+      if (qRes && qRes.status === "completed") {
         qCompletedCount++;
-        const respList = Array.isArray(qRes.responses)
-          ? qRes.responses
-          : Object.entries(qRes.responses || {}).map(([questionId, r]) => ({ questionId, ...r }));
+        const { answers, proofs, followUps } = normaliseQuestionnaire(qRes.responses);
 
-        for (const r of respList) {
-          const qId = String(r.questionId || "").toLowerCase();
-          const selections = Array.isArray(r.selectedOptions)
-            ? r.selectedOptions
-            : r.answer
-            ? [r.answer]
-            : [];
+        countMulti(q1Counts, answers.q1, passionIds);
+        countMulti(q2Counts, answers.q2);
+        countMulti(q3Counts, answers.q3, superpowerIds);
+        countMulti(q4Counts, answers.q4);
+        countMulti(q6Counts, answers.q6);
+        countMulti(q10Counts, answers.q10);
 
-          if (qId.includes("1") || qId.includes("passion") || qId.includes("interest")) {
-            selections.forEach((s) => {
-              q1Counts[s] = (q1Counts[s] || 0) + 1;
-              studentPassions.push(s);
-            });
-          } else if (qId.includes("2") || qId.includes("activity") || qId.includes("joy")) {
-            selections.forEach((s) => {
-              q2Counts[s] = (q2Counts[s] || 0) + 1;
-            });
-          } else if (qId.includes("3") || qId.includes("power") || qId.includes("strength")) {
-            selections.forEach((s) => {
-              q3Counts[s] = (q3Counts[s] || 0) + 1;
-              studentSuperpowers.push(s);
-            });
-          } else if (qId.includes("4") || qId.includes("environment")) {
-            selections.forEach((s) => {
-              q4Counts[s] = (q4Counts[s] || 0) + 1;
-            });
-          } else if (qId.includes("6") || qId.includes("career") || qId.includes("trajectory")) {
-            selections.forEach((s) => {
-              q6Counts[s] = (q6Counts[s] || 0) + 1;
-              studentDreamRaw = s;
-            });
-          } else if (qId.includes("10") || qId.includes("need") || qId.includes("growth")) {
-            selections.forEach((s) => {
-              q10Counts[s] = (q10Counts[s] || 0) + 1;
-            });
-          }
+        dreamRaw = String(followUps.q7 || "").trim() || (answers.q6 ? optionLabel("q6", [].concat(answers.q6)[0]) : "");
 
-          // Extract practical proofs
-          const proofText = r.proof || r.realLifeProof;
-          if (proofText && typeof proofText === "string" && proofText.trim().length > 3) {
-            studentProofRaw = proofText;
-            const annotation = getAcademicProof(proofText);
-            if (annotation) {
-              innovations.push({
-                studentId: student.studentId,
-                studentName: student.name,
-                classGrade: student.class || student.batch || "10",
-                rawProof: proofText,
-                title: annotation.title,
-                category: annotation.category,
-                academicDescription: annotation.academicDescription,
-              });
-            }
+        for (const text of Object.values(proofs)) {
+          if (typeof text !== "string" || text.trim().length <= 3) continue;
+          proofRaw = text;
+          const annotation = getAcademicProof(text);
+          if (annotation) {
+            innovations.push({
+              studentId: student.studentId,
+              studentName: student.name,
+              classGrade: student.class || student.batch || "",
+              rawProof: text,
+              title: annotation.title,
+              category: annotation.category,
+              academicDescription: annotation.academicDescription,
+            });
           }
         }
       }
 
-      // Process Assessment
-      let studentScore = null;
-      let studentTotalQ = 15;
-      let studentScorePct = null;
-
-      if (aRes && typeof aRes.score === "number") {
+      let score = null;
+      let totalQ = TOTAL_ASSESSMENT_QUESTIONS;
+      let scorePct = null;
+      if (aRes && aRes.status === "completed" && typeof aRes.score === "number") {
         aCompletedCount++;
-        studentScore = aRes.score;
-        studentTotalQ = aRes.totalQuestions || 15;
-        studentScorePct = Math.round((studentScore / studentTotalQ) * 100);
-        scores.push(studentScore);
-        scoreCounts[studentScore] = (scoreCounts[studentScore] || 0) + 1;
+        score = aRes.score;
+        totalQ = aRes.totalQuestions || TOTAL_ASSESSMENT_QUESTIONS;
+        scorePct = Math.round((score / totalQ) * 100);
+        scores.push(score);
+        scoreCounts[score] = (scoreCounts[score] || 0) + 1;
       }
 
-      // Process Feedback
       if (fRes) {
         if (fRes.status === "completed") fCompletedCount++;
-        if (Array.isArray(fRes.ratings)) {
-          for (const ratingItem of fRes.ratings) {
-            const key = ratingItem.questionId || ratingItem.competencyId;
-            const val = ratingItem.rating;
-            if (key && typeof val === "number") {
-              if (!feedbackRatingSums[key]) feedbackRatingSums[key] = { sum: 0, count: 0 };
-              feedbackRatingSums[key].sum += val;
-              feedbackRatingSums[key].count++;
-            }
-          }
+        for (const [key, val] of normaliseRatings(fRes.ratings)) {
+          if (!feedbackRatingSums[key]) feedbackRatingSums[key] = { sum: 0, count: 0 };
+          feedbackRatingSums[key].sum += val;
+          feedbackRatingSums[key].count++;
         }
       }
 
-      // Compute Stream Recommendation via Academic Insights Engine
-      const dreamStandardized = getStandardizedDreamCareer(studentDreamRaw || "Engineering & Science");
-      const streamRec = deduceRecommendedStream({
-        score: studentScore ?? 12,
-        totalQuestions: studentTotalQ,
-        passions: studentPassions,
-        superpowers: studentSuperpowers,
-        dreamCareer: studentDreamRaw,
-        rawProof: studentProofRaw,
-      });
+      // Only recommend a stream when the student has actually given us something to go on.
+      const hasData = Boolean(qRes && qRes.status === "completed") || score !== null;
+      const passions = passionIds.map((p) => optionLabel("q1", p));
+      const superpowers = superpowerIds.map((p) => optionLabel("q3", p));
+      const streamRec = hasData
+        ? deduceRecommendedStream({
+            score: score ?? 0,
+            totalQuestions: totalQ,
+            passions,
+            superpowers,
+            dreamCareer: dreamRaw,
+            rawProof: proofRaw,
+          })
+        : null;
 
       roster.push({
         serial: idx + 1,
         id: student.studentId,
         studentId: student.studentId,
         name: student.name,
-        class: student.class || student.batch || "10",
-        school: student.schoolId || schoolId,
-        topPassions: studentPassions.length > 0 ? studentPassions : ["Science & Logic", "Technology"],
-        dreamCareer: dreamStandardized,
-        score: studentScore,
-        totalQuestions: studentTotalQ,
-        scorePercent: studentScorePct,
-        recommendedStream: streamRec.recommendedStream,
-        recommendedPathway: streamRec.recommendedPathway,
-        guidanceNote: streamRec.guidanceNote,
+        class: student.class || student.batch || "",
+        school: student.schoolId,
+        topPassions: passions,
+        dreamCareer: dreamRaw ? getStandardizedDreamCareer(dreamRaw) : "",
+        score,
+        totalQuestions: totalQ,
+        scorePercent: scorePct,
+        recommendedStream: streamRec ? streamRec.recommendedStream : "",
+        recommendedPathway: streamRec ? streamRec.recommendedPathway : "",
+        guidanceNote: streamRec ? streamRec.guidanceNote : "",
+        questionnaireStatus: qRes ? qRes.status : "not_started",
+        assessmentStatus: aRes ? aRes.status : "not_started",
         feedbackStatus: fRes ? fRes.status : "not_started",
       });
     });
 
-    const avgScore =
-      scores.length > 0 ? +(scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1) : 0;
+    const avgScore = scores.length > 0 ? +(scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1) : 0;
     const maxScore = scores.length > 0 ? Math.max(...scores) : 0;
     const minScore = scores.length > 0 ? Math.min(...scores) : 0;
-    const flawlessScoreCount = scores.filter((s) => s === 15).length;
-    const highAptitudePercent =
-      scores.length > 0 ? Math.round((flawlessScoreCount / scores.length) * 100) : 0;
+    const flawlessScoreCount = scores.filter((s) => s === TOTAL_ASSESSMENT_QUESTIONS).length;
+    const highAptitudePercent = scores.length > 0 ? Math.round((flawlessScoreCount / scores.length) * 100) : 0;
 
-    // Palette & Chart 1: Subject Passions
     const passionColors = ["#312e81", "#4338ca", "#4f46e5", "#6366f1", "#0284c7", "#06b6d4", "#0d9488", "#10b981"];
-    const subjectPassions = Object.entries(q1Counts)
-      .sort((a, b) => b[1] - a[1])
-      .map(([key, count], i) => ({
-        id: key,
-        label: key.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
-        count,
-        percent: totalStudents > 0 ? Math.round((count / totalStudents) * 100) : 0,
-        color: passionColors[i % passionColors.length],
-      }));
-
-    // Chart 2: Joyful Activities
-    const joyfulActivities = Object.entries(q2Counts)
-      .sort((a, b) => b[1] - a[1])
-      .map(([key, count]) => ({
-        id: key,
-        label: key.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
-        count,
-        percent: totalStudents > 0 ? Math.round((count / totalStudents) * 100) : 0,
-        color: "#059669",
-      }));
-
-    // Chart 3: Superpowers
-    const superpowers = Object.entries(q3Counts)
-      .sort((a, b) => b[1] - a[1])
-      .map(([key, count]) => ({
-        id: key,
-        label: key.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
-        count,
-        percent: totalStudents > 0 ? Math.round((count / totalStudents) * 100) : 0,
-        color: "#7c3aed",
-      }));
-
-    // Chart 4: Work Environment
     const donutColors = ["#2563eb", "#059669", "#d97706", "#7c3aed", "#dc2626"];
-    const workEnvironment = Object.entries(q4Counts)
-      .sort((a, b) => b[1] - a[1])
-      .map(([key, count], i) => ({
-        id: key,
-        label: key.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
-        count,
-        percent: totalStudents > 0 ? Math.round((count / totalStudents) * 100) : 0,
-        color: donutColors[i % donutColors.length],
-      }));
 
-    // Fallback for Chart 5 (Career Trajectories) if students have not filled q6 specifically
-    if (Object.keys(q6Counts).length === 0) {
-      roster.forEach((r) => {
-        const dream = r.dreamCareer || "Engineering & Applied Sciences";
-        q6Counts[dream] = (q6Counts[dream] || 0) + 1;
+    const scoreDistributionList = Object.keys(scoreCounts)
+      .map(Number)
+      .sort((a, b) => b - a)
+      .map((sc) => {
+        const pct = Math.round((sc / TOTAL_ASSESSMENT_QUESTIONS) * 100);
+        return {
+          score: sc,
+          count: scoreCounts[sc],
+          percent: Math.round((scoreCounts[sc] / scores.length) * 100),
+          tier: sc === TOTAL_ASSESSMENT_QUESTIONS ? "Flawless (100%)" : `${pct}%`,
+          color: sc === TOTAL_ASSESSMENT_QUESTIONS ? "#059669" : pct >= 90 ? "#2563eb" : "#6366f1",
+        };
       });
-    }
 
-    // Fallback for Chart 7 (Growth Needs) if students have not filled q10 specifically
-    if (Object.keys(q10Counts).length === 0) {
-      q10Counts["Competitive Exam Mentorship"] = Math.max(1, Math.ceil(totalStudents * 0.6));
-      q10Counts["Practical Laboratory Access"] = Math.max(1, Math.ceil(totalStudents * 0.5));
-      q10Counts["Higher Education Scholarships"] = Math.max(1, Math.ceil(totalStudents * 0.4));
-      q10Counts["Communication & Interview Skills"] = Math.max(1, Math.ceil(totalStudents * 0.3));
-    }
-
-    // Chart 5: Career Trajectories
-    const careerTrajectories = Object.entries(q6Counts)
-      .sort((a, b) => b[1] - a[1])
-      .map(([key, count]) => ({
-        id: key,
-        label: key.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
-        count,
-        percent: totalStudents > 0 ? Math.round((count / totalStudents) * 100) : 0,
-        color: "#e11d48",
-      }));
-
-    // Chart 6: Score Distribution
-    const scoreBuckets = [15, 14, 13, 12, 11, 10, 9, 8].filter((sc) => scoreCounts[sc] || sc >= 13);
-    const scoreDistributionList = scoreBuckets.map((sc) => {
-      const count = scoreCounts[sc] || 0;
-      return {
-        score: sc,
-        count,
-        percent: scores.length > 0 ? Math.round((count / scores.length) * 100) : 0,
-        tier: sc === 15 ? "Flawless (100%)" : sc === 14 ? "Near Perfect (93%)" : `${Math.round((sc / 15) * 100)}%`,
-        color: sc === 15 ? "#059669" : sc === 14 ? "#2563eb" : "#6366f1",
-      };
-    });
-
-    // Chart 7: Growth Needs
-    const growthNeeds = Object.entries(q10Counts)
-      .sort((a, b) => b[1] - a[1])
-      .map(([key, count]) => ({
-        id: key,
-        label: key.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
-        count,
-        percent: totalStudents > 0 ? Math.round((count / totalStudents) * 100) : 0,
-        color: "#0284c7",
-      }));
-
-    // Teacher Competency Ratings
     const teacherRatings = Object.entries(feedbackRatingSums).map(([qId, val]) => ({
       id: qId,
-      label: qId.replace(/comp_|_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
+      label:
+        COUNSELLING_KEY.teacherRatings?.[qId]?.label ||
+        qId.replace(/^(comp|tf)_/, "").replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
+      labelHi: COUNSELLING_KEY.teacherRatings?.[qId]?.labelHi || "",
       averageRating: +(val.sum / val.count).toFixed(1),
       responseCount: val.count,
     }));
@@ -600,18 +587,13 @@ router.get("/analytics/:schoolId", async (req, res) => {
         highAptitudePercent,
       },
       charts: {
-        subjectPassions,
-        joyfulActivities,
-        superpowers,
-        workEnvironment,
-        careerTrajectories,
-        scoreDistribution: {
-          distribution: scoreDistributionList,
-          averageScore: avgScore,
-          maxScore,
-          minScore,
-        },
-        growthNeeds,
+        subjectPassions: toChart(q1Counts, totalStudents, "q1", (i) => passionColors[i % passionColors.length]),
+        joyfulActivities: toChart(q2Counts, totalStudents, "q2", () => "#059669"),
+        superpowers: toChart(q3Counts, totalStudents, "q3", () => "#7c3aed"),
+        workEnvironment: toChart(q4Counts, totalStudents, "q4", (i) => donutColors[i % donutColors.length]),
+        careerTrajectories: toChart(q6Counts, totalStudents, "q6", () => "#e11d48"),
+        scoreDistribution: { distribution: scoreDistributionList, averageScore: avgScore, maxScore, minScore },
+        growthNeeds: toChart(q10Counts, totalStudents, "q10", () => "#0284c7"),
         teacherRatings,
       },
       innovations,

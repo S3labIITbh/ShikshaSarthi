@@ -42,13 +42,13 @@ const AssessmentPage: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [finalScore, setFinalScore] = useState<number>(0);
-  const [language, setLanguage] = useState(() => localStorage.getItem("appLanguage") || "hi");
+  const [language, setLanguage] = useState(() => localStorage.getItem("appLanguage") || "en");
   const isHindi = language === "hi";
 
   useEffect(() => {
     const handleLanguageChange = (event: Event) => {
       const detail = (event as CustomEvent).detail;
-      setLanguage(detail?.language || localStorage.getItem("appLanguage") || "hi");
+      setLanguage(detail?.language || localStorage.getItem("appLanguage") || "en");
     };
 
     window.addEventListener("appLanguageChanged", handleLanguageChange);
@@ -115,40 +115,28 @@ const AssessmentPage: React.FC = () => {
 
     setSubmitting(true);
 
-    let score = 0;
-    const formattedResponses = assessmentQuestions.map((q, idx) => {
-      const selected = selectedAnswers[q.id];
-      // Compare with both English and Hindi correctAnswer
-      const isCorrect =
-        selected === q.correctAnswer ||
-        selected === q.correctAnswerHi ||
-        (q.optionsHi && q.options && q.optionsHi[q.options.indexOf(q.correctAnswer)] === selected);
-
-      if (isCorrect) {
-        score += 1;
-      }
-
-      return {
-        questionId: q.id,
-        selectedAnswer: selected || "",
-        isCorrect: Boolean(isCorrect),
-      };
-    });
+    // Only the answers are sent; the server grades them and returns the score.
+    const answers = assessmentQuestions.map((q) => ({
+      questionId: q.id,
+      selectedAnswer: selectedAnswers[q.id] || "",
+    }));
 
     try {
-      await axios.post(`${API_URL}/api/counselling/student/${encodeURIComponent(studentId)}/assessment`, {
-        responses: formattedResponses,
-        score,
-        totalQuestions: assessmentQuestions.length,
-        status: "completed",
-      });
+      const res = await axios.post(
+        `${API_URL}/api/counselling/student/${encodeURIComponent(studentId)}/assessment`,
+        { answers }
+      );
 
-      setFinalScore(score);
+      setFinalScore(res.data.score);
       setIsSubmitted(true);
       window.scrollTo({ top: 0, behavior: "smooth" });
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to submit assessment:", error);
-      alert(isHindi ? "परीक्षण सबमिट करने में समस्या आई।" : "Failed to submit assessment.");
+      if (error?.response?.status === 409) {
+        alert(isHindi ? "यह परीक्षण पहले ही पूरा हो चुका है।" : "This assessment has already been completed.");
+      } else {
+        alert(isHindi ? "परीक्षण सबमिट करने में समस्या आई।" : "Failed to submit assessment.");
+      }
     } finally {
       setSubmitting(false);
     }

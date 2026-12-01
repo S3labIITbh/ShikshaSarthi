@@ -267,198 +267,92 @@ async function seed() {
   console.log(`Successfully seeded ${attendanceCount} daily attendance records for October 2026.`);
 
   // 8. Seed Counselling Data
+  // Records use exactly the shapes the real pages submit (QuestionnairePage,
+  // AssessmentPage, TeacherEvaluationPage), and assessments are graded with
+  // the real answer key, so the demo matches what real students produce.
   console.log('Seeding Career Discovery & Counselling Records...');
+  const KEY = require('../data/counsellingKey.json');
+  const gradedAssessment = (wrongIds) => {
+    const responses = KEY.assessment.map((q) => {
+      const wrong = wrongIds.includes(q.id);
+      return { questionId: q.id, selectedAnswer: wrong ? '' : q.correctAnswer, isCorrect: !wrong };
+    });
+    return { responses, score: responses.filter((r) => r.isCorrect).length, totalQuestions: KEY.assessment.length };
+  };
+  const upsert = (Model, studentId, doc) =>
+    Model.findOneAndUpdate({ studentId }, { studentId, schoolId, ...doc }, { upsert: true, new: true });
 
-  // Student 101: Aarav Verma (Complete: Questionnaire, Assessment, Feedback)
-  await CounsellingQuestionnaire.findOneAndUpdate(
-    { studentId: 'STU-2026-101' },
-    {
-      studentId: 'STU-2026-101',
-      schoolId,
-      responses: [
-        {
-          questionId: 'q1_interest',
-          answer: 'Building circuits, solving algebra puzzles, and computer programming.',
-          proof: 'Built an automated Arduino water-level indicator for our school overhead tank.'
-        },
-        {
-          questionId: 'q2_joy',
-          answer: 'Hands-on robotics prototyping and mathematical problem solving.'
-        },
-        {
-          questionId: 'q3_superpower',
-          answer: 'Analytical precision, persistent logic, fast debugging.'
-        },
-        {
-          questionId: 'q4_environment',
-          answer: 'High-tech engineering laboratory or computing research centre.'
-        },
-        {
-          questionId: 'q6_career',
-          answer: 'Aerospace & Robotics Engineering at ISRO / IIT.'
-        },
-        {
-          questionId: 'q10_growth',
-          answer: 'Competitive Exam Mentorship and Advanced Physics Olympiad training.'
-        }
-      ],
-      status: 'completed',
-      completedAt: new Date(2026, 9, 12),
+  // Student 101: Aarav Verma (questionnaire, assessment, feedback)
+  await upsert(CounsellingQuestionnaire, 'STU-2026-101', {
+    responses: {
+      answers: {
+        q1: ['mathematics', 'computers', 'science'],
+        q2: ['building_repairing', 'solving_puzzles'],
+        q3: ['problem_solving', 'mathematics', 'computers'],
+        q4: 'by_myself',
+        q6: ['technology', 'building_repairing'],
+        q7: 'yes_know_one',
+        q10: ['explore_tech', 'mentorship'],
+      },
+      proofs: { q4: 'Built an automated Arduino water-level indicator for our school overhead tank.' },
+      followUps: { q7: 'Robotics engineer (built an Arduino water-level indicator)' },
     },
-    { upsert: true, new: true }
-  );
+    status: 'completed',
+    completedAt: new Date(2026, 9, 12),
+  });
+  await upsert(CounsellingAssessment, 'STU-2026-101', { ...gradedAssessment(['a4', 'a11']), status: 'completed', completedAt: new Date(2026, 9, 14) });
+  await upsert(CounsellingFeedback, 'STU-2026-101', {
+    teacherId,
+    ratings: { tf1: 5, tf2: 5, tf3: 4, tf4: 4, tf5: 5, tf6: 4, tf7: 5, tf_sincerity: 5, tf_attendance: 4, tf_discipline: 5, tf_respect: 5, tf_cleanliness: 4 },
+    strongestAreas: ['Logical Reasoning', 'Mathematics', 'Scientific Inquiry'],
+    interestedAreas: ['Science (PCM)', 'Computer Science & AI', 'Robotics Engineering'],
+    workingStyle: 'Methodical, deeply focused, and persistent with difficult challenges.',
+    comment: 'Aarav exhibits exceptional mathematical intuition and analytical maturity.',
+    status: 'completed',
+    completedAt: new Date(2026, 9, 18),
+  });
 
-  await CounsellingAssessment.findOneAndUpdate(
-    { studentId: 'STU-2026-101' },
-    {
-      studentId: 'STU-2026-101',
-      schoolId,
-      score: 13,
-      totalQuestions: 15,
-      responses: [
-        { questionId: 'mcq_1', selectedOption: 'A', isCorrect: true },
-        { questionId: 'mcq_2', selectedOption: 'B', isCorrect: true },
-        { questionId: 'mcq_3', selectedOption: 'C', isCorrect: true },
-        { questionId: 'mcq_4', selectedOption: 'D', isCorrect: false },
-        { questionId: 'mcq_5', selectedOption: 'A', isCorrect: true },
-      ],
-      status: 'completed',
-      completedAt: new Date(2026, 9, 14),
+  // Student 102: Priya Patel (questionnaire, assessment, feedback)
+  await upsert(CounsellingQuestionnaire, 'STU-2026-102', {
+    responses: {
+      answers: {
+        q1: ['science', 'languages'],
+        q2: ['helping_people', 'working_nature'],
+        q3: ['helping_others', 'communication'],
+        q4: 'with_group',
+        q6: ['people', 'teaching_helping'],
+        q7: 'yes_know_one',
+        q10: ['hands_on', 'top_colleges'],
+      },
+      proofs: { q4: 'Maintained the school medicinal herb garden and organized the first-aid kit.' },
+      followUps: { q7: 'Doctor (organised the school first-aid kit)' },
     },
-    { upsert: true, new: true }
-  );
+    status: 'completed',
+    completedAt: new Date(2026, 9, 10),
+  });
+  await upsert(CounsellingAssessment, 'STU-2026-102', { ...gradedAssessment(['a9']), status: 'completed', completedAt: new Date(2026, 9, 12) });
+  await upsert(CounsellingFeedback, 'STU-2026-102', {
+    teacherId,
+    ratings: { tf1: 5, tf2: 5, tf3: 5, tf4: 4, tf5: 5, tf6: 5, tf7: 4, tf_sincerity: 5, tf_attendance: 5, tf_discipline: 5, tf_respect: 5, tf_cleanliness: 5 },
+    strongestAreas: ['Biology & Life Sciences', 'Empathy & Patient Care', 'Observation'],
+    interestedAreas: ['Science (PCB)', 'Medicine (MBBS/BAMS)', 'Biotechnology'],
+    workingStyle: 'Patient, attentive listener, thorough documentation.',
+    comment: 'Priya possesses outstanding observational abilities and genuine empathy.',
+    status: 'completed',
+    completedAt: new Date(2026, 9, 19),
+  });
 
-  await CounsellingFeedback.findOneAndUpdate(
-    { studentId: 'STU-2026-101' },
-    {
-      studentId: 'STU-2026-101',
-      teacherId,
-      schoolId,
-      ratings: [
-        { questionId: 'comp_logical_reasoning', rating: 5 },
-        { questionId: 'comp_scientific_curiosity', rating: 5 },
-        { questionId: 'comp_focus_diligence', rating: 4 },
-        { questionId: 'comp_teamwork', rating: 4 },
-      ],
-      strongestAreas: ['Logical Reasoning', 'Mathematics', 'Scientific Inquiry'],
-      interestedAreas: ['Science (PCM)', 'Computer Science & AI', 'Robotics Engineering'],
-      workingStyle: 'Methodical, deeply focused, and persistent with difficult challenges.',
-      comment: 'Aarav exhibits exceptional mathematical intuition and analytical maturity. Recommended strongly for IIT-JEE/State Engineering stream.',
-      status: 'completed',
-      completedAt: new Date(2026, 9, 18),
+  // Student 105: Vikram Dewangan (questionnaire and assessment only)
+  await upsert(CounsellingQuestionnaire, 'STU-2026-105', {
+    responses: {
+      answers: { q1: ['computers'], q2: ['using_computers'], q3: ['computers', 'practical_technical'], q4: 'both', q6: ['technology'], q7: 'few_ideas', q10: ['explore_tech'] },
+      proofs: { q4: 'Assisted the computer lab teacher in configuring the school LAN server.' },
+      followUps: {},
     },
-    { upsert: true, new: true }
-  );
-
-  // Student 102: Priya Patel (Complete: Questionnaire, Assessment, Feedback)
-  await CounsellingQuestionnaire.findOneAndUpdate(
-    { studentId: 'STU-2026-102' },
-    {
-      studentId: 'STU-2026-102',
-      schoolId,
-      responses: [
-        {
-          questionId: 'q1_interest',
-          answer: 'Plant biology, human anatomy, healthcare, and helping patients.',
-          proof: 'Maintained the school medicinal herb garden and organized the first-aid kit.'
-        },
-        {
-          questionId: 'q2_joy',
-          answer: 'Microscopic biological study and volunteering at local health camps.'
-        },
-        {
-          questionId: 'q3_superpower',
-          answer: 'Empathetic listening, careful observation, anatomical recall.'
-        },
-        {
-          questionId: 'q4_environment',
-          answer: 'Modern hospital, clinical research lab, or botanical center.'
-        },
-        {
-          questionId: 'q6_career',
-          answer: 'Medical Doctor (MBBS) / Clinical Biotechnologist.'
-        },
-        {
-          questionId: 'q10_growth',
-          answer: 'NEET Medical Exam Coaching and practical hospital exposure.'
-        }
-      ],
-      status: 'completed',
-      completedAt: new Date(2026, 9, 10),
-    },
-    { upsert: true, new: true }
-  );
-
-  await CounsellingAssessment.findOneAndUpdate(
-    { studentId: 'STU-2026-102' },
-    {
-      studentId: 'STU-2026-102',
-      schoolId,
-      score: 14,
-      totalQuestions: 15,
-      responses: [
-        { questionId: 'mcq_1', selectedOption: 'A', isCorrect: true },
-        { questionId: 'mcq_2', selectedOption: 'B', isCorrect: true },
-      ],
-      status: 'completed',
-      completedAt: new Date(2026, 9, 12),
-    },
-    { upsert: true, new: true }
-  );
-
-  await CounsellingFeedback.findOneAndUpdate(
-    { studentId: 'STU-2026-102' },
-    {
-      studentId: 'STU-2026-102',
-      teacherId,
-      schoolId,
-      ratings: [
-        { questionId: 'comp_bio_curiosity', rating: 5 },
-        { questionId: 'comp_empathy', rating: 5 },
-        { questionId: 'comp_consistency', rating: 5 },
-      ],
-      strongestAreas: ['Biology & Life Sciences', 'Empathy & Patient Care', 'Observation'],
-      interestedAreas: ['Science (PCB)', 'Medicine (MBBS/BAMS)', 'Biotechnology'],
-      workingStyle: 'Patient, attentive listener, thorough documentation.',
-      comment: 'Priya possesses outstanding observational abilities and genuine empathy for patient welfare. Strongly recommended for Medical/NEET preparation.',
-      status: 'completed',
-      completedAt: new Date(2026, 9, 19),
-    },
-    { upsert: true, new: true }
-  );
-
-  // Student 105: Vikram Dewangan (Complete: Questionnaire & Assessment)
-  await CounsellingQuestionnaire.findOneAndUpdate(
-    { studentId: 'STU-2026-105' },
-    {
-      studentId: 'STU-2026-105',
-      schoolId,
-      responses: [
-        {
-          questionId: 'q1_interest',
-          answer: 'Web technology, software tools, and digital system automation.',
-          proof: 'Assisted computer lab teacher in local LAN server network config.'
-        }
-      ],
-      status: 'completed',
-      completedAt: new Date(2026, 9, 8),
-    },
-    { upsert: true, new: true }
-  );
-
-  await CounsellingAssessment.findOneAndUpdate(
-    { studentId: 'STU-2026-105' },
-    {
-      studentId: 'STU-2026-105',
-      schoolId,
-      score: 15,
-      totalQuestions: 15,
-      responses: [],
-      status: 'completed',
-      completedAt: new Date(2026, 9, 9),
-    },
-    { upsert: true, new: true }
-  );
+    status: 'completed',
+    completedAt: new Date(2026, 9, 8),
+  });
+  await upsert(CounsellingAssessment, 'STU-2026-105', { ...gradedAssessment([]), status: 'completed', completedAt: new Date(2026, 9, 9) });
 
   console.log('----------------------------------------------------');
   console.log('Demo Data Seeding Complete!');

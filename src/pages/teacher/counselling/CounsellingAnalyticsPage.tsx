@@ -86,25 +86,46 @@ interface AnalyticsData {
   }>;
 }
 
+const isHindiStored = () => (localStorage.getItem("appLanguage") || "en") === "hi";
+
 const CounsellingAnalyticsPage: React.FC = () => {
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
-  const [language, setLanguage] = useState(() => localStorage.getItem("appLanguage") || "hi");
+  const [language, setLanguage] = useState(() => localStorage.getItem("appLanguage") || "en");
   const isHindi = language === "hi";
 
   useEffect(() => {
     const handleLanguageChange = (event: Event) => {
       const detail = (event as CustomEvent).detail;
-      setLanguage(detail?.language || localStorage.getItem("appLanguage") || "hi");
+      setLanguage(detail?.language || localStorage.getItem("appLanguage") || "en");
     };
     window.addEventListener("appLanguageChanged", handleLanguageChange);
     return () => window.removeEventListener("appLanguageChanged", handleLanguageChange);
   }, []);
 
   useEffect(() => {
-    const currentUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
-    const schoolId = currentUser.schoolId || "all";
+    const readJson = (key: string) => {
+      try {
+        return JSON.parse(localStorage.getItem(key) || "{}");
+      } catch {
+        return {};
+      }
+    };
+    const currentUser = readJson("currentUser");
+    const schoolId =
+      currentUser.schoolId ||
+      readJson("teacher")?.teacher?.schoolId ||
+      readJson("schooladmin")?.user?.schoolId ||
+      "";
+
+    // Analytics are always scoped to the signed-in user's school.
+    if (!schoolId) {
+      setLoadError(isHindiStored() ? "स्कूल सत्र नहीं मिला। कृपया दोबारा लॉगिन करें।" : "No school found for this session. Please log in again.");
+      setLoading(false);
+      return;
+    }
 
     axios
       .get(`${API_URL}/api/counselling/analytics/${schoolId}`)
@@ -113,6 +134,7 @@ const CounsellingAnalyticsPage: React.FC = () => {
       })
       .catch((err) => {
         console.error("Error loading counselling analytics:", err);
+        setLoadError(err?.response?.data?.error || "Failed to load counselling analytics.");
       })
       .finally(() => {
         setLoading(false);
@@ -122,12 +144,12 @@ const CounsellingAnalyticsPage: React.FC = () => {
   const exportRosterCSV = () => {
     if (!data || !data.roster || data.roster.length === 0) return;
 
-    let csv = `CARRIER DISCOVERY & COUNSELLING - COHORT STREAM MATRIX\n`;
+    let csv = `CAREER DISCOVERY & COUNSELLING - COHORT STREAM MATRIX\n`;
     csv += `Generated On: ${new Date().toLocaleDateString()}\n\n`;
     csv += `S.No.,Student ID,Student Name,Class,Aptitude Score,Score %,Dream Career,Recommended Stream,Recommended Pathway,Counselor Guidance Note\n`;
 
     data.roster.forEach((r, idx) => {
-      csv += `${idx + 1},"${r.studentId}","${r.name}","Class ${r.class}",${r.score !== null ? r.score : "N/A"},"${r.scorePercent !== null ? r.scorePercent + "%" : "N/A"}","${r.dreamCareer}","${r.recommendedStream}","${r.recommendedPathway}","${r.guidanceNote.replace(/"/g, '""')}"\n`;
+      csv += `${idx + 1},"${r.studentId}","${r.name}","Class ${r.class}",${r.score !== null ? r.score : "N/A"},"${r.scorePercent !== null ? r.scorePercent + "%" : "N/A"}","${r.dreamCareer || "Not answered"}","${r.recommendedStream || "Pending"}","${r.recommendedPathway || ""}","${(r.guidanceNote || "").replace(/"/g, '""')}"\n`;
     });
 
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -201,7 +223,7 @@ const CounsellingAnalyticsPage: React.FC = () => {
             </div>
           ) : !data ? (
             <div className="py-20 text-center text-slate-500">
-              <p>{isHindi ? "डेटा उपलब्ध नहीं है" : "No analytics data available."}</p>
+              <p>{loadError || (isHindi ? "डेटा उपलब्ध नहीं है" : "No analytics data available.")}</p>
             </div>
           ) : (
             <div className="space-y-8">
@@ -526,17 +548,17 @@ const CounsellingAnalyticsPage: React.FC = () => {
                             </td>
                             <td className="py-3.5 px-4">
                               <span className="text-xs font-medium text-slate-800">
-                                {r.dreamCareer}
+                                {r.dreamCareer || "—"}
                               </span>
                             </td>
                             <td className="py-3.5 px-4">
                               <span className="font-semibold text-indigo-700 text-xs bg-indigo-50 px-2.5 py-1 rounded-md border border-indigo-100 block max-w-xs">
-                                {r.recommendedStream}
+                                {r.recommendedStream || (isHindi ? "लंबित" : "Pending")}
                               </span>
                             </td>
                             <td className="py-3.5 px-4">
                               <span className="text-xs text-slate-600 block max-w-xs">
-                                {r.recommendedPathway}
+                                {r.recommendedPathway || "—"}
                               </span>
                             </td>
                             <td className="py-3.5 px-4 text-right">

@@ -406,7 +406,7 @@ const SchoolAdminDashboard: React.FC = () => {
                 </div>
               </CardHeader>
               <CardContent>
-                <Link to="/teacher/counselling">
+                <Link to="/schooladmin/counselling/analytics">
                   <Button className="w-full bg-indigo-600 hover:bg-indigo-700 text-white">View Counselling</Button>
                 </Link>
               </CardContent>

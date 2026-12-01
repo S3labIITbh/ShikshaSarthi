@@ -1,0 +1,443 @@
+{
+  "assessment": [
+    {
+      "id": "a1",
+      "correctAnswer": "Stop and wait",
+      "correctAnswerHi": "रुकना और इंतज़ार करना"
+    },
+    {
+      "id": "a2",
+      "correctAnswer": "All in one - 112",
+      "correctAnswerHi": "सभी आपातकालीन सेवाओं के लिए एक नंबर – 112"
+    },
+    {
+      "id": "a3",
+      "correctAnswer": "Look carefully for traffic and cross safely",
+      "correctAnswerHi": "यातायात को ध्यान से देखकर सुरक्षित तरीके से सड़क पार करना"
+    },
+    {
+      "id": "a4",
+      "correctAnswer": "To remove germs and reduce illness",
+      "correctAnswerHi": "कीटाणुओं को हटाने और बीमारियों के खतरे को कम करने के लिए"
+    },
+    {
+      "id": "a5",
+      "correctAnswer": "Earth",
+      "correctAnswerHi": "पृथ्वी"
+    },
+    {
+      "id": "a6",
+      "correctAnswer": "10",
+      "correctAnswerHi": "10"
+    },
+    {
+      "id": "a7",
+      "correctAnswer": "₹5",
+      "correctAnswerHi": "₹5"
+    },
+    {
+      "id": "a8",
+      "correctAnswer": "7",
+      "correctAnswerHi": "7"
+    },
+    {
+      "id": "a9",
+      "correctAnswer": "Ravi",
+      "correctAnswerHi": "रवि"
+    },
+    {
+      "id": "a10",
+      "correctAnswer": "Chair",
+      "correctAnswerHi": "कुर्सी"
+    },
+    {
+      "id": "a11",
+      "correctAnswer": "Ask the teacher or someone who can help",
+      "correctAnswerHi": "शिक्षक या किसी ऐसे व्यक्ति से पूछना जो आपकी मदद कर सके"
+    },
+    {
+      "id": "a12",
+      "correctAnswer": "Understand the mistake and try again",
+      "correctAnswerHi": "अपनी गलती को समझना और दोबारा प्रयास करना"
+    },
+    {
+      "id": "a13",
+      "correctAnswer": "Listen to both ideas and discuss them",
+      "correctAnswerHi": "दोनों के विचार ध्यान से सुनना और उन पर चर्चा करना"
+    },
+    {
+      "id": "a14",
+      "correctAnswer": "Decide which is more urgent and plan your time",
+      "correctAnswerHi": "तय करना कि कौन-सा कार्य अधिक जरूरी है और अपने समय की योजना बनाना"
+    },
+    {
+      "id": "a15",
+      "correctAnswer": "Ask questions, learn and try",
+      "correctAnswerHi": "प्रश्न पूछना, सीखना और प्रयास करना"
+    }
+  ],
+  "questionnaire": {
+    "q1": {
+      "mathematics": {
+        "label": "Mathematics & Logic",
+        "labelHi": "गणित और तर्कशक्ति"
+      },
+      "science": {
+        "label": "Science & Discovery",
+        "labelHi": "विज्ञान और खोज"
+      },
+      "computers": {
+        "label": "Computers & Technology",
+        "labelHi": "कंप्यूटर और तकनीक"
+      },
+      "languages": {
+        "label": "Languages & Literature",
+        "labelHi": "भाषाएँ और साहित्य"
+      },
+      "social_studies": {
+        "label": "Social Studies & History",
+        "labelHi": "सामाजिक अध्ययन और इतिहास"
+      },
+      "arts": {
+        "label": "Creative Arts & Music",
+        "labelHi": "रचनात्मक कला और संगीत"
+      },
+      "sports": {
+        "label": "Sports & Athletics",
+        "labelHi": "खेल और शारीरिक गतिविधियाँ"
+      },
+      "other": {
+        "label": "Other Exciting Subjects",
+        "labelHi": "अन्य पसंदीदा विषय"
+      }
+    },
+    "q2": {
+      "solving_puzzles": {
+        "label": "Solving fun puzzles & brain teasers",
+        "labelHi": "मज़ेदार पहेलियाँ और दिमागी प्रश्न हल करना"
+      },
+      "using_computers": {
+        "label": "Creating with technology & gadgets",
+        "labelHi": "तकनीक और गैजेट्स के साथ कुछ नया बनाना"
+      },
+      "building_repairing": {
+        "label": "Designing or building cool things",
+        "labelHi": "नई चीज़ों को डिज़ाइन करना या बनाना"
+      },
+      "drawing_designing": {
+        "label": "Drawing, sketching & creative design",
+        "labelHi": "चित्र बनाना, स्केच करना और रचनात्मक डिज़ाइन करना"
+      },
+      "working_nature": {
+        "label": "Exploring nature & environment",
+        "labelHi": "प्रकृति और पर्यावरण को जानना और समझना"
+      },
+      "helping_people": {
+        "label": "Inspiring & helping friends",
+        "labelHi": "दोस्तों की मदद करना और उन्हें प्रेरित करना"
+      },
+      "sports_physical": {
+        "label": "Playing sports & staying active",
+        "labelHi": "खेल खेलना और शारीरिक रूप से सक्रिय रहना"
+      },
+      "reading_learning": {
+        "label": "Discovering new books & ideas",
+        "labelHi": "नई किताबें पढ़ना और नए विचारों को जानना"
+      },
+      "talking_explaining": {
+        "label": "Sharing ideas & storytelling",
+        "labelHi": "अपने विचार साझा करना और कहानियाँ सुनाना"
+      },
+      "organizing_leading": {
+        "label": "Organizing events & leading teams",
+        "labelHi": "कार्यक्रम आयोजित करना और टीम का नेतृत्व करना"
+      }
+    },
+    "q3": {
+      "problem_solving": {
+        "label": "Creative Problem-Solving",
+        "labelHi": "रचनात्मक तरीके से समस्याओं का समाधान करना"
+      },
+      "communication": {
+        "label": "Expressing Ideas & Communication",
+        "labelHi": "विचारों को व्यक्त करना और प्रभावी संवाद करना"
+      },
+      "mathematics": {
+        "label": "Mathematical & Logical Thinking",
+        "labelHi": "गणितीय और तार्किक सोच"
+      },
+      "creativity": {
+        "label": "Artistic & Imaginative Thinking",
+        "labelHi": "कलात्मक और कल्पनाशील सोच"
+      },
+      "computers": {
+        "label": "Digital & Tech Skills",
+        "labelHi": "डिजिटल और तकनीकी कौशल"
+      },
+      "practical_technical": {
+        "label": "Hands-on Technical Ability",
+        "labelHi": "व्यावहारिक और तकनीकी कार्य करने की क्षमता"
+      },
+      "teamwork": {
+        "label": "Bringing People Together (Teamwork)",
+        "labelHi": "लोगों को साथ लेकर चलना और टीम में काम करना"
+      },
+      "leadership": {
+        "label": "Motivating Others (Leadership)",
+        "labelHi": "दूसरों को प्रेरित करना और नेतृत्व करना"
+      },
+      "helping_others": {
+        "label": "Empathy & Helping Spirit",
+        "labelHi": "दूसरों की भावनाओं को समझना और मदद करने की भावना"
+      },
+      "sports": {
+        "label": "Physical Agility & Sports",
+        "labelHi": "शारीरिक दक्षता और खेल-कूद"
+      }
+    },
+    "q4": {
+      "by_myself": {
+        "label": "Focused & independent space (Solo Work)",
+        "labelHi": "शांत और एकाग्र वातावरण — अकेले काम करना"
+      },
+      "with_group": {
+        "label": "Vibrant team collaboration (Group Work)",
+        "labelHi": "सक्रिय और सहयोगात्मक वातावरण — समूह में काम करना"
+      },
+      "both": {
+        "label": "A healthy mix of both (Group Work & Solo Work)",
+        "labelHi": "दोनों का संतुलित मिश्रण — समूह और अकेले, दोनों तरह से काम करना"
+      },
+      "depends": {
+        "label": "Dynamic — depending on the project",
+        "labelHi": "परिस्थिति के अनुसार बदलने वाली कार्यशैली — प्रोजेक्ट पर निर्भर"
+      },
+      "exploring": {
+        "label": "Eager to try all work styles",
+        "labelHi": "हर तरह की कार्यशैली आज़माने के लिए उत्सुक"
+      }
+    },
+    "q5": {
+      "solve_myself": {
+        "label": "Dive right in and experiment on my own",
+        "labelHi": "सीधे चुनौती में जुट जाना और खुद प्रयोग करके समाधान खोजना"
+      },
+      "try_then_ask": {
+        "label": "Explore first, then brainstorm with others",
+        "labelHi": "पहले समझना और खोज करना, फिर दूसरों के साथ विचार-विमर्श करना"
+      },
+      "ask_immediately": {
+        "label": "Collaborate with a mentor or teammate right away",
+        "labelHi": "तुरंत किसी मार्गदर्शक या टीम के साथी के साथ मिलकर काम करना"
+      },
+      "keep_trying": {
+        "label": "Stay curious and persevere until I solve it!",
+        "labelHi": "जिज्ञासु बने रहना और समाधान मिलने तक लगातार प्रयास करते रहना!"
+      },
+      "creative_ways": {
+        "label": "Find a novel, creative way around it",
+        "labelHi": "चुनौती को हल करने के लिए कोई नया और रचनात्मक तरीका खोजना"
+      }
+    },
+    "q6": {
+      "technology": {
+        "label": "Building the Future with Technology",
+        "labelHi": "तकनीक के साथ भविष्य का निर्माण करना"
+      },
+      "people": {
+        "label": "Working with & Empowering People",
+        "labelHi": "लोगों के साथ काम करना और उन्हें सशक्त बनाना"
+      },
+      "numbers_data": {
+        "label": "Analyzing Data & Financial Insights",
+        "labelHi": "आँकड़ों का विश्लेषण और वित्तीय जानकारी को समझना"
+      },
+      "building_repairing": {
+        "label": "Engineering & Crafting Innovations",
+        "labelHi": "इंजीनियरिंग और नई तकनीकों/वस्तुओं का निर्माण करना"
+      },
+      "nature_agriculture": {
+        "label": "Sustainable Development & Nature",
+        "labelHi": "सतत विकास और प्रकृति के साथ काम करना"
+      },
+      "creative_design": {
+        "label": "Arts, Media & Creative Design",
+        "labelHi": "कला, मीडिया और रचनात्मक डिज़ाइन"
+      },
+      "teaching_helping": {
+        "label": "Healthcare, Education & Mentorship",
+        "labelHi": "स्वास्थ्य सेवा, शिक्षा और मार्गदर्शन"
+      },
+      "business": {
+        "label": "Entrepreneurship & Business Innovation",
+        "labelHi": "उद्यमिता और व्यवसाय में नए विचारों को आगे बढ़ाना"
+      },
+      "outdoor": {
+        "label": "Outdoor Exploration & Environmental Fieldwork",
+        "labelHi": "बाहरी गतिविधियाँ, प्रकृति की खोज और पर्यावरणीय क्षेत्रीय कार्य"
+      },
+      "exploring_all": {
+        "label": "Open to discovering many exciting fields!",
+        "labelHi": "कई अलग-अलग रोमांचक क्षेत्रों को जानने के लिए तैयार!"
+      }
+    },
+    "q7": {
+      "yes_know_one": {
+        "label": "Yes! I have a dream career in mind",
+        "labelHi": "हाँ! मेरे मन में एक पसंदीदा करियर है"
+      },
+      "few_ideas": {
+        "label": "I have several exciting ideas",
+        "labelHi": "मेरे मन में कई रोचक करियर विकल्प हैं"
+      },
+      "dont_know": {
+        "label": "I am ready to explore and discover new paths!",
+        "labelHi": "मैं नए करियर विकल्पों को खोजने और जानने के लिए तैयार हूँ!"
+      }
+    },
+    "q8": {
+      "enjoy_work": {
+        "label": "I truly enjoy doing this kind of work",
+        "labelHi": "मुझे इस तरह का काम करना वास्तव में पसंद है"
+      },
+      "good_at_it": {
+        "label": "It aligns with my natural talents",
+        "labelHi": "यह मेरी स्वाभाविक प्रतिभाओं और क्षमताओं से मेल खाता है"
+      },
+      "family_does_it": {
+        "label": "Inspired by role models in my family/community",
+        "labelHi": "मेरे परिवार या समुदाय के किसी प्रेरणादायक व्यक्ति से प्रेरणा मिली है"
+      },
+      "suggested": {
+        "label": "Encouraged by teachers or mentors",
+        "labelHi": "शिक्षकों या मार्गदर्शकों ने मुझे इसके लिए प्रोत्साहित किया है"
+      },
+      "help_people": {
+        "label": "Opportunity to make a positive impact on the world",
+        "labelHi": "दुनिया में सकारात्मक बदलाव लाने और लोगों की मदद करने का अवसर मिलता है"
+      },
+      "good_opportunities": {
+        "label": "Great growth & learning opportunities",
+        "labelHi": "आगे बढ़ने और नई चीज़ें सीखने के अच्छे अवसर मिलते हैं"
+      },
+      "saw_read": {
+        "label": "Inspired by amazing stories & innovations",
+        "labelHi": "प्रेरणादायक कहानियों और नई खोजों/आविष्कारों से प्रेरणा मिली है"
+      },
+      "other": {
+        "label": "Other exciting reasons",
+        "labelHi": "अन्य रोचक कारण"
+      }
+    },
+    "q9": {
+      "1": {
+        "label": "🌱 1 - Curious to start exploring",
+        "labelHi": "🌱 1 – नई संभावनाओं को तलाशना शुरू करने के लिए उत्सुक हूँ"
+      },
+      "2": {
+        "label": "💡 2 - Learning new ideas every day",
+        "labelHi": "💡 2 – हर दिन नए विचार सीख रहा/रही हूँ"
+      },
+      "3": {
+        "label": "🙂 3 - Positive and open-minded",
+        "labelHi": "🙂 3 – सकारात्मक हूँ और नए विचारों के लिए खुला/खुली हूँ"
+      },
+      "4": {
+        "label": "🌟 4 - Confident in my potential",
+        "labelHi": "🌟 4 – अपनी क्षमता पर मुझे विश्वास है"
+      },
+      "5": {
+        "label": "🚀 5 - Super excited & ready to shine!",
+        "labelHi": "🚀 5 – बहुत उत्साहित हूँ और अपनी पहचान बनाने के लिए पूरी तरह तैयार हूँ!"
+      }
+    },
+    "q10": {
+      "explore_tech": {
+        "label": "Exploring cutting-edge tech & practical skills",
+        "labelHi": "नई और उन्नत तकनीकों को जानना तथा व्यावहारिक कौशल सीखना"
+      },
+      "hands_on": {
+        "label": "Hands-on projects & creative experiments",
+        "labelHi": "व्यावहारिक प्रोजेक्ट करना और रचनात्मक प्रयोग करना"
+      },
+      "mentorship": {
+        "label": "Mentorship & guidance from experts",
+        "labelHi": "विशेषज्ञों से मार्गदर्शन और सलाह प्राप्त करना"
+      },
+      "workshops": {
+        "label": "Interactive workshops & team activities",
+        "labelHi": "इंटरैक्टिव कार्यशालाओं और टीम गतिविधियों में भाग लेना"
+      },
+      "arts_creative": {
+        "label": "Creative design & artistic opportunities",
+        "labelHi": "रचनात्मक डिज़ाइन और कला से जुड़े अवसर प्राप्त करना"
+      },
+      "sports_leadership": {
+        "label": "Sports coaching & leadership programs",
+        "labelHi": "खेल प्रशिक्षण और नेतृत्व विकास कार्यक्रमों में भाग लेना"
+      },
+      "top_colleges": {
+        "label": "Discovering top colleges & field exposures",
+        "labelHi": "श्रेष्ठ कॉलेजों के बारे में जानना और विभिन्न क्षेत्रों का व्यावहारिक अनुभव प्राप्त करना"
+      },
+      "discover_talents": {
+        "label": "Discovering hidden talents & strengths",
+        "labelHi": "अपनी छिपी हुई प्रतिभाओं और क्षमताओं को पहचानना"
+      },
+      "general_guidance": {
+        "label": "Personalized career counselling",
+        "labelHi": "व्यक्तिगत करियर परामर्श प्राप्त करना"
+      }
+    }
+  },
+  "teacherRatings": {
+    "tf1": {
+      "label": "How well do the student's reported interests match what you have observed?",
+      "labelHi": "विद्यार्थी द्वारा बताई गई रुचियाँ आपके अवलोकन से कितनी मेल खाती हैं?"
+    },
+    "tf2": {
+      "label": "How well do the student's reported strengths match your observations?",
+      "labelHi": "विद्यार्थी द्वारा बताई गई खूबियाँ आपके अवलोकन से कितनी मेल खाती हैं?"
+    },
+    "tf3": {
+      "label": "How would you rate the student's problem-solving ability?",
+      "labelHi": "आप विद्यार्थी की समस्या-समाधान क्षमता को कैसे आँकेंगे?"
+    },
+    "tf4": {
+      "label": "How would you rate the student's ability to learn independently?",
+      "labelHi": "आप विद्यार्थी की स्वतंत्र रूप से सीखने की क्षमता को कैसे आँकेंगे?"
+    },
+    "tf5": {
+      "label": "How would you rate the student's teamwork?",
+      "labelHi": "आप विद्यार्थी की टीम में काम करने की क्षमता को कैसे आँकेंगे?"
+    },
+    "tf6": {
+      "label": "How would you rate the student's communication?",
+      "labelHi": "आप विद्यार्थी के संवाद एवं संचार कौशल को कैसे आँकेंगे?"
+    },
+    "tf7": {
+      "label": "How would you rate the student's persistence when facing difficult tasks?",
+      "labelHi": "कठिन कार्यों का सामना करते समय विद्यार्थी के निरंतर प्रयास करने की क्षमता को आप कैसे आँकेंगे?"
+    },
+    "tf_sincerity": {
+      "label": "How would you rate the student's sincerity and dedication towards learning and duties?",
+      "labelHi": "सीखने और अपनी जिम्मेदारियों के प्रति विद्यार्थी की ईमानदारी एवं समर्पण को आप कैसे आँकेंगे?"
+    },
+    "tf_attendance": {
+      "label": "How would you rate the student's attendance, punctuality, and regularity?",
+      "labelHi": "विद्यार्थी की उपस्थिति, समय की पाबंदी और नियमितता को आप कैसे आँकेंगे?"
+    },
+    "tf_discipline": {
+      "label": "How would you rate the student's obedience and classroom discipline?",
+      "labelHi": "विद्यार्थी के अनुशासन और निर्देशों का पालन करने की क्षमता को आप कैसे आँकेंगे?"
+    },
+    "tf_respect": {
+      "label": "How would you rate the student's level of respect towards teachers, staff, and peers?",
+      "labelHi": "शिक्षकों, विद्यालय के कर्मचारियों और सहपाठियों के प्रति विद्यार्थी के सम्मान के स्तर को आप कैसे आँकेंगे?"
+    },
+    "tf_cleanliness": {
+      "label": "How would you rate the student's personal cleanliness, neatness, and care for belongings?",
+      "labelHi": "विद्यार्थी की व्यक्तिगत स्वच्छता, साफ-सफाई और अपनी वस्तुओं की देखभाल को आप कैसे आँकेंगे?"
+    }
+  }
+}
