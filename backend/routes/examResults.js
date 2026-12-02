@@ -5,276 +5,117 @@ const xlsx = require("xlsx");
 const ExamResult = require("../models/ExamResult");
 const Student = require("../models/Student");
 const Class = require("../models/Class");
+const {
+  validateScores,
+  calculateStudentScore,
+  calculateSummaries,
+  isAbsent,
+} = require("../utils/examCalculations");
 
-// Helper: Calculate single student score row
-function calculateStudentScore(
-  score,
-  maxMarksPerSubject = 20,
-  totalMaxMarks = 100,
-  passMarks = 7,
-  subjects = null,
-  subjectScope = "all_subjects"
-) {
-  // 1. Single Subject Class Test evaluation
-  if (subjectScope === "single_subject" || (subjects && subjects.length === 1)) {
-    const singleSub = subjects && subjects.length === 1 ? subjects[0] : null;
-    const subKey = singleSub ? singleSub.key : (score.singleSubjectKey || "physics");
-    const rawVal = score.marks?.[subKey];
-    const markVal = Number(rawVal) || 0;
-    const subMax = singleSub?.maxMarks || maxMarksPerSubject || totalMaxMarks || 20;
-    const subPass = singleSub?.passMarks || passMarks || Math.ceil(subMax * 0.33);
+const EXAM_TYPES = [
+  "unit_test_1",
+  "unit_test_2",
+  "unit_test_3",
+  "quarterly",
+  "half_yearly",
+  "pre_board",
+  "annual",
+  "class_test",
+  "custom",
+];
 
-    const totalMarks = markVal;
-    const percentage = subMax > 0 ? Math.round(((totalMarks / subMax) * 100) * 100) / 100 : 0;
-    const isPass = markVal >= subPass && percentage >= 33;
-    const result = isPass ? "PASS" : "FAIL";
+// Default subject sets (CG Board). Teacher names are left blank for the school to fill in.
+const SUBJECT_CATALOG = {
+  hindi: { name: "Hindi", nameHindi: "हिन्दी" },
+  english: { name: "English", nameHindi: "अंग्रेजी" },
+  mathematics: { name: "Mathematics", nameHindi: "गणित" },
+  science: { name: "Science", nameHindi: "विज्ञान" },
+  socialScience: { name: "Social Science", nameHindi: "सामाजिक विज्ञान" },
+  physics: { name: "Physics", nameHindi: "भौतिक विज्ञान" },
+  chemistry: { name: "Chemistry", nameHindi: "रसायन विज्ञान" },
+  streamSubject: { name: "Maths / Biology", nameHindi: "गणित / जीव विज्ञान" },
+  vocational: { name: "Media & Entertainment / Health Care", nameHindi: "मीडिया एवं मनोरंजन / हेल्थ केयर" },
+};
+const SECONDARY_KEYS = ["hindi", "english", "mathematics", "science", "socialScience"];
+const SENIOR_KEYS = ["hindi", "vocational", "physics", "chemistry", "streamSubject", "english"];
 
-    let division = "F";
-    if (isPass) {
-      if (percentage >= 60) division = "I";
-      else if (percentage >= 45) division = "II";
-      else if (percentage >= 33) division = "III";
-    }
-
-    return {
-      ...score,
-      marks: {
-        ...(score.marks || {}),
-        [subKey]: markVal,
-      },
-      totalMarks,
-      percentage,
-      division,
-      result,
-    };
-  }
-
-  // 2. Multi-subject Consolidated evaluation
-  const marksObj = { ...(score.marks || {}) };
-
-  // Determine subjects to evaluate
-  const subMarksList = subjects && subjects.length > 0
-    ? subjects.map((s) => ({
-        key: s.key,
-        mark: Number(marksObj[s.key]) || 0,
-        passMarks: s.passMarks || passMarks || Math.ceil((s.maxMarks || maxMarksPerSubject) * 0.33),
-      }))
-    : [
-        { key: "hindi", mark: Number(marksObj.hindi) || 0, passMarks },
-        { key: "vocational", mark: Number(marksObj.vocational) || 0, passMarks },
-        { key: "physics", mark: Number(marksObj.physics) || 0, passMarks },
-        { key: "chemistry", mark: Number(marksObj.chemistry) || 0, passMarks },
-        { key: "streamSubject", mark: Number(marksObj.streamSubject) || 0, passMarks },
-        { key: "english", mark: Number(marksObj.english) || 0, passMarks },
-      ];
-
-  let totalMarks = 0;
-  let passedCompulsory = true;
-
-  // If standard 6-subject exam with vocational & streamSubject, preserve exact Chhattisgarh state board formula (D+E+F+G+H)
-  if (
-    subjects &&
-    subjects.length === 6 &&
-    subjects.some((s) => s.key === "vocational") &&
-    subjects.some((s) => s.key === "streamSubject")
-  ) {
-    const hindi = Number(marksObj.hindi) || 0;
-    const vocational = Number(marksObj.vocational) || 0;
-    const physics = Number(marksObj.physics) || 0;
-    const chemistry = Number(marksObj.chemistry) || 0;
-    const streamSubject = Number(marksObj.streamSubject) || 0;
-
-    totalMarks = hindi + vocational + physics + chemistry + streamSubject;
-    passedCompulsory =
-      hindi >= passMarks &&
-      vocational >= passMarks &&
-      physics >= passMarks &&
-      chemistry >= passMarks &&
-      streamSubject >= passMarks;
-  } else {
-    // Dynamic subjects (e.g. secondary Grade 9/10 or custom curricula)
-    if (subMarksList.length <= 5) {
-      totalMarks = subMarksList.reduce((acc, curr) => acc + curr.mark, 0);
-      passedCompulsory = subMarksList.every((curr) => curr.mark >= curr.passMarks);
-    } else {
-      // Best 5 subjects
-      const sorted = [...subMarksList].sort((a, b) => b.mark - a.mark);
-      totalMarks = sorted.slice(0, 5).reduce((acc, curr) => acc + curr.mark, 0);
-      passedCompulsory = subMarksList.every((curr) => curr.mark >= curr.passMarks);
-    }
-  }
-
-  const percentage = totalMaxMarks > 0 ? Math.round(((totalMarks / totalMaxMarks) * 100) * 100) / 100 : 0;
-  const isPass = passedCompulsory && percentage >= 33;
-  const result = isPass ? "PASS" : "FAIL";
-
-  let division = "F";
-  if (isPass) {
-    if (percentage >= 60) division = "I";
-    else if (percentage >= 45) division = "II";
-    else if (percentage >= 33) division = "III";
-  }
-
-  return {
-    ...score,
-    marks: marksObj,
-    totalMarks,
-    percentage,
-    division,
-    result,
-  };
+function buildSubjects(keys, maxMarks) {
+  const passMarks = Math.ceil(maxMarks * 0.33);
+  return keys.map((key) => ({
+    key,
+    name: SUBJECT_CATALOG[key]?.name || key,
+    nameHindi: SUBJECT_CATALOG[key]?.nameHindi || "",
+    maxMarks,
+    passMarks,
+    teacher: "",
+  }));
 }
 
-// Helper: Calculate subjectwise and overall summaries
-function calculateSummaries(studentScores, subjects, maxMarksPerSubject = 20, passMarks = 7) {
-  const enrolled = studentScores.length;
-  const subjectwiseSummary = (subjects || []).map((sub) => {
-    const key = sub.key;
-    const subPassMarks = sub.passMarks || passMarks;
+const zodMessage = (err) => err.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`);
 
-    let subEnrolled = 0;
-    let subPresent = 0;
-    let subPassed = 0;
-
-    for (const st of studentScores) {
-      // Check if student takes this subject
-      if (key === "streamSubject") {
-        subEnrolled++;
-        const val = st.marks?.streamSubject;
-        if (val !== undefined && val !== null) {
-          subPresent++;
-          if (Number(val) >= subPassMarks) subPassed++;
-        }
-      } else if (key === "vocational") {
-        subEnrolled++;
-        const val = st.marks?.vocational;
-        if (val !== undefined && val !== null) {
-          subPresent++;
-          if (Number(val) >= subPassMarks) subPassed++;
-        }
-      } else {
-        subEnrolled++;
-        const val = st.marks?.[key];
-        if (val !== undefined && val !== null) {
-          subPresent++;
-          if (Number(val) >= subPassMarks) subPassed++;
-        }
-      }
-    }
-
-    const subFailed = subPresent - subPassed;
-    const passPercentage = subPresent > 0 ? Math.round((subPassed / subPresent) * 100) : 0;
-
-    return {
-      subject: sub.name,
-      enrolled: subEnrolled,
-      present: subPresent,
-      passed: subPassed,
-      passPercentage,
-      failed: subFailed,
-      subjectTeacher: sub.teacher || "",
-    };
+function findExam(id) {
+  return ExamResult.findOne({
+    $or: [{ examId: id }, ...(/^[0-9a-fA-F]{24}$/.test(id) ? [{ _id: id }] : [])],
   });
-
-  let overallPassed = 0;
-  let failedInOne = 0;
-  let failedInTwoOrMore = 0;
-
-  for (const st of studentScores) {
-    if (st.result === "PASS") {
-      overallPassed++;
-    } else {
-      // Count failed subjects dynamically
-      let failedSubs = 0;
-      if (subjects && subjects.length > 0) {
-        for (const sub of subjects) {
-          const subPass = sub.passMarks || passMarks;
-          if ((Number(st.marks?.[sub.key]) || 0) < subPass) {
-            failedSubs++;
-          }
-        }
-      } else {
-        if ((st.marks?.hindi || 0) < passMarks) failedSubs++;
-        if ((st.marks?.vocational || 0) < passMarks) failedSubs++;
-        if ((st.marks?.physics || 0) < passMarks) failedSubs++;
-        if ((st.marks?.chemistry || 0) < passMarks) failedSubs++;
-        if ((st.marks?.streamSubject || 0) < passMarks) failedSubs++;
-      }
-
-      if (failedSubs === 1) failedInOne++;
-      else if (failedSubs >= 2) failedInTwoOrMore++;
-    }
-  }
-
-  const overallFailed = enrolled - overallPassed;
-  const overallSummary = {
-    enrolled,
-    present: enrolled,
-    passed: overallPassed,
-    passPercentage: enrolled > 0 ? Math.round((overallPassed / enrolled) * 100) : 0,
-    failed: overallFailed,
-    actionNeeded: overallFailed,
-    failedInOne,
-    failedInTwo: failedInTwoOrMore,
-  };
-
-  return { subjectwiseSummary, overallSummary };
 }
 
-// Zod Schemas for validation
+function examCalcInput(exam) {
+  return {
+    subjects: exam.subjects,
+    maxMarksPerSubject: exam.maxMarksPerSubject,
+    totalMaxMarks: exam.totalMaxMarks,
+    subjectScope: exam.subjectScope,
+  };
+}
+
+function recalculate(exam, studentScores) {
+  const calc = examCalcInput(exam);
+  const scores = studentScores.map((s, idx) => calculateStudentScore({ ...s, sNo: idx + 1 }, calc));
+  const prev = (exam.subjectwiseSummary || []).map((p) => (p.toObject ? p.toObject() : p));
+  const { subjectwiseSummary, overallSummary } = calculateSummaries(scores, exam.subjects, exam.maxMarksPerSubject, prev);
+  exam.studentScores = scores;
+  exam.subjectwiseSummary = subjectwiseSummary;
+  exam.overallSummary = overallSummary;
+}
+
+const subjectSchema = z.object({
+  key: z.string().min(1),
+  name: z.string().min(1),
+  nameHindi: z.string().optional(),
+  maxMarks: z.number().positive(),
+  passMarks: z.number().min(0).optional(),
+  teacher: z.string().optional(),
+});
+
 const createExamSchema = z.object({
   examName: z.string().min(1, "Exam name is required"),
-  schoolId: z.string().optional().default("SCH-DEMO-01"),
+  schoolId: z.string().optional(),
   classId: z.string().min(1, "Class ID is required"),
-  className: z.string().min(1, "Class Name is required"),
-  section: z.string().optional().default("B"),
-  academicYear: z.string().optional().default("2026"),
-  examType: z
-    .enum([
-      "unit_test_1",
-      "unit_test_2",
-      "unit_test_3",
-      "quarterly",
-      "half_yearly",
-      "pre_board",
-      "annual",
-      "class_test",
-      "custom",
-    ])
-    .default("unit_test_1"),
+  className: z.string().optional(),
+  section: z.string().optional(),
+  academicYear: z.string().optional().default(String(new Date().getFullYear())),
+  examType: z.enum(EXAM_TYPES).default("unit_test_1"),
   subjectScope: z.enum(["all_subjects", "single_subject"]).optional().default("all_subjects"),
   singleSubjectKey: z.string().optional().default(""),
-  month: z.string().optional().default("July"),
+  month: z.string().optional().default(""),
   maxMarksPerSubject: z.number().positive().default(20),
-  totalMaxMarks: z.number().positive().default(100),
-  subjects: z
-    .array(
-      z.object({
-        key: z.string(),
-        name: z.string(),
-        nameHindi: z.string().optional(),
-        maxMarks: z.number(),
-        passMarks: z.number().optional(),
-        teacher: z.string().optional(),
-      })
-    )
-    .optional(),
+  totalMaxMarks: z.number().positive().optional(),
+  subjects: z.array(subjectSchema).optional(),
   studentScores: z.array(z.any()).optional(),
   calculationFormula: z.enum(["top5_board", "all_subjects", "custom"]).default("top5_board"),
+  recordedBy: z.string().optional(),
 });
 
 const updateExamMarksSchema = z.object({
-  examName: z.string().optional(),
+  examName: z.string().min(1).optional(),
   status: z.enum(["draft", "published", "archived"]).optional(),
-  maxMarksPerSubject: z.number().optional(),
-  totalMaxMarks: z.number().optional(),
-  subjectScope: z.enum(["all_subjects", "single_subject"]).optional(),
-  singleSubjectKey: z.string().optional(),
-  subjects: z.array(z.any()).optional(),
+  maxMarksPerSubject: z.number().positive().optional(),
+  totalMaxMarks: z.number().positive().optional(),
+  subjects: z.array(subjectSchema).min(1).optional(),
   studentScores: z.array(z.any()).min(1, "At least one student score is required"),
 });
 
-// 1. GET /api/exam-results: List all exams
+// 1. GET /api/exam-results: list exams of one school or class
 router.get("/", async (req, res) => {
   try {
     const { schoolId, classId, className, academicYear, examType } = req.query;
@@ -288,34 +129,21 @@ router.get("/", async (req, res) => {
     if (academicYear) filter.academicYear = academicYear;
     if (examType) filter.examType = examType;
 
-    const exams = await ExamResult.find(filter)
-      .sort({ createdAt: -1 })
-      .select("-studentScores.remarks")
-      .lean();
-
-    res.json({
-      success: true,
-      count: exams.length,
-      data: exams,
-    });
+    const exams = await ExamResult.find(filter).sort({ createdAt: -1 }).select("-studentScores.remarks").lean();
+    res.json({ success: true, count: exams.length, data: exams });
   } catch (err) {
     console.error("Error fetching exams:", err);
     res.status(500).json({ success: false, message: err.message });
   }
 });
 
-// 2. GET /api/exam-results/:id: Fetch specific exam details
+// 2. GET /api/exam-results/:id
 router.get("/:id", async (req, res) => {
   try {
-    const { id } = req.params;
-    const exam = await ExamResult.findOne({
-      $or: [{ examId: id }, { _id: id.match(/^[0-9a-fA-F]{24}$/) ? id : null }],
-    }).lean();
-
+    const exam = await findExam(req.params.id).lean();
     if (!exam) {
       return res.status(404).json({ success: false, message: "Exam result sheet not found" });
     }
-
     res.json({ success: true, data: exam });
   } catch (err) {
     console.error("Error fetching exam:", err);
@@ -323,332 +151,176 @@ router.get("/:id", async (req, res) => {
   }
 });
 
-// 3. POST /api/exam-results: Create a new exam result sheet
+// 3. POST /api/exam-results: create a result sheet for a class
 router.post("/", async (req, res) => {
   try {
-    const validated = createExamSchema.parse(req.body);
-    const examId = `EXAM-${validated.academicYear}-${validated.className}${validated.section || "A"}-${Date.now()}`;
+    const parsed = createExamSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ success: false, errors: zodMessage(parsed.error) });
+    }
+    const v = parsed.data;
 
-    // If subjects not passed, set defaults
-    const passMarks = Math.ceil(validated.maxMarksPerSubject * 0.33);
-    const isSingleSubject = validated.subjectScope === "single_subject" || validated.examType === "class_test";
-    
-    let subjects = validated.subjects && validated.subjects.length > 0 ? validated.subjects : null;
+    const cls = await Class.findOne({ classId: v.classId }).lean();
+    const schoolId = cls?.schoolId || v.schoolId;
+    if (!schoolId) {
+      return res.status(400).json({ success: false, errors: ["schoolId is required (class not found)"] });
+    }
+    if (cls && v.schoolId && v.schoolId !== cls.schoolId) {
+      return res.status(400).json({ success: false, errors: ["schoolId does not match the class's school"] });
+    }
+    const className = cls?.className || v.className;
+    if (!className) {
+      return res.status(400).json({ success: false, errors: ["className is required (class not found)"] });
+    }
+    const section = v.section ?? cls?.section ?? "";
 
+    const isSingle = v.subjectScope === "single_subject" || v.examType === "class_test";
+    const isSecondary = !/^(11|12)$/.test(String(className));
+    let subjects = v.subjects && v.subjects.length ? v.subjects : null;
     if (!subjects) {
-      const isSecondary = validated.className === "9" || validated.className === "10";
-      if (isSingleSubject) {
-        const subKey = validated.singleSubjectKey || (isSecondary ? "science" : "physics");
-        const subjectMap = {
-          hindi: { name: "Hindi", nameHindi: "हिन्दी", teacher: "Mrs. Kiran Sahu" },
-          english: { name: "English", nameHindi: "अंग्रेजी", teacher: "Mrs. Shaily Dwivedi" },
-          mathematics: { name: "Mathematics", nameHindi: "गणित", teacher: "Mr. Rajesh Sharma" },
-          science: { name: "Science", nameHindi: "विज्ञान", teacher: "Dr. Anita Deshmukh" },
-          socialScience: { name: "Social Science", nameHindi: "सामाजिक विज्ञान", teacher: "Mr. Vikram Patel" },
-          physics: { name: "Physics", nameHindi: "भौतिक विज्ञान", teacher: "Dr. Anita Deshmukh" },
-          chemistry: { name: "Chemistry", nameHindi: "रसायन विज्ञान", teacher: "Mrs. Sunita Verma" },
-          streamSubject: { name: "Maths / Biology", nameHindi: "गणित / जीव विज्ञान", teacher: "Dr. Alok Joshi" },
-          vocational: { name: "Vocational & IT", nameHindi: "व्यावसायिक शिक्षा", teacher: "Ms. Damini Chandrakar" },
-        };
-        const subInfo = subjectMap[subKey] || { name: subKey.toUpperCase(), nameHindi: "", teacher: "Faculty Teacher" };
-        subjects = [
-          {
-            key: subKey,
-            name: subInfo.name,
-            nameHindi: subInfo.nameHindi,
-            maxMarks: validated.maxMarksPerSubject,
-            passMarks,
-            teacher: subInfo.teacher,
-          },
-        ];
-      } else if (isSecondary) {
-        subjects = [
-          { key: "hindi", name: "Hindi", nameHindi: "हिन्दी", maxMarks: validated.maxMarksPerSubject, passMarks, teacher: "Mrs. Kiran Sahu" },
-          { key: "english", name: "English", nameHindi: "अंग्रेजी", maxMarks: validated.maxMarksPerSubject, passMarks, teacher: "Mrs. Shaily Dwivedi" },
-          { key: "mathematics", name: "Mathematics", nameHindi: "गणित", maxMarks: validated.maxMarksPerSubject, passMarks, teacher: "Mr. Rajesh Sharma" },
-          { key: "science", name: "Science", nameHindi: "विज्ञान", maxMarks: validated.maxMarksPerSubject, passMarks, teacher: "Dr. Anita Deshmukh" },
-          { key: "socialScience", name: "Social Science", nameHindi: "सामाजिक विज्ञान", maxMarks: validated.maxMarksPerSubject, passMarks, teacher: "Mr. Vikram Patel" },
-        ];
+      if (isSingle) {
+        const key = v.singleSubjectKey || (isSecondary ? "science" : "physics");
+        subjects = buildSubjects([key], v.maxMarksPerSubject);
       } else {
-        subjects = [
-          {
-            key: "hindi",
-            name: "Hindi",
-            nameHindi: "हिन्दी",
-            maxMarks: validated.maxMarksPerSubject,
-            passMarks,
-            teacher: "Mrs. Kiran Sahu",
-          },
-          {
-            key: "vocational",
-            name: "Media & Entertainment / Health Care",
-            nameHindi: "मीडिया एवं मनोरंजन / हेल्थ केयर",
-            maxMarks: validated.maxMarksPerSubject,
-            passMarks,
-            teacher: "Ms. Damini Chandrakar",
-          },
-          {
-            key: "physics",
-            name: "Physics",
-            nameHindi: "भौतिक विज्ञान",
-            maxMarks: validated.maxMarksPerSubject,
-            passMarks,
-            teacher: "Dr. Anita Deshmukh",
-          },
-          {
-            key: "chemistry",
-            name: "Chemistry",
-            nameHindi: "रसायन विज्ञान",
-            maxMarks: validated.maxMarksPerSubject,
-            passMarks,
-            teacher: "Mrs. Sunita Verma",
-          },
-          {
-            key: "streamSubject",
-            name: "Maths / Biology",
-            nameHindi: "गणित / जीव विज्ञान",
-            maxMarks: validated.maxMarksPerSubject,
-            passMarks,
-            teacher: "Dr. Alok Joshi",
-          },
-          {
-            key: "english",
-            name: "English",
-            nameHindi: "अंग्रेजी",
-            maxMarks: validated.maxMarksPerSubject,
-            passMarks,
-            teacher: "Mrs. Shaily Dwivedi",
-          },
-        ];
+        subjects = buildSubjects(isSecondary ? SECONDARY_KEYS : SENIOR_KEYS, v.maxMarksPerSubject);
       }
     }
 
-    const effectiveTotalMax = isSingleSubject
-      ? validated.maxMarksPerSubject
-      : (validated.totalMaxMarks || validated.maxMarksPerSubject * (subjects ? Math.min(subjects.length, 5) : 5));
+    const countedSubjects = isSingle ? 1 : Math.min(subjects.length, 5);
+    const totalMaxMarks = isSingle
+      ? subjects[0].maxMarks
+      : v.totalMaxMarks || subjects.slice(0, countedSubjects).reduce((a, s) => a + s.maxMarks, 0);
 
-    // If studentScores not provided, auto-populate from Class
-    let studentScores = validated.studentScores;
-    if (!studentScores || studentScores.length === 0) {
-      const cls = await Class.findOne({ classId: validated.classId }).lean();
-      if (cls && cls.students && cls.students.length > 0) {
-        const studentDocs = await Student.find({
-          studentId: { $in: cls.students },
-        }).lean();
-
-        studentScores = studentDocs.map((st, idx) => {
-          const roll = st.metadata?.rollNo || st.username || st.studentId.replace(/\D/g, "") || `${idx + 1}`;
-          const isMaths = st.metadata?.stream === "Maths" || (Number(roll) < 12300 && Number(roll) >= 12200);
-          const stream = st.metadata?.stream || (isMaths ? "Maths" : "General");
-          const trade = st.metadata?.vocationalTrade || (isMaths ? "Information Technology" : "Health Care");
-          
-          const initialMarks = {};
-          if (subjects) {
-            subjects.forEach((sub) => {
-              initialMarks[sub.key] = 0;
-            });
-          }
-
-          return {
-            sNo: idx + 1,
-            studentId: st.studentId,
-            rollNo: roll,
-            studentName: st.name,
-            stream,
-            vocationalTrade: trade,
-            marks: initialMarks,
-            totalMarks: 0,
-            percentage: 0,
-            division: "F",
-            result: "FAIL",
-            remarks: "",
-          };
-        });
-      } else {
-        studentScores = [];
-      }
-    } else {
-      // Calculate each student score
-      studentScores = studentScores.map((s, idx) =>
-        calculateStudentScore(
-          { ...s, sNo: s.sNo || idx + 1 },
-          validated.maxMarksPerSubject,
-          effectiveTotalMax,
-          passMarks,
-          subjects,
-          isSingleSubject ? "single_subject" : "all_subjects"
-        )
-      );
+    // Rows: provided scores, or one row per student enrolled in the class.
+    let rows = v.studentScores;
+    if (!rows || rows.length === 0) {
+      const studentDocs = cls?.students?.length
+        ? await Student.find({ studentId: { $in: cls.students }, schoolId }).lean()
+        : [];
+      rows = studentDocs
+        .sort((a, b) => String(a.username || a.studentId).localeCompare(String(b.username || b.studentId), undefined, { numeric: true }))
+        .map((st) => ({
+          studentId: st.studentId,
+          rollNo: String(st.metadata?.rollNo || st.username || st.studentId),
+          studentName: st.name,
+          stream: st.metadata?.stream || "",
+          vocationalTrade: st.metadata?.vocationalTrade || "",
+          marks: Object.fromEntries(subjects.map((s) => [s.key, 0])),
+          remarks: "",
+        }));
     }
 
-    const { subjectwiseSummary, overallSummary } = calculateSummaries(
-      studentScores,
-      subjects,
-      validated.maxMarksPerSubject,
-      passMarks
-    );
+    const markErrors = validateScores(rows, subjects, v.maxMarksPerSubject);
+    if (markErrors.length) {
+      return res.status(400).json({ success: false, errors: markErrors });
+    }
 
     const examDoc = new ExamResult({
-      examId,
-      schoolId: validated.schoolId,
-      classId: validated.classId,
-      className: validated.className,
-      section: validated.section,
-      academicYear: validated.academicYear,
-      examName: validated.examName,
-      examType: validated.examType,
-      subjectScope: isSingleSubject ? "single_subject" : "all_subjects",
-      singleSubjectKey: isSingleSubject ? (validated.singleSubjectKey || subjects[0]?.key || "physics") : "",
-      month: validated.month,
-      maxMarksPerSubject: validated.maxMarksPerSubject,
-      totalMaxMarks: effectiveTotalMax,
+      examId: `EXAM-${v.academicYear}-${className}${section}-${Date.now()}`,
+      schoolId,
+      classId: v.classId,
+      className,
+      section,
+      academicYear: v.academicYear,
+      examName: v.examName,
+      examType: isSingle ? "class_test" : v.examType,
+      subjectScope: isSingle ? "single_subject" : "all_subjects",
+      singleSubjectKey: isSingle ? subjects[0].key : "",
+      month: v.month,
+      maxMarksPerSubject: v.maxMarksPerSubject,
+      totalMaxMarks,
       passPercentageThreshold: 33,
       subjects,
-      studentScores,
-      subjectwiseSummary,
-      overallSummary,
-      calculationFormula: validated.calculationFormula,
+      calculationFormula: v.calculationFormula,
       status: "published",
-      recordedBy: req.user ? req.user.username : "teacher1",
+      recordedBy: req.auth?.identifier || v.recordedBy || "",
     });
+    recalculate(examDoc, rows);
 
     await examDoc.save();
     res.status(201).json({ success: true, data: examDoc });
   } catch (err) {
-    if (err instanceof z.ZodError) {
-      return res.status(400).json({ success: false, errors: err.errors });
-    }
     console.error("Error creating exam:", err);
     res.status(500).json({ success: false, message: err.message });
   }
 });
 
-// 4. PUT /api/exam-results/:id: Update marks sheet
+// 4. PUT /api/exam-results/:id: update marks (everything is recalculated on the server)
 router.put("/:id", async (req, res) => {
   try {
-    const { id } = req.params;
-    const validated = updateExamMarksSchema.parse(req.body);
+    const parsed = updateExamMarksSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ success: false, errors: zodMessage(parsed.error) });
+    }
+    const v = parsed.data;
 
-    const exam = await ExamResult.findOne({
-      $or: [{ examId: id }, { _id: id.match(/^[0-9a-fA-F]{24}$/) ? id : null }],
-    });
-
+    const exam = await findExam(req.params.id);
     if (!exam) {
       return res.status(404).json({ success: false, message: "Exam result sheet not found" });
     }
 
-    if (validated.examName) exam.examName = validated.examName;
-    if (validated.status) exam.status = validated.status;
-    if (validated.maxMarksPerSubject) exam.maxMarksPerSubject = validated.maxMarksPerSubject;
-    if (validated.totalMaxMarks) exam.totalMaxMarks = validated.totalMaxMarks;
-    if (validated.subjectScope) exam.subjectScope = validated.subjectScope;
-    if (validated.singleSubjectKey) exam.singleSubjectKey = validated.singleSubjectKey;
-    if (validated.subjects) exam.subjects = validated.subjects;
+    if (v.examName) exam.examName = v.examName;
+    if (v.status) exam.status = v.status;
+    if (v.maxMarksPerSubject) exam.maxMarksPerSubject = v.maxMarksPerSubject;
+    if (v.totalMaxMarks) exam.totalMaxMarks = v.totalMaxMarks;
+    if (v.subjects) exam.subjects = v.subjects;
 
-    const passMarks = Math.ceil(exam.maxMarksPerSubject * 0.33);
-    const isSingle = exam.subjectScope === "single_subject" || exam.subjects?.length === 1;
+    const markErrors = validateScores(v.studentScores, exam.subjects, exam.maxMarksPerSubject);
+    if (markErrors.length) {
+      return res.status(400).json({ success: false, errors: markErrors });
+    }
 
-    // Recompute every student score
-    const updatedScores = validated.studentScores.map((s, idx) =>
-      calculateStudentScore(
-        { ...s, sNo: s.sNo || idx + 1 },
-        exam.maxMarksPerSubject,
-        exam.totalMaxMarks,
-        passMarks,
-        exam.subjects,
-        isSingle ? "single_subject" : "all_subjects"
-      )
-    );
-
-    exam.studentScores = updatedScores;
-
-    // Recalculate summaries
-    const { subjectwiseSummary, overallSummary } = calculateSummaries(
-      updatedScores,
-      exam.subjects,
-      exam.maxMarksPerSubject,
-      passMarks
-    );
-
-    exam.subjectwiseSummary = subjectwiseSummary;
-    exam.overallSummary = overallSummary;
-    exam.updatedAt = new Date();
-
+    recalculate(exam, v.studentScores);
     await exam.save();
 
-    res.json({
-      success: true,
-      message: "Marksheet updated and recalculated successfully",
-      data: exam,
-    });
+    res.json({ success: true, message: "Marksheet updated and recalculated successfully", data: exam });
   } catch (err) {
-    if (err instanceof z.ZodError) {
-      return res.status(400).json({ success: false, errors: err.errors });
-    }
     console.error("Error updating exam marks:", err);
     res.status(500).json({ success: false, message: err.message });
   }
 });
 
-// 5. POST /api/exam-results/:id/students: Add a student to exam
+// 5. POST /api/exam-results/:id/students: add a student row
 router.post("/:id/students", async (req, res) => {
   try {
-    const { id } = req.params;
-    const { rollNo, studentName, stream, vocationalTrade, marks } = req.body;
-
+    const { rollNo, studentName, stream, vocationalTrade, marks } = req.body || {};
     if (!rollNo || !studentName) {
       return res.status(400).json({ success: false, message: "Roll number and student name are required" });
     }
 
-    const exam = await ExamResult.findOne({
-      $or: [{ examId: id }, { _id: id.match(/^[0-9a-fA-F]{24}$/) ? id : null }],
-    });
-
+    const exam = await findExam(req.params.id);
     if (!exam) {
       return res.status(404).json({ success: false, message: "Exam result sheet not found" });
     }
-
-    // Check if roll number already in exam
-    const exists = exam.studentScores.some((s) => String(s.rollNo) === String(rollNo));
-    if (exists) {
+    if (exam.studentScores.some((s) => String(s.rollNo) === String(rollNo))) {
       return res.status(400).json({ success: false, message: "Student with this roll number already exists in marksheet" });
     }
 
-    const passMarks = Math.ceil(exam.maxMarksPerSubject * 0.33);
-    const newStudent = calculateStudentScore(
-      {
-        sNo: exam.studentScores.length + 1,
-        studentId: `STU-XII-${rollNo}`,
-        rollNo: String(rollNo),
-        studentName,
-        stream: stream || (Number(rollNo) < 12300 ? "Maths" : "Biology"),
-        vocationalTrade: vocationalTrade || (Number(rollNo) < 12300 ? "Media & Entertainment" : "Health Care"),
-        marks: marks || {
-          hindi: 0,
-          vocational: 0,
-          physics: 0,
-          chemistry: 0,
-          streamSubject: 0,
-          english: 0,
-        },
-      },
-      exam.maxMarksPerSubject,
-      exam.totalMaxMarks,
-      passMarks
-    );
+    // Link to the real student in this class when the roll number matches one.
+    const cls = await Class.findOne({ classId: exam.classId }).lean();
+    const linked = cls?.students?.length
+      ? await Student.findOne({
+          studentId: { $in: cls.students },
+          $or: [{ username: String(rollNo) }, { "metadata.rollNo": String(rollNo) }, { studentId: String(rollNo) }],
+        }).lean()
+      : null;
 
-    exam.studentScores.push(newStudent);
+    const row = {
+      studentId: linked?.studentId || "",
+      rollNo: String(rollNo),
+      studentName,
+      stream: stream || linked?.metadata?.stream || "",
+      vocationalTrade: vocationalTrade || linked?.metadata?.vocationalTrade || "",
+      marks: marks || Object.fromEntries(exam.subjects.map((s) => [s.key, 0])),
+      remarks: "",
+    };
+    const markErrors = validateScores([row], exam.subjects, exam.maxMarksPerSubject);
+    if (markErrors.length) {
+      return res.status(400).json({ success: false, errors: markErrors });
+    }
 
-    // Recalculate summaries
-    const { subjectwiseSummary, overallSummary } = calculateSummaries(
-      exam.studentScores,
-      exam.subjects,
-      exam.maxMarksPerSubject,
-      passMarks
-    );
-    exam.subjectwiseSummary = subjectwiseSummary;
-    exam.overallSummary = overallSummary;
-
+    const current = exam.studentScores.map((s) => (s.toObject ? s.toObject() : s));
+    recalculate(exam, [...current, row]);
     await exam.save();
     res.status(201).json({ success: true, data: exam });
   } catch (err) {
@@ -657,34 +329,21 @@ router.post("/:id/students", async (req, res) => {
   }
 });
 
-// 6. DELETE /api/exam-results/:id/students/:rollNo: Remove student from exam
+// 6. DELETE /api/exam-results/:id/students/:rollNo
 router.delete("/:id/students/:rollNo", async (req, res) => {
   try {
-    const { id, rollNo } = req.params;
-    const exam = await ExamResult.findOne({
-      $or: [{ examId: id }, { _id: id.match(/^[0-9a-fA-F]{24}$/) ? id : null }],
-    });
-
+    const exam = await findExam(req.params.id);
     if (!exam) {
       return res.status(404).json({ success: false, message: "Exam result sheet not found" });
     }
-
-    exam.studentScores = exam.studentScores.filter((s) => String(s.rollNo) !== String(rollNo));
-    // Re-index sNo
-    exam.studentScores.forEach((s, idx) => {
-      s.sNo = idx + 1;
-    });
-
-    const passMarks = Math.ceil(exam.maxMarksPerSubject * 0.33);
-    const { subjectwiseSummary, overallSummary } = calculateSummaries(
-      exam.studentScores,
-      exam.subjects,
-      exam.maxMarksPerSubject,
-      passMarks
-    );
-    exam.subjectwiseSummary = subjectwiseSummary;
-    exam.overallSummary = overallSummary;
-
+    const before = exam.studentScores.length;
+    const remaining = exam.studentScores
+      .filter((s) => String(s.rollNo) !== String(req.params.rollNo))
+      .map((s) => (s.toObject ? s.toObject() : s));
+    if (remaining.length === before) {
+      return res.status(404).json({ success: false, message: "Roll number not found in marksheet" });
+    }
+    recalculate(exam, remaining);
     await exam.save();
     res.json({ success: true, message: "Student removed from marksheet", data: exam });
   } catch (err) {
@@ -693,18 +352,17 @@ router.delete("/:id/students/:rollNo", async (req, res) => {
   }
 });
 
-// 7. DELETE /api/exam-results/:id: Delete exam sheet
+// 7. DELETE /api/exam-results/:id: soft delete, so the deletion syncs to other servers
 router.delete("/:id", async (req, res) => {
   try {
-    const { id } = req.params;
-    const deleted = await ExamResult.findOneAndDelete({
-      $or: [{ examId: id }, { _id: id.match(/^[0-9a-fA-F]{24}$/) ? id : null }],
-    });
-
-    if (!deleted) {
+    const exam = await findExam(req.params.id);
+    if (!exam) {
       return res.status(404).json({ success: false, message: "Exam result sheet not found" });
     }
-
+    await ExamResult.updateOne(
+      { _id: exam._id },
+      { $set: { isDeleted: true, synced: false, updatedAt: new Date() } }
+    );
     res.json({ success: true, message: "Exam result sheet deleted successfully" });
   } catch (err) {
     console.error("Error deleting exam:", err);
@@ -773,68 +431,49 @@ router.get("/student/:studentId", async (req, res) => {
   }
 });
 
-// 9. GET /api/exam-results/:id/export-excel: Download exact Excel sheet
+// 9. GET /api/exam-results/:id/export-excel: marksheet + subject-wise summary in the school's format
 router.get("/:id/export-excel", async (req, res) => {
   try {
-    const { id } = req.params;
-    const exam = await ExamResult.findOne({
-      $or: [{ examId: id }, { _id: id.match(/^[0-9a-fA-F]{24}$/) ? id : null }],
-    }).lean();
-
+    const exam = await findExam(req.params.id).lean();
     if (!exam) {
       return res.status(404).json({ success: false, message: "Exam result sheet not found" });
     }
 
-    // Build Marksheet Sheet
+    const subjects = exam.subjects || [];
     const wb = xlsx.utils.book_new();
 
-    const marksheetRows = [];
-    marksheetRows.push([`                                     ${exam.examName.toUpperCase()}`]);
-    marksheetRows.push([]);
-    marksheetRows.push([
-      "S.No.",
-      "Student Name",
-      "Roll No. ",
-      `Hindi (${exam.maxMarksPerSubject})`,
-      `Media & Entertainment / Health Care (${exam.maxMarksPerSubject})`,
-      `Physics (${exam.maxMarksPerSubject})`,
-      `Chemistry (${exam.maxMarksPerSubject})`,
-      `Maths / Biology (${exam.maxMarksPerSubject})`,
-      `English (${exam.maxMarksPerSubject})`,
-      `Total (${exam.totalMaxMarks})`,
-      "Percentage",
-      "DIV",
-      "Result",
-    ]);
-
-    for (const st of exam.studentScores) {
+    const marksheetRows = [
+      [exam.examName.toUpperCase()],
+      [],
+      [
+        "S.No.",
+        "Student Name",
+        "Roll No.",
+        ...subjects.map((s) => `${s.name} (${s.maxMarks || exam.maxMarksPerSubject})`),
+        `Total (${exam.totalMaxMarks})`,
+        "Percentage",
+        "DIV",
+        "Result",
+      ],
+    ];
+    for (const st of exam.studentScores || []) {
       marksheetRows.push([
         st.sNo,
         st.studentName,
         Number(st.rollNo) || st.rollNo,
-        st.marks?.hindi || 0,
-        st.marks?.vocational || 0,
-        st.marks?.physics || 0,
-        st.marks?.chemistry || 0,
-        st.marks?.streamSubject || 0,
-        st.marks?.english || 0,
+        ...subjects.map((s) => (isAbsent(st, s.key) ? "AB" : Number(st.marks?.[s.key]) || 0)),
         st.totalMarks,
         st.percentage,
         st.division,
         st.result,
       ]);
     }
+    xlsx.utils.book_append_sheet(wb, xlsx.utils.aoa_to_sheet(marksheetRows), "Marksheet");
 
-    const wsMarksheet = xlsx.utils.aoa_to_sheet(marksheetRows);
-    xlsx.utils.book_append_sheet(wb, wsMarksheet, "Marksheet");
-
-    // Build Subjectwise Summary Sheet
-    const summaryRows = [];
-    summaryRows.push([`Subjectwise Result_${exam.className} ${exam.section} - ${exam.month.toUpperCase()}`]);
-    summaryRows.push(["Subject", "Enrolled", "Present", "Passed", "Passed %", "Failed", "Subject Teacher"]);
-
-    for (const sw of exam.subjectwiseSummary || []) {
-      summaryRows.push([
+    const summaryRows = [
+      [`Subjectwise Result_${exam.className}${exam.section ? ` ${exam.section}` : ""}${exam.month ? ` - ${exam.month.toUpperCase()}` : ""}`],
+      ["Subject", "Enrolled", "Present", "Passed", "Passed %", "Failed", "Subject Teacher"],
+      ...(exam.subjectwiseSummary || []).map((sw) => [
         sw.subject,
         sw.enrolled,
         sw.present,
@@ -842,36 +481,17 @@ router.get("/:id/export-excel", async (req, res) => {
         sw.passPercentage,
         sw.failed,
         sw.subjectTeacher,
-      ]);
-    }
-
-    summaryRows.push([]);
-    summaryRows.push([
-      "Enrolled",
-      "Present",
-      "Passed",
-      "Passed %",
-      "Failed",
-      "Failed in one Subject",
-      "Failed in two subjects",
-    ]);
+      ]),
+      [],
+      ["Enrolled", "Present", "Passed", "Passed %", "Failed", "Failed in one Subject", "Failed in two or more subjects"],
+    ];
     if (exam.overallSummary) {
-      summaryRows.push([
-        exam.overallSummary.enrolled,
-        exam.overallSummary.present,
-        exam.overallSummary.passed,
-        exam.overallSummary.passPercentage,
-        exam.overallSummary.failed,
-        exam.overallSummary.failedInOne,
-        exam.overallSummary.failedInTwo,
-      ]);
+      const o = exam.overallSummary;
+      summaryRows.push([o.enrolled, o.present, o.passed, o.passPercentage, o.failed, o.failedInOne, o.failedInTwo]);
     }
-
-    const wsSummary = xlsx.utils.aoa_to_sheet(summaryRows);
-    xlsx.utils.book_append_sheet(wb, wsSummary, "Subjectwise Summary");
+    xlsx.utils.book_append_sheet(wb, xlsx.utils.aoa_to_sheet(summaryRows), "Subjectwise Summary");
 
     const buffer = xlsx.write(wb, { type: "buffer", bookType: "xlsx" });
-
     const safeFileName = `${exam.examName.replace(/[^a-zA-Z0-9_-]/g, "_")}.xlsx`;
     res.setHeader("Content-Disposition", `attachment; filename="${safeFileName}"`);
     res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");

@@ -5,8 +5,9 @@ const studentScoreSchema = new mongoose.Schema({
   studentId: { type: String, required: false },
   rollNo: { type: String, required: true },
   studentName: { type: String, required: true },
-  stream: { type: String, default: "Maths" }, // "Maths" or "Biology"
-  vocationalTrade: { type: String, default: "Media & Entertainment" }, // "Media & Entertainment" or "Health Care"
+  stream: { type: String, default: "" }, // e.g. "Maths" / "Biology" (Class XI-XII)
+  vocationalTrade: { type: String, default: "" }, // e.g. "Media & Entertainment" / "Health Care"
+  // subjectKey -> number, or null when absent
   marks: {
     type: mongoose.Schema.Types.Mixed,
     default: {},
@@ -94,7 +95,7 @@ const examResultSchema = new mongoose.Schema(
       enum: ["draft", "published", "archived"],
       default: "published",
     },
-    recordedBy: { type: String, default: "teacher1" },
+    recordedBy: { type: String, default: "" },
   },
   { timestamps: true }
 );

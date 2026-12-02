@@ -64,7 +64,8 @@ interface StudentMarks {
   chemistry?: number;
   streamSubject?: number;
   english?: number;
-  [key: string]: number | undefined;
+  // null = absent
+  [key: string]: number | null | undefined;
 }
 
 interface StudentScore {
@@ -252,7 +253,7 @@ const UnitTestMarksPage: React.FC = () => {
       console.error('Failed to fetch exams:', err);
       toast({
         title: 'Error loading exams',
-        description: err.response?.data?.message || err.message,
+        description: err.response?.data?.errors?.join('; ') || err.response?.data?.message || err.message,
         variant: 'destructive',
       });
     } finally {
@@ -285,7 +286,7 @@ const UnitTestMarksPage: React.FC = () => {
         console.error('Failed to fetch exam details:', err);
         toast({
           title: 'Error loading exam marksheet',
-          description: err.response?.data?.message || err.message,
+          description: err.response?.data?.errors?.join('; ') || err.response?.data?.message || err.message,
           variant: 'destructive',
         });
       } finally {
@@ -306,12 +307,12 @@ const UnitTestMarksPage: React.FC = () => {
     currentExam?.singleSubjectKey ||
     currentExam?.subjects?.[0]?.key ||
     'physics'
-  ) as keyof StudentMarks;
+  ) as string;
 
   const singleSubjectName = currentExam?.subjects?.[0]?.name || 'Physics';
 
   // Standard compulsory board subjects list fallback
-  const allSubjectColumns: Array<{ key: keyof StudentMarks; label: string; teacher: string }> = [
+  const allSubjectColumns: Array<{ key: string; label: string; teacher: string; maxMarks?: number }> = [
     { key: 'hindi', label: 'Hindi', teacher: 'Mrs. Kiran Sahu' },
     { key: 'vocational', label: 'Media / Health', teacher: 'Mrs. Anamika' },
     { key: 'physics', label: 'Physics', teacher: 'Mrs. Sapana Soni' },
@@ -324,7 +325,7 @@ const UnitTestMarksPage: React.FC = () => {
   const examSubjects = useMemo(() => {
     if (currentExam?.subjects && currentExam.subjects.length > 0) {
       return currentExam.subjects.map((s) => ({
-        key: s.key as keyof StudentMarks,
+        key: s.key as string,
         label: s.name,
         teacher: s.teacher || 'Faculty Teacher',
         maxMarks: s.maxMarks || currentExam.maxMarksPerSubject || 20,
@@ -352,7 +353,7 @@ const UnitTestMarksPage: React.FC = () => {
 
   // Focused single-subject view: either the exam itself is single-subject, OR teacher selected a specific subject in a term exam
   const isFocusedSingleView = isSingleSubject || subjectFocus !== 'all';
-  const activeFocusSubjectKey = (isSingleSubject ? singleSubjectKey : subjectFocus) as keyof StudentMarks;
+  const activeFocusSubjectKey = (isSingleSubject ? singleSubjectKey : subjectFocus) as string;
   const activeFocusSubjectName = isSingleSubject
     ? singleSubjectName
     : (examSubjects.find((c) => c.key === subjectFocus)?.label || 'Subject');
@@ -360,7 +361,7 @@ const UnitTestMarksPage: React.FC = () => {
   // Handle Mark Edit with Live Recalculation & Validation
   const handleMarkChange = (
     rollNo: string,
-    field: keyof StudentMarks,
+    field: string,
     valueStr: string
   ) => {
     const val = valueStr === '' ? 0 : Math.max(0, Number(valueStr));
@@ -522,7 +523,7 @@ const UnitTestMarksPage: React.FC = () => {
   };
 
   // Toggle student absent status (sets score to 0 and records ABSENT in remarks)
-  const handleToggleAbsent = (rollNo: string, field: keyof StudentMarks) => {
+  const handleToggleAbsent = (rollNo: string, field: string) => {
     const targetStudent = scores.find((s) => s.rollNo === rollNo);
     const isCurrentlyAbsent = targetStudent?.remarks === 'ABSENT';
     
@@ -582,7 +583,7 @@ const UnitTestMarksPage: React.FC = () => {
       console.error('Failed to save marksheet:', err);
       toast({
         title: 'Save Failed',
-        description: err.response?.data?.message || err.message,
+        description: err.response?.data?.errors?.join('; ') || err.response?.data?.message || err.message,
         variant: 'destructive',
       });
     } finally {
@@ -652,7 +653,7 @@ const UnitTestMarksPage: React.FC = () => {
       console.error('Error creating assessment:', err);
       toast({
         title: 'Failed to create assessment',
-        description: err.response?.data?.message || err.message,
+        description: err.response?.data?.errors?.join('; ') || err.response?.data?.message || err.message,
         variant: 'destructive',
       });
     } finally {
@@ -691,7 +692,7 @@ const UnitTestMarksPage: React.FC = () => {
     } catch (err: any) {
       toast({
         title: 'Failed to add student',
-        description: err.response?.data?.message || err.message,
+        description: err.response?.data?.errors?.join('; ') || err.response?.data?.message || err.message,
         variant: 'destructive',
       });
     }
@@ -719,7 +720,7 @@ const UnitTestMarksPage: React.FC = () => {
     } catch (err: any) {
       toast({
         title: 'Delete Failed',
-        description: err.response?.data?.message || err.message,
+        description: err.response?.data?.errors?.join('; ') || err.response?.data?.message || err.message,
         variant: 'destructive',
       });
     }
@@ -2149,7 +2150,7 @@ const UnitTestMarksPage: React.FC = () => {
               )}
 
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 text-slate-600 dark:text-slate-400 text-xs">
-                👥 All 28 students from Class XII-B (Roll 12201-12318) will be automatically initialized and ready for marks entry.
+                👥 All students enrolled in the selected class will be added automatically, ready for marks entry.
               </div>
             </div>
 

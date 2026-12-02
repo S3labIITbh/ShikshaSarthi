@@ -9,6 +9,7 @@ const Student = require("../models/Student");
 const Class = require("../models/Class");
 const School = require("../models/School");
 const ExamResult = require("../models/ExamResult");
+const { calculateStudentScore, calculateSummaries } = require("../utils/examCalculations");
 
 const EXCEL_PATH = path.join(__dirname, "../../XII_2026_Result _UNIT TEST.xlsx");
 
@@ -86,6 +87,7 @@ async function importData() {
         class: "12",
         batch: "2026",
         classes: [classId],
+        metadata: { rollNo, stream, vocationalTrade },
       });
       await student.save();
       console.log(`Created student ${studentId}: ${name} (Roll: ${rollNo}, Stream: ${stream})`);
@@ -94,6 +96,8 @@ async function importData() {
       student.username = rollNo;
       student.class = "12";
       student.batch = "2026";
+      student.metadata = { ...(student.metadata || {}), rollNo, stream, vocationalTrade };
+      student.markModified("metadata");
       if (!student.classes.includes(classId)) {
         student.classes.push(classId);
       }
@@ -151,171 +155,100 @@ async function importData() {
       (r) => typeof r[0] === "number" && r[1] && r[2]
     );
 
-    const studentScores = studentRows.map((r) => {
-      const sNo = r[0];
-      const studentName = String(r[1]).trim();
+    // Subject teachers as printed on the school's subject-wise sheets.
+    const subjectDefs = [
+      ["hindi", "Hindi", "हिन्दी", "Mrs. Kiran Sahu"],
+      ["vocational", "Media & Entertainment / Health Care", "मीडिया एवं मनोरंजन / हेल्थ केयर", "Mrs. Anamika / Ms Damini"],
+      ["physics", "Physics", "भौतिक विज्ञान", "Mrs. Sapana Soni"],
+      ["chemistry", "Chemistry", "रसायन विज्ञान", "Mrs. Lekha"],
+      ["streamSubject", "Maths / Biology", "गणित / जीव विज्ञान", "Mrs. Shilpa Gupta / Mrs. Chanchal Tikariha"],
+      ["english", "English", "अंग्रेजी", "Mrs. Shaily Dwivedi"],
+    ];
+    const subjects = subjectDefs.map(([key, name, nameHindi, teacher]) => ({
+      key, name, nameHindi, maxMarks: config.maxMarksPerSubject, passMarks: config.passMarks, teacher,
+    }));
+    const markKeys = subjects.map((s) => s.key); // Excel columns D..I in this order
+
+    const excelResults = {};
+    const rawScores = studentRows.map((r) => {
       const rollNo = String(r[2]).trim();
+      // Section B convention: rolls 122xx = Maths + Media & Entertainment, 123xx = Biology + Health Care.
       const isMaths = Number(rollNo) < 12300;
-      const stream = isMaths ? "Maths" : "Biology";
-      const vocationalTrade = isMaths ? "Media & Entertainment" : "Health Care";
-
-      const hindi = r[3] !== null && r[3] !== undefined && r[3] !== "" ? Number(r[3]) : 0;
-      const vocational = r[4] !== null && r[4] !== undefined && r[4] !== "" ? Number(r[4]) : 0;
-      const physics = r[5] !== null && r[5] !== undefined && r[5] !== "" ? Number(r[5]) : 0;
-      const chemistry = r[6] !== null && r[6] !== undefined && r[6] !== "" ? Number(r[6]) : 0;
-      const streamSubject = r[7] !== null && r[7] !== undefined && r[7] !== "" ? Number(r[7]) : 0;
-      const english = r[8] !== null && r[8] !== undefined && r[8] !== "" ? Number(r[8]) : 0;
-
-      // Board formula: Hindi + Vocational + Physics + Chemistry + StreamSubject
-      const totalMarks = hindi + vocational + physics + chemistry + streamSubject;
-      const percentage = Math.round((totalMarks / config.totalMaxMarks * 100) * 100) / 100;
-
-      // Excel original division & result
-      const rawDiv = r[11] ? String(r[11]).trim() : "";
       const rawRes = r[12] ? String(r[12]).trim().toUpperCase() : "";
-
-      let division = rawDiv;
-      if (!division || division === "null") {
-        if (percentage >= 60) division = "I";
-        else if (percentage >= 45) division = "II";
-        else if (percentage >= 33) division = "III";
-        else division = "F";
-      }
-
-      let result = "FAIL";
-      if (rawRes === "P" || rawRes === "PASS") {
-        result = "PASS";
-      } else if (rawRes === "F" || rawRes === "FAIL") {
-        result = "FAIL";
-      } else {
-        // Fallback pass check
-        const passedCompulsory =
-          hindi >= config.passMarks &&
-          vocational >= config.passMarks &&
-          physics >= config.passMarks &&
-          chemistry >= config.passMarks &&
-          streamSubject >= config.passMarks;
-        result = passedCompulsory && percentage >= 33 ? "PASS" : "FAIL";
-      }
-
+      excelResults[rollNo] = rawRes.startsWith("P") ? "PASS" : rawRes.startsWith("F") ? "FAIL" : "";
       return {
-        sNo,
         studentId: `STU-XII-${rollNo}`,
         rollNo,
-        studentName,
-        stream,
-        vocationalTrade,
-        marks: {
-          hindi,
-          vocational,
-          physics,
-          chemistry,
-          streamSubject,
-          english,
-        },
-        totalMarks,
-        percentage,
-        division,
-        result,
+        studentName: String(r[1]).trim(),
+        stream: isMaths ? "Maths" : "Biology",
+        vocationalTrade: isMaths ? "Media & Entertainment" : "Health Care",
+        marks: Object.fromEntries(markKeys.map((k, i) => [k, r[3 + i] === "" || r[3 + i] == null ? null : Number(r[3 + i])])),
         remarks: "",
       };
     });
 
-    // Subjectwise summary from Excel sheet
-    let subjectwiseSummary = [];
-    let overallSummary = {
-      enrolled: 28,
-      present: 28,
-      passed: 0,
-      passPercentage: 0,
-      failed: 0,
-      failedInOne: 0,
-      failedInTwo: 0,
-    };
-
+    // Excel subject-wise summary (used for row names/teachers and to detect absences).
+    const excelSummary = [];
+    let excelOverall = null;
     if (wb.Sheets[config.subjectwiseSheet]) {
       const swRows = xlsx.utils.sheet_to_json(wb.Sheets[config.subjectwiseSheet], { header: 1 });
-      // Rows 2-9 are subjects
       for (let i = 2; i <= 9; i++) {
         const row = swRows[i];
-        if (row && row[0]) {
-          subjectwiseSummary.push({
-            subject: String(row[0]).trim(),
-            enrolled: Number(row[1]) || 0,
-            present: Number(row[2]) || 0,
-            passed: Number(row[3]) || 0,
-            passPercentage: Number(row[4]) || 0,
-            failed: Number(row[5]) || 0,
-            subjectTeacher: row[6] ? String(row[6]).trim() : "",
+        if (row && row[0] && typeof row[1] === "number") {
+          excelSummary.push({
+            subject: String(row[0]).trim(), enrolled: row[1], present: row[2], passed: row[3],
+            passPercentage: row[4], failed: row[5], subjectTeacher: row[6] ? String(row[6]).trim() : "",
           });
         }
       }
+      const footer = swRows.find((r) => r && typeof r[0] === "number" && typeof r[2] === "number" && r[0] === rawScores.length);
+      if (footer) excelOverall = { enrolled: footer[0], present: footer[1], passed: footer[2], failedInOne: footer[5], failedInTwo: footer[6] };
+    }
 
-      // Check footer row for overall stats
-      const footerRow = swRows.find((r) => r && r[0] === 28 && typeof r[2] === "number");
-      if (footerRow) {
-        overallSummary = {
-          enrolled: Number(footerRow[0]) || 28,
-          present: Number(footerRow[1]) || 28,
-          passed: Number(footerRow[2]) || 0,
-          passPercentage: Number(footerRow[3]) || 0,
-          failed: Number(footerRow[4]) || 0,
-          failedInOne: Number(footerRow[5]) || 0,
-          failedInTwo: Number(footerRow[6]) || 0,
-        };
+    // The sheets record an absent student as 0 and count them as not present. Treat those
+    // zeros as absences only when the count matches the sheet's (enrolled - present) exactly.
+    const groupMembers = (name) => {
+      const n = name.toLowerCase();
+      if (n.startsWith("math")) return { key: "streamSubject", rows: rawScores.filter((x) => x.stream === "Maths") };
+      if (n.startsWith("bio")) return { key: "streamSubject", rows: rawScores.filter((x) => x.stream === "Biology") };
+      if (n.startsWith("media")) return { key: "vocational", rows: rawScores.filter((x) => x.vocationalTrade === "Media & Entertainment") };
+      if (n.startsWith("health")) return { key: "vocational", rows: rawScores.filter((x) => x.vocationalTrade === "Health Care") };
+      const sub = subjects.find((s) => s.name.toLowerCase().startsWith(n.split(" ")[0]));
+      return sub ? { key: sub.key, rows: rawScores } : null;
+    };
+    for (const row of excelSummary) {
+      const absentCount = row.enrolled - row.present;
+      if (absentCount <= 0) continue;
+      const g = groupMembers(row.subject);
+      if (!g) continue;
+      const zeros = g.rows.filter((x) => x.marks[g.key] === 0);
+      if (zeros.length === absentCount) {
+        zeros.forEach((x) => { x.marks[g.key] = null; });
+      } else {
+        console.warn(`  ! ${config.sheetName} ${row.subject}: sheet says ${absentCount} absent but ${zeros.length} zero marks; left as 0`);
       }
     }
 
-    const subjects = [
-      {
-        key: "hindi",
-        name: "Hindi",
-        nameHindi: "हिन्दी",
-        maxMarks: config.maxMarksPerSubject,
-        passMarks: config.passMarks,
-        teacher: "Mrs. Kiran Sahu",
-      },
-      {
-        key: "vocational",
-        name: "Media & Entertainment / Health Care",
-        nameHindi: "मीडिया एवं मनोरंजन / हेल्थ केयर",
-        maxMarks: config.maxMarksPerSubject,
-        passMarks: config.passMarks,
-        teacher: "Mrs. Anamika / Ms Damini",
-      },
-      {
-        key: "physics",
-        name: "Physics",
-        nameHindi: "भौतिक विज्ञान",
-        maxMarks: config.maxMarksPerSubject,
-        passMarks: config.passMarks,
-        teacher: "Mrs. Sapana Soni",
-      },
-      {
-        key: "chemistry",
-        name: "Chemistry",
-        nameHindi: "रसायन विज्ञान",
-        maxMarks: config.maxMarksPerSubject,
-        passMarks: config.passMarks,
-        teacher: "Mrs. Lekha",
-      },
-      {
-        key: "streamSubject",
-        name: "Maths / Biology",
-        nameHindi: "गणित / जीव विज्ञान",
-        maxMarks: config.maxMarksPerSubject,
-        passMarks: config.passMarks,
-        teacher: "Mrs. Shilpa Gupta / Mrs. Chanchal Tikariha",
-      },
-      {
-        key: "english",
-        name: "English",
-        nameHindi: "अंग्रेजी",
-        maxMarks: config.maxMarksPerSubject,
-        passMarks: config.passMarks,
-        teacher: "Mrs. Shaily Dwivedi",
-      },
-    ];
+    const calcInput = { subjects, maxMarksPerSubject: config.maxMarksPerSubject, totalMaxMarks: config.totalMaxMarks, subjectScope: "all_subjects" };
+    const studentScores = rawScores.map((row, idx) => calculateStudentScore({ ...row, sNo: idx + 1 }, calcInput));
+    const { subjectwiseSummary, overallSummary } = calculateSummaries(studentScores, subjects, config.maxMarksPerSubject, excelSummary);
+
+    // Report (do not hide) any place the calculation disagrees with the sheet.
+    for (const st of studentScores) {
+      const x = excelResults[st.rollNo];
+      if (x && x !== st.result) console.warn(`  ! ${config.sheetName} roll ${st.rollNo}: sheet says ${x}, calculated ${st.result}`);
+    }
+    for (const row of excelSummary) {
+      const mine = subjectwiseSummary.find((m) => m.subject === row.subject);
+      const diff = ["enrolled", "present", "passed", "passPercentage", "failed"].filter((k) => mine && mine[k] !== row[k]);
+      if (!mine || diff.length) {
+        console.warn(`  ! ${config.sheetName} summary ${row.subject}: ${mine ? diff.map((k) => `${k} sheet=${row[k]} calculated=${mine[k]}`).join(", ") : "no matching row"}`);
+      }
+    }
+    if (excelOverall) {
+      const diff = Object.keys(excelOverall).filter((k) => excelOverall[k] !== overallSummary[k]);
+      if (diff.length) console.warn(`  ! ${config.sheetName} overall: ${diff.map((k) => `${k} sheet=${excelOverall[k]} calculated=${overallSummary[k]}`).join(", ")}`);
+    }
 
     let examDoc = await ExamResult.findOne({ examId: config.examId });
     if (!examDoc) {
@@ -338,7 +271,7 @@ async function importData() {
         overallSummary,
         calculationFormula: "top5_board",
         status: "published",
-        recordedBy: "teacher1",
+        recordedBy: "excel-import",
       });
       await examDoc.save();
       console.log(`Created ExamResult: ${config.examName} (${studentScores.length} students)`);
