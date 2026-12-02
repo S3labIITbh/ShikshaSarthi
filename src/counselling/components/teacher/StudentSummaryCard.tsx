@@ -1,4 +1,4 @@
-import { getTeacherAreaLabels } from '@/counselling/lib/utils/profile-formatter';
+import { getTeacherAreaLabels, getTeacherWorkingStyleLabel } from '@/counselling/lib/utils/profile-formatter';
 import { questionnaireQuestions } from '@/data/counselling/questionnaire';
 
 import React from 'react';
@@ -84,7 +84,9 @@ export function StudentSummaryCard({ student }: StudentSummaryProps) {
   const feedback = student.teacherFeedback;
   const teacherStrongest = getTeacherAreaLabels('tf8', feedback?.strongestAreas, isHindi ? 'hi' : 'en');
   const teacherInterested = getTeacherAreaLabels('tf9', feedback?.interestedAreas, isHindi ? 'hi' : 'en');
-  const workingStyle = feedback?.workingStyle || '';
+  const workingStyle = feedback?.workingStyle
+    ? getTeacherWorkingStyleLabel(feedback.workingStyle, isHindi ? 'hi' : 'en')
+    : '';
   const comment = feedback?.comment || '';
 
   // Calculate average rating
