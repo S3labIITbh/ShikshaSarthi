@@ -71,8 +71,9 @@ import { getStaffScope, classListQuery } from '@/lib/session';
 interface SchoolClass {
   classId: string;
   className: string;
-  section: string;
+  section?: string;
   stream?: string;
+  subject?: string;
   students?: string[];
   schoolId?: string;
 }
@@ -535,7 +536,7 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
     link.setAttribute('href', encodedUri);
     link.setAttribute(
       'download',
-      `Class_XIIB_${sub.name.replace(/[^a-zA-Z0-9]/g, '_')}_Support_Roster.csv`
+      `Class_${(data?.className || '') + (data?.section || '')}_${sub.name.replace(/[^a-zA-Z0-9]/g, '_')}_Support_Roster.csv`
     );
     document.body.appendChild(link);
     link.click();
@@ -669,7 +670,7 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
               >
                 {availableClasses.map((c) => (
                   <option key={c.classId} value={c.classId}>
-                    Class {c.className}-{c.section} {c.stream ? `(${c.stream})` : ''} • {c.students?.length || 100} St.
+                    Class {c.className}{c.section ? `-${c.section}` : ''} {c.subject ? `· ${c.subject}` : ''} • {c.students?.length || 0} St.
                   </option>
                 ))}
               </select>
@@ -994,7 +995,7 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                   </Badge>
                 </div>
                 <CardDescription className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                  Term-over-term comparative trajectory across the official examinations imported from XII_2026_Result_UNIT TEST.xlsx
+                  Term-over-term comparative trajectory across this class's recorded examinations
                 </CardDescription>
               </div>
 

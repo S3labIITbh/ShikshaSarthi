@@ -525,8 +525,8 @@ const StudentDashboard: React.FC = () => {
               <CardContent>
                 <p className="text-sm text-gray-500">
                   {isHindi
-                    ? "जुलाई, अगस्त यूनिट टेस्ट और सितंबर त्रैमासिक परीक्षा के विषयवार अंक, कुल प्राप्तांक, प्रतिशत एवं श्रेणी।"
-                    : "Access subject-wise marks, totals, percentages, and divisions for July, August, and Quarterly exams."}
+                    ? "अपनी सभी परीक्षाओं के विषयवार अंक, कुल प्राप्तांक, प्रतिशत एवं श्रेणी।"
+                    : "Access subject-wise marks, totals, percentages, and divisions for all your exams."}
                 </p>
               </CardContent>
               <CardFooter>

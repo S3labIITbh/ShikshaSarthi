@@ -76,7 +76,7 @@ const StudentExamResultsPage: React.FC = () => {
   const navigate = useNavigate();
   const [reports, setReports] = useState<ExamReportItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
-  const [studentInfo, setStudentInfo] = useState<{ name: string; rollNo: string; studentId: string } | null>(null);
+  const [studentInfo, setStudentInfo] = useState<{ name: string; rollNo: string; studentId: string; className?: string } | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<'all' | 'term' | 'class_test'>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
@@ -108,6 +108,7 @@ const StudentExamResultsPage: React.FC = () => {
       name: signedIn.name || '',
       rollNo: signedIn.username || '',
       studentId,
+      className: signedIn.class || '',
     });
 
     const fetchReports = async () => {
@@ -195,7 +196,7 @@ const StudentExamResultsPage: React.FC = () => {
                 <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
                   Academic Performance & Report Card
                 </h1>
-                <Badge className="bg-indigo-600 text-white font-medium">Class XII</Badge>
+                {studentInfo?.className && <Badge className="bg-indigo-600 text-white font-medium">Class {studentInfo.className}</Badge>}
               </div>
               <p className="text-sm text-slate-500">
                 Official Continuous Comprehensive Evaluation (CCE) • Unit Tests & Subject Assessments
@@ -227,10 +228,12 @@ const StudentExamResultsPage: React.FC = () => {
                     <span className="font-mono bg-white/10 px-2 py-0.5 rounded font-bold">
                       Roll No: {studentInfo.rollNo}
                     </span>
-                    <span>•</span>
-                    <span>Class XII - Section B</span>
-                    <span>•</span>
-                    <span>Govt. Model Higher Secondary School</span>
+                    {studentInfo.className && (
+                      <>
+                        <span>•</span>
+                        <span>Class {studentInfo.className}</span>
+                      </>
+                    )}
                   </div>
                 </div>
               </div>
@@ -339,7 +342,9 @@ const StudentExamResultsPage: React.FC = () => {
               const subjectList = (report.subjects && report.subjects.length > 0)
                 ? report.subjects.map((sub) => {
                     const subjectKey = sub.key;
-                    const marks = (sc.marks as any)[subjectKey] ?? 0;
+                    const rawMark = (sc.marks as any)[subjectKey];
+                    const absent = rawMark === null || rawMark === 'AB';
+                    const marks = absent ? 0 : Number(rawMark) || 0;
                     const subjectName =
                       subjectKey === 'streamSubject'
                         ? sc.stream === 'Maths'
@@ -357,16 +362,17 @@ const StudentExamResultsPage: React.FC = () => {
                       marks,
                       maxMarks,
                       passMarks,
-                      teacher: sub.teacher || 'Assigned Subject Faculty',
+                      absent,
+                      teacher: sub.teacher || '',
                     };
                   })
                 : [
-                    { key: 'hindi', name: 'Hindi', marks: sc.marks.hindi ?? 0, maxMarks: report.maxMarksPerSubject, passMarks: Math.ceil(report.maxMarksPerSubject * 0.33), teacher: 'Mrs. Kiran Sahu' },
-                    { key: 'vocational', name: sc.vocationalTrade || 'Vocational', marks: sc.marks.vocational ?? 0, maxMarks: report.maxMarksPerSubject, passMarks: Math.ceil(report.maxMarksPerSubject * 0.33), teacher: sc.stream === 'Maths' ? 'Mrs. Anamika' : 'Ms Damini' },
-                    { key: 'physics', name: 'Physics', marks: sc.marks.physics ?? 0, maxMarks: report.maxMarksPerSubject, passMarks: Math.ceil(report.maxMarksPerSubject * 0.33), teacher: 'Mrs. Sapana Soni' },
-                    { key: 'chemistry', name: 'Chemistry', marks: sc.marks.chemistry ?? 0, maxMarks: report.maxMarksPerSubject, passMarks: Math.ceil(report.maxMarksPerSubject * 0.33), teacher: 'Mrs. Lekha' },
-                    { key: 'streamSubject', name: sc.stream === 'Maths' ? 'Maths' : 'Biology', marks: sc.marks.streamSubject ?? 0, maxMarks: report.maxMarksPerSubject, passMarks: Math.ceil(report.maxMarksPerSubject * 0.33), teacher: sc.stream === 'Maths' ? 'Mrs. Shilpa Gupta' : 'Mrs. Chanchal Tikariha' },
-                    { key: 'english', name: 'English', marks: sc.marks.english ?? 0, maxMarks: report.maxMarksPerSubject, passMarks: Math.ceil(report.maxMarksPerSubject * 0.33), teacher: 'Mrs. Shaily Dwivedi' },
+                    { key: 'hindi', name: 'Hindi', marks: sc.marks.hindi ?? 0, maxMarks: report.maxMarksPerSubject, passMarks: Math.ceil(report.maxMarksPerSubject * 0.33), absent: false, teacher: '' },
+                    { key: 'vocational', name: sc.vocationalTrade || 'Vocational', marks: sc.marks.vocational ?? 0, maxMarks: report.maxMarksPerSubject, passMarks: Math.ceil(report.maxMarksPerSubject * 0.33), absent: false, teacher: '' },
+                    { key: 'physics', name: 'Physics', marks: sc.marks.physics ?? 0, maxMarks: report.maxMarksPerSubject, passMarks: Math.ceil(report.maxMarksPerSubject * 0.33), absent: false, teacher: '' },
+                    { key: 'chemistry', name: 'Chemistry', marks: sc.marks.chemistry ?? 0, maxMarks: report.maxMarksPerSubject, passMarks: Math.ceil(report.maxMarksPerSubject * 0.33), absent: false, teacher: '' },
+                    { key: 'streamSubject', name: sc.stream === 'Maths' ? 'Maths' : 'Biology', marks: sc.marks.streamSubject ?? 0, maxMarks: report.maxMarksPerSubject, passMarks: Math.ceil(report.maxMarksPerSubject * 0.33), absent: false, teacher: '' },
+                    { key: 'english', name: 'English', marks: sc.marks.english ?? 0, maxMarks: report.maxMarksPerSubject, passMarks: Math.ceil(report.maxMarksPerSubject * 0.33), absent: false, teacher: '' },
                   ];
 
               return (
@@ -480,7 +486,7 @@ const StudentExamResultsPage: React.FC = () => {
                                       isSubPass ? 'text-slate-900 dark:text-slate-100' : 'text-amber-600 dark:text-amber-400'
                                     }`}
                                   >
-                                    {sub.marks}
+                                    {sub.absent ? 'AB' : sub.marks}
                                   </span>
                                   <span className="text-xs text-slate-400 font-mono"> / {sub.maxMarks}</span>
                                   <span className="text-xs text-indigo-600 block font-mono font-semibold">
@@ -527,7 +533,7 @@ const StudentExamResultsPage: React.FC = () => {
                                     isSubPass ? 'text-slate-900 dark:text-slate-100' : 'text-amber-600 dark:text-amber-400'
                                   }`}
                                 >
-                                  {sub.marks}
+                                  {sub.absent ? 'AB' : sub.marks}
                                 </span>
                                 <span className="text-[10px] text-slate-400 font-mono">
                                   /{sub.maxMarks}

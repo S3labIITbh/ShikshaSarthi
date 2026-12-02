@@ -298,7 +298,7 @@ const TeacherDashboard: React.FC = () => {
                 <div className="flex items-start justify-between">
                   <div>
                     <CardTitle className="text-xl mb-1">Unit Test & Exam Marksheets</CardTitle>
-                    <CardDescription>Class XII Unit Tests & Quarterly Exam records</CardDescription>
+                    <CardDescription>Unit tests, term exams and class tests for your classes</CardDescription>
                   </div>
                   <FileSpreadsheet className="h-8 w-8 text-emerald-600 shrink-0" />
                 </div>

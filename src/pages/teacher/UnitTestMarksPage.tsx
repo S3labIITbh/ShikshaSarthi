@@ -313,12 +313,12 @@ const UnitTestMarksPage: React.FC = () => {
 
   // Standard compulsory board subjects list fallback
   const allSubjectColumns: Array<{ key: string; label: string; teacher: string; maxMarks?: number }> = [
-    { key: 'hindi', label: 'Hindi', teacher: 'Mrs. Kiran Sahu' },
-    { key: 'vocational', label: 'Media / Health', teacher: 'Mrs. Anamika' },
-    { key: 'physics', label: 'Physics', teacher: 'Mrs. Sapana Soni' },
-    { key: 'chemistry', label: 'Chemistry', teacher: 'Mrs. Lekha' },
-    { key: 'streamSubject', label: 'Maths / Bio', teacher: 'Mrs. Shilpa / Chanchal' },
-    { key: 'english', label: 'English', teacher: 'Mrs. Shaily Dwivedi' },
+    { key: 'hindi', label: 'Hindi', teacher: '' },
+    { key: 'vocational', label: 'Media / Health', teacher: '' },
+    { key: 'physics', label: 'Physics', teacher: '' },
+    { key: 'chemistry', label: 'Chemistry', teacher: '' },
+    { key: 'streamSubject', label: 'Maths / Bio', teacher: '' },
+    { key: 'english', label: 'English', teacher: '' },
   ];
 
   // Dynamic subjects list based on current exam's actual configuration
@@ -819,7 +819,7 @@ const UnitTestMarksPage: React.FC = () => {
                 </Badge>
               </div>
               <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                {currentExam?.className ? `Class ${currentExam.className}-${currentExam.section}` : selectedClassId} • Academic Year 2026-27 • Store & evaluate marks directly with live validation
+                {selectedClassDoc ? `Class ${selectedClassDoc.className}${selectedClassDoc.section ? `-${selectedClassDoc.section}` : ''}` : ''}{currentExam?.academicYear ? ` • Academic Year ${currentExam.academicYear}` : ''} • Store & evaluate marks directly with live validation
               </p>
             </div>
           </div>
@@ -842,7 +842,7 @@ const UnitTestMarksPage: React.FC = () => {
                 >
                   {availableClasses.map((c) => (
                     <option key={c.classId} value={c.classId} className="dark:bg-slate-900 text-slate-900 dark:text-slate-100">
-                      Class {c.className}-{c.section} {c.stream ? `(${c.stream})` : ''} • {c.students?.length || 100} St.
+                      Class {c.className}{c.section ? `-${c.section}` : ''} {c.subject ? `· ${c.subject}` : ''} • {c.students?.length || 0} St.
                     </option>
                   ))}
                 </select>
@@ -928,7 +928,7 @@ const UnitTestMarksPage: React.FC = () => {
                   setNewExamType('unit_test_3');
                   setNewMaxMarks(20);
                   setNewTotalMaxMarks(100);
-                  setNewExamName('Class XII – Unit Test 3 (Nov-26)');
+                  setNewExamName(`Class ${selectedClassDoc?.className || ''} – Unit Test`);
                   setCreateModalOpen(true);
                 }}
                 className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl gap-1.5 h-9 px-3 shadow-xs"
@@ -1034,11 +1034,11 @@ const UnitTestMarksPage: React.FC = () => {
               )}
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 flex items-center flex-wrap gap-3">
-              <span><strong>Cohort:</strong> Class XII-B ({scores.length} Students)</span>
+              <span><strong>Cohort:</strong> Class {selectedClassDoc ? `${selectedClassDoc.className}${selectedClassDoc.section ? `-${selectedClassDoc.section}` : ''}` : ''} ({scores.length} Students)</span>
               <span>•</span>
               <span><strong>Scope:</strong> {isSingleSubject ? `1 Subject (${singleSubjectName})` : '5 Board Compulsory Subjects'}</span>
               <span>•</span>
-              <span><strong>Max Marks:</strong> {currentExam?.totalMaxMarks} ({isSingleSubject ? `${currentExam?.totalMaxMarks} Total` : `${currentExam?.maxMarksPerSubject} per subject`})</span>
+              {currentExam && <span><strong>Max Marks:</strong> {currentExam.totalMaxMarks} ({isSingleSubject ? `${currentExam.totalMaxMarks} Total` : `${currentExam.maxMarksPerSubject} per subject`})</span>}
               <span>•</span>
               <span><strong>Passing Cutoff:</strong> 33% ({Math.ceil((currentExam?.maxMarksPerSubject || 20) * 0.33)} marks)</span>
             </p>
@@ -1067,7 +1067,7 @@ const UnitTestMarksPage: React.FC = () => {
                 <p className="text-2xl font-bold font-mono text-slate-900 dark:text-slate-100 mt-1">
                   {liveStats.total}
                 </p>
-                <span className="text-[10px] text-slate-400">Class XII-B cohort</span>
+                <span className="text-[10px] text-slate-400">Class {selectedClassDoc?.className || ''} cohort</span>
               </div>
               <div className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600">
                 <Users className="h-5 w-5" />
@@ -1915,7 +1915,7 @@ const UnitTestMarksPage: React.FC = () => {
                 type="button"
                 onClick={() => {
                   setCreateScope('all_subjects');
-                  setNewExamName('Class XII – Unit Test 3 (Nov-26)');
+                  setNewExamName(`Class ${selectedClassDoc?.className || ''} – Unit Test`);
                   setNewMaxMarks(20);
                   setNewTotalMaxMarks(100);
                 }}
@@ -1964,12 +1964,12 @@ const UnitTestMarksPage: React.FC = () => {
                         </>
                       ) : (
                         <>
-                          <SelectItem value="physics">⚛️ Physics (Mrs. Sapana Soni)</SelectItem>
-                          <SelectItem value="chemistry">🧪 Chemistry (Mrs. Lekha)</SelectItem>
-                          <SelectItem value="streamSubject">📐 Mathematics / Biology (Mrs. Shilpa / Chanchal)</SelectItem>
-                          <SelectItem value="hindi">📖 Hindi (Mrs. Kiran Sahu)</SelectItem>
+                          <SelectItem value="physics">⚛️ Physics</SelectItem>
+                          <SelectItem value="chemistry">🧪 Chemistry</SelectItem>
+                          <SelectItem value="streamSubject">📐 Mathematics / Biology</SelectItem>
+                          <SelectItem value="hindi">📖 Hindi</SelectItem>
                           <SelectItem value="vocational">💼 Vocational Trade (Media / Health)</SelectItem>
-                          <SelectItem value="english">📝 English (Mrs. Shaily Dwivedi)</SelectItem>
+                          <SelectItem value="english">📝 English</SelectItem>
                         </>
                       )}
                     </SelectContent>
@@ -1986,7 +1986,7 @@ const UnitTestMarksPage: React.FC = () => {
                   placeholder={
                     createScope === 'single_subject'
                       ? 'e.g., Physics Chapter 2 Class Test (Oct-26)'
-                      : 'e.g., Class XII – Unit Test Result Sheet (Nov-26)'
+                      : 'e.g., Unit Test Result Sheet (Nov)'
                   }
                   value={newExamName}
                   onChange={(e) => setNewExamName(e.target.value)}

@@ -144,6 +144,23 @@ mongoose
     console.error("MongoDB status: connection error", err);
   });
 
+// Frontend pages under /schooladmin/* and /superadmin/* share their prefix with API
+// routers whose "/:username" routes answered a page refresh or bookmark with a JSON
+// 404. Serve the app for browser page loads (Accept: text/html) on those prefixes
+// first; API calls (axios/fetch send application/json or */*) are unaffected.
+{
+  const spaDist = process.env.FRONTEND_DIST_DIR ? path.resolve(process.env.FRONTEND_DIST_DIR) : null;
+  const spaIndex = spaDist ? path.join(spaDist, "index.html") : null;
+  if (spaIndex && fs.existsSync(spaIndex)) {
+    app.get(/^\/(schooladmin|superadmin)(\/|$)/, (req, res, next) => {
+      const accept = String(req.headers.accept || "");
+      if (!accept.startsWith("text/html")) return next();
+      res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+      res.sendFile(spaIndex);
+    });
+  }
+}
+
 app.use("/questions", questionRoutes);
 app.use("/api/questions", questionRoutes);
 app.use("/quizzes", quizRoutes);
