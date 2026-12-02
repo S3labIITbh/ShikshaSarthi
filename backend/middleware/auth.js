@@ -84,4 +84,20 @@ function requireAuth(...allowedRoles) {
   };
 }
 
-module.exports = { requireAuth, signAuthToken };
+/**
+ * Returns the verified token payload ({ id, role, schoolId, identifier }) or null.
+ * Unlike requireAuth this never trusts loopback, so routes that need to know *who*
+ * the user is (not just that they are local) can rely on it.
+ */
+function readAuthToken(req) {
+  const header = req.headers.authorization || "";
+  const [scheme, token] = header.split(" ");
+  if (scheme !== "Bearer" || !token) return null;
+  try {
+    return jwt.verify(token, JWT_SECRET);
+  } catch (_error) {
+    return null;
+  }
+}
+
+module.exports = { requireAuth, signAuthToken, readAuthToken };

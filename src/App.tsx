@@ -3,7 +3,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { QuizProvider } from "@/contexts/QuizContext";
 import { startSyncManager } from "@/services/syncManager";
@@ -61,15 +61,18 @@ import AdaptiveTest from "./pages/student/AdaptiveTest";
 import AdaptiveTestHistoryReview from "./pages/student/AdaptiveTestHistoryReview";
 import MyClasses from "./pages/student/MyClasses";
 
-// Career Counselling Pages
-import CounsellingHub from "./pages/student/counselling/CounsellingHub";
-import QuestionnairePage from "./pages/student/counselling/QuestionnairePage";
-import AssessmentPage from "./pages/student/counselling/AssessmentPage";
-import CareerRoadmapPage from "./pages/student/counselling/CareerRoadmapPage";
-import CounsellingReportPage from "./pages/student/counselling/CounsellingReportPage";
-import TeacherCounsellingRoster from "./pages/teacher/counselling/TeacherCounsellingRoster";
-import TeacherEvaluationPage from "./pages/teacher/counselling/TeacherEvaluationPage";
-import CounsellingAnalyticsPage from "./pages/teacher/counselling/CounsellingAnalyticsPage";
+// Career Discovery & Counselling (original Counselling-Tutor UI, see src/counselling)
+import { CounsellingShell, StudentSessionGate } from "./counselling/CounsellingShell";
+import CtStudentPortalPage from "./counselling/pages/StudentPortalPage";
+import CtQuestionnairePage from "./counselling/pages/QuestionnairePage";
+import CtAssessmentPage from "./counselling/pages/AssessmentPage";
+import CtStudentRoadmapPage from "./counselling/pages/StudentRoadmapPage";
+import CtTeacherDashboardPage from "./counselling/pages/TeacherDashboardPage";
+import CtNewStudentPage from "./counselling/pages/NewStudentPage";
+import CtStudentDetailPage from "./counselling/pages/StudentDetailPage";
+import CtFeedbackPage from "./counselling/pages/FeedbackPage";
+import CtAnalyticsPage from "./counselling/pages/AnalyticsPage";
+import CtTeacherRoadmapPage from "./counselling/pages/TeacherRoadmapPage";
 import ClassAttendancePage from "./pages/teacher/ClassAttendancePage";
 
 // Question Page
@@ -115,6 +118,12 @@ import MemoryMatchGrid from "./components/puzzles/memoryMatchGrid/MemoryMatchGri
 import MatchPieces from "./components/puzzles/matchPieces/MatchPieces";
 
 const queryClient = new QueryClient();
+
+// Old interim URL -> original feedback page
+const CounsellingEvaluateRedirect = () => {
+  const { studentId } = useParams();
+  return <Navigate to={`/teacher/counselling/students/${encodeURIComponent(studentId || "")}/feedback`} replace />;
+};
 
 const AppRoutes = () => {
   return (
@@ -200,11 +209,11 @@ const AppRoutes = () => {
       <Route path="/student/puzzles/gyan-ki-yatra" element={<GyanKiYatra />} />
 
       {/* Career Discovery & Counselling Routes */}
-      <Route path="/student/counselling" element={<CounsellingHub />} />
-      <Route path="/student/counselling/questionnaire" element={<QuestionnairePage />} />
-      <Route path="/student/counselling/assessment" element={<AssessmentPage />} />
-      <Route path="/student/counselling/roadmap" element={<CareerRoadmapPage />} />
-      <Route path="/student/counselling/report" element={<CounsellingReportPage />} />
+      <Route path="/student/counselling" element={<CounsellingShell><StudentSessionGate><CtStudentPortalPage /></StudentSessionGate></CounsellingShell>} />
+      <Route path="/student/counselling/questionnaire" element={<CounsellingShell><StudentSessionGate><CtQuestionnairePage /></StudentSessionGate></CounsellingShell>} />
+      <Route path="/student/counselling/assessment" element={<CounsellingShell><StudentSessionGate><CtAssessmentPage /></StudentSessionGate></CounsellingShell>} />
+      <Route path="/student/counselling/roadmap" element={<CounsellingShell><CtStudentRoadmapPage /></CounsellingShell>} />
+      <Route path="/student/counselling/report" element={<Navigate to="/student/counselling?review=assessment" replace />} />
       <Route path="/student/exam-results" element={<StudentExamResultsPage />} />
       <Route path="/student/results" element={<Navigate to="/student/exam-results" replace />} />
 
@@ -225,10 +234,15 @@ const AppRoutes = () => {
       <Route path="/teacher/quiz-details/:quizId" element={<QuizDetails />} />
       <Route path="/teacher/quiz-analytics/:quizId" element={<QuizAnalyticsPage />} />
       <Route path="/teacher/all-questions" element={<AllQuestions />} />
-      <Route path="/teacher/counselling" element={<TeacherCounsellingRoster />} />
-      <Route path="/teacher/counselling/evaluate/:studentId" element={<TeacherEvaluationPage />} />
-      <Route path="/teacher/counselling/analytics" element={<CounsellingAnalyticsPage />} />
-      <Route path="/schooladmin/counselling/analytics" element={<CounsellingAnalyticsPage />} />
+      <Route path="/teacher/counselling" element={<CounsellingShell><CtTeacherDashboardPage /></CounsellingShell>} />
+      <Route path="/teacher/counselling/students/new" element={<CounsellingShell><CtNewStudentPage /></CounsellingShell>} />
+      <Route path="/teacher/counselling/students/:id" element={<CounsellingShell><CtStudentDetailPage /></CounsellingShell>} />
+      <Route path="/teacher/counselling/students/:id/feedback" element={<CounsellingShell><CtFeedbackPage /></CounsellingShell>} />
+      <Route path="/teacher/counselling/evaluate/:studentId" element={<CounsellingEvaluateRedirect />} />
+      <Route path="/teacher/counselling/analytics" element={<CounsellingShell><CtAnalyticsPage /></CounsellingShell>} />
+      <Route path="/teacher/counselling/roadmap" element={<CounsellingShell><CtTeacherRoadmapPage /></CounsellingShell>} />
+      <Route path="/schooladmin/counselling" element={<CounsellingShell><CtTeacherDashboardPage /></CounsellingShell>} />
+      <Route path="/schooladmin/counselling/analytics" element={<CounsellingShell><CtAnalyticsPage /></CounsellingShell>} />
       <Route path="/teacher/attendance" element={<ClassAttendancePage />} />
       <Route path="/teacher/class-attendance" element={<ClassAttendancePage />} />
       <Route path="/teacher/class/:classId/attendance" element={<ClassAttendancePage />} />

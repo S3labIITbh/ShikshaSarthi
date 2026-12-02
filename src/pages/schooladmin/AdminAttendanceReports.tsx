@@ -678,7 +678,7 @@ const AdminAttendanceReports: React.FC = () => {
 
                             {/* Actions */}
                             <td className="py-3.5 px-4 text-right">
-                              <Link to={`/student/counselling/report?studentId=${encodeURIComponent(s.studentId)}`}>
+                              <Link to={`/teacher/counselling/students/${encodeURIComponent(s.studentId)}`}>
                                 <Button
                                   variant="ghost"
                                   size="sm"

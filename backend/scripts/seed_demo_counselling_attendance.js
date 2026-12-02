@@ -287,12 +287,20 @@ async function seed() {
     });
     return { responses, score: responses.filter((r) => r.isCorrect).length, totalQuestions: KEY.assessment.length };
   };
+  // Original Counselling-Tutor shapes: questionnaire = [{ questionId, answer }] with q4/q7
+  // as { choice, detail }; ratings = [{ questionId, rating }].
+  const questionnaire = ({ answers, proofs = {}, followUps = {} }) =>
+    Object.entries(answers).map(([questionId, answer]) => {
+      const detail = questionId === 'q7' ? followUps.q7 : proofs[questionId];
+      return detail ? { questionId, answer: { choice: answer, detail } } : { questionId, answer };
+    });
+  const ratingList = (obj) => Object.entries(obj).map(([questionId, rating]) => ({ questionId, rating }));
   const upsert = (Model, studentId, doc) =>
     Model.findOneAndUpdate({ studentId }, { studentId, schoolId, ...doc }, { upsert: true, new: true });
 
   // Student 101: Aarav Verma (questionnaire, assessment, feedback)
   await upsert(CounsellingQuestionnaire, 'STU-2026-101', {
-    responses: {
+    responses: questionnaire({
       answers: {
         q1: ['mathematics', 'computers', 'science'],
         q2: ['building_repairing', 'solving_puzzles'],
@@ -304,14 +312,14 @@ async function seed() {
       },
       proofs: { q4: 'Built an automated Arduino water-level indicator for our school overhead tank.' },
       followUps: { q7: 'Robotics engineer (built an Arduino water-level indicator)' },
-    },
+    }),
     status: 'completed',
     completedAt: new Date(2026, 9, 12),
   });
   await upsert(CounsellingAssessment, 'STU-2026-101', { ...gradedAssessment(['a4', 'a11']), status: 'completed', completedAt: new Date(2026, 9, 14) });
   await upsert(CounsellingFeedback, 'STU-2026-101', {
     teacherId,
-    ratings: { tf1: 5, tf2: 5, tf3: 4, tf4: 4, tf5: 5, tf6: 4, tf7: 5, tf_sincerity: 5, tf_attendance: 4, tf_discipline: 5, tf_respect: 5, tf_cleanliness: 4 },
+    ratings: ratingList({ tf1: 5, tf2: 5, tf3: 4, tf4: 4, tf5: 5, tf6: 4, tf7: 5, tf_sincerity: 5, tf_attendance: 4, tf_discipline: 5, tf_respect: 5, tf_cleanliness: 4 }),
     strongestAreas: ['Logical Reasoning', 'Mathematics', 'Scientific Inquiry'],
     interestedAreas: ['Science (PCM)', 'Computer Science & AI', 'Robotics Engineering'],
     workingStyle: 'Methodical, deeply focused, and persistent with difficult challenges.',
@@ -322,7 +330,7 @@ async function seed() {
 
   // Student 102: Priya Patel (questionnaire, assessment, feedback)
   await upsert(CounsellingQuestionnaire, 'STU-2026-102', {
-    responses: {
+    responses: questionnaire({
       answers: {
         q1: ['science', 'languages'],
         q2: ['helping_people', 'working_nature'],
@@ -334,14 +342,14 @@ async function seed() {
       },
       proofs: { q4: 'Maintained the school medicinal herb garden and organized the first-aid kit.' },
       followUps: { q7: 'Doctor (organised the school first-aid kit)' },
-    },
+    }),
     status: 'completed',
     completedAt: new Date(2026, 9, 10),
   });
   await upsert(CounsellingAssessment, 'STU-2026-102', { ...gradedAssessment(['a9']), status: 'completed', completedAt: new Date(2026, 9, 12) });
   await upsert(CounsellingFeedback, 'STU-2026-102', {
     teacherId,
-    ratings: { tf1: 5, tf2: 5, tf3: 5, tf4: 4, tf5: 5, tf6: 5, tf7: 4, tf_sincerity: 5, tf_attendance: 5, tf_discipline: 5, tf_respect: 5, tf_cleanliness: 5 },
+    ratings: ratingList({ tf1: 5, tf2: 5, tf3: 5, tf4: 4, tf5: 5, tf6: 5, tf7: 4, tf_sincerity: 5, tf_attendance: 5, tf_discipline: 5, tf_respect: 5, tf_cleanliness: 5 }),
     strongestAreas: ['Biology & Life Sciences', 'Empathy & Patient Care', 'Observation'],
     interestedAreas: ['Science (PCB)', 'Medicine (MBBS/BAMS)', 'Biotechnology'],
     workingStyle: 'Patient, attentive listener, thorough documentation.',
@@ -352,11 +360,11 @@ async function seed() {
 
   // Student 105: Vikram Dewangan (questionnaire and assessment only)
   await upsert(CounsellingQuestionnaire, 'STU-2026-105', {
-    responses: {
+    responses: questionnaire({
       answers: { q1: ['computers'], q2: ['using_computers'], q3: ['computers', 'practical_technical'], q4: 'both', q6: ['technology'], q7: 'few_ideas', q10: ['explore_tech'] },
       proofs: { q4: 'Assisted the computer lab teacher in configuring the school LAN server.' },
       followUps: {},
-    },
+    }),
     status: 'completed',
     completedAt: new Date(2026, 9, 8),
   });

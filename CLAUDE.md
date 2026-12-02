@@ -31,8 +31,14 @@ Offline-first school learning/assessment platform (NMMS prep, classes 6–12, EN
 ## Deploy
 Docker (`Dockerfile`, `docker-compose.yml`), Windows installer (`installer/windows`), Electron launcher (`shikshasarthi-launcher/`), k8s (`k8s/`). Env templates: `.env.*.example`.
 
+## Counselling module (ported Counselling-Tutor)
+- UI: `src/counselling/` = original Counselling-Tutor components/pages, nearly verbatim. Next.js imports go through `shims/next-link.tsx` and `shims/next-navigation.ts`; theme is `counselling-theme.css` scoped to `.ct-theme`; `CounsellingShell`/`StudentSessionGate` wrap the routes in `App.tsx`.
+- API: `backend/routes/counsellingCompat.js` at `/api/counselling/ct`, with the original response shapes. Identity comes from the login token (`readAuthToken`); a teacher's students = students in their classes. Pages call it via `src/counselling/lib/api.ts` `ctFetch`.
+- Analytics run the original engine: `src/counselling/lib/analytics-engine.ts` → bundled to `backend/data/counsellingAnalytics.cjs`. The answer key goes to `backend/data/counsellingKey.json`. After editing `src/data/counselling/*` or the engine, run `node backend/scripts/build_counselling_key.mjs`.
+- Marks: `backend/utils/examCalculations.js` is the single calculator (API + Excel import).
+
 ## Sibling project: ~/desktop/Counselling-Tutor
-Career counselling app (separate repo, separate stack), source for the counselling module being ported here.
+Career counselling app (separate repo, separate stack), the source of `src/counselling/`. Its committed `globals.css` is the real theme; the working-tree one is an unfinished re-theme.
 - Next.js 16 App Router (breaking changes vs. older Next — check `node_modules/next/dist/docs/`), React 19, Tailwind v4, Zod 4, TS.
 - Data: `src/lib/db.ts` returns Prisma (Postgres, `prisma/schema.prisma`) or, when `DATA_SOURCE=local`/no `DATABASE_URL`, a Prisma-like JSON shim `db/index.ts` over `db/*.json`.
 - Models: Teacher, Student (8-char `accessCode`, status fields), QuestionnaireResponse, AssessmentResponse, TeacherFeedback (one each per student, JSON `responses`).

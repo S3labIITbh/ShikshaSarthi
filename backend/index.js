@@ -62,7 +62,7 @@ const phaseTwoUpdateRoutes = require("./routes/update");
 const backupRoutes = require("./routes/backup");
 const awsRoutes = require("./routes/aws");
 const notificationRoutes = require("./routes/notifications");
-const counsellingRoutes = require("./routes/counselling");
+const counsellingCompatRoutes = require("./routes/counsellingCompat");
 const attendanceRoutes = require("./routes/attendance");
 const examResultRoutes = require("./routes/examResults");
 const academicAnalyticsRoutes = require("./routes/academicAnalytics");
@@ -183,7 +183,8 @@ app.use("/api/backup", requireAuth("superadmin"), backupRoutes);
 app.use("/api/aws", requireAuth("superadmin"), awsRoutes);
 app.use("/notifications", notificationRoutes);
 app.use("/api/notifications", notificationRoutes);
-app.use("/api/counselling", counsellingRoutes);
+// Original Counselling-Tutor API shapes (served to src/counselling/pages)
+app.use("/api/counselling/ct", counsellingCompatRoutes);
 app.use("/api/attendance", attendanceRoutes);
 app.use("/api/exam-results", examResultRoutes);
 app.use("/exam-results", examResultRoutes);
