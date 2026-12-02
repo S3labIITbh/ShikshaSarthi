@@ -1,3 +1,11 @@
+// Safety guard: this script PERMANENTLY DELETES students, classes, exams and attendance not on its keep-list.
+// It must never run against a real school database by accident.
+if (!process.argv.includes("--confirm-delete")) {
+  console.error("Refusing to run: this script PERMANENTLY DELETES students, classes, exams and attendance not on its keep-list.\n" +
+    "Only use it on a test/demo database, then re-run with --confirm-delete");
+  process.exit(1);
+}
+
 const path = require('path');
 const mongoose = require('mongoose');
 require('dotenv').config({ path: path.join(__dirname, '../.env') });

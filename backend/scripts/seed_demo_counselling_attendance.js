@@ -1,3 +1,11 @@
+// Safety guard: this script creates a demo school, demo accounts (password123) and demo attendance/counselling records.
+// It must never run against a real school database by accident.
+if (!process.argv.includes("--demo-data")) {
+  console.error("Refusing to run: this script creates a demo school, demo accounts (password123) and demo attendance/counselling records.\n" +
+    "Only use it on a test/demo database, then re-run with --demo-data");
+  process.exit(1);
+}
+
 const mongoose = require('mongoose');
 const path = require('path');
 const bcrypt = require('bcrypt');

@@ -1,3 +1,11 @@
+// Safety guard: this script deletes and regenerates simulated students, marks and attendance.
+// It must never run against a real school database by accident.
+if (!process.argv.includes("--demo-data")) {
+  console.error("Refusing to run: this script deletes and regenerates simulated students, marks and attendance.\n" +
+    "Only use it on a test/demo database, then re-run with --demo-data");
+  process.exit(1);
+}
+
 const path = require('path');
 const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');

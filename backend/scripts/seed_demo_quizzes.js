@@ -1,3 +1,11 @@
+// Safety guard: this script creates demo quizzes and reports.
+// It must never run against a real school database by accident.
+if (!process.argv.includes("--demo-data")) {
+  console.error("Refusing to run: this script creates demo quizzes and reports.\n" +
+    "Only use it on a test/demo database, then re-run with --demo-data");
+  process.exit(1);
+}
+
 const mongoose = require('mongoose');
 const Quiz = require('../models/Quiz');
 const QuizReport = require('../models/QuizReport');

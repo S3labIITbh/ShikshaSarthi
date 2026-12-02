@@ -1,3 +1,11 @@
+// Safety guard: this script generates RANDOM attendance for the real Class XII-B students.
+// It must never run against a real school database by accident.
+if (!process.argv.includes("--demo-data")) {
+  console.error("Refusing to run: this script generates RANDOM attendance for the real Class XII-B students.\n" +
+    "Only use it on a test/demo database, then re-run with --demo-data");
+  process.exit(1);
+}
+
 const path = require("path");
 const mongoose = require("mongoose");
 require("dotenv").config({ path: path.join(__dirname, "../.env") });
