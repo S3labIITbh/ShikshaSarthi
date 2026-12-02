@@ -87,7 +87,7 @@ export default function CohortAnalyticsPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[var(--color-background-main)] text-[var(--color-text-primary)] font-sans antialiased">
+    <div className=" text-[var(--color-text-primary)] font-sans antialiased">
       <Header
         teacherName={teacher?.name || (language === 'hi' ? 'शिक्षक' : 'Educator')}
         schoolName={teacher?.school || (language === 'hi' ? 'विद्यालय डैशबोर्ड' : 'School Dashboard')}
@@ -100,13 +100,13 @@ export default function CohortAnalyticsPage() {
           <div className="flex items-center gap-3">
             <Link
               href="/teacher/counselling"
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] text-xs font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:border-indigo-500/30 transition-all shadow-xs"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] text-xs font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:border-blue-500/30 transition-all shadow-xs"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>{language === 'hi' ? 'विद्यार्थी सूची' : 'Student Roster'}</span>
             </Link>
             <div className="h-4 w-px bg-[var(--color-border-subtle)]" />
-            <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 px-3 py-1.5 rounded-xl uppercase tracking-wider">
+            <span className="text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-500/10 px-3 py-1.5 rounded-xl uppercase tracking-wider">
               {language === 'hi' ? 'कक्षा एनालिटिक्स' : 'Cohort Analytics'}
             </span>
           </div>
@@ -156,10 +156,10 @@ export default function CohortAnalyticsPage() {
         {/* Hero Banner Header */}
         <div className="bg-[var(--color-surface)] p-7 sm:p-9 rounded-3xl border border-[var(--color-border-subtle)] shadow-xs transition-all space-y-3">
           <div className="flex items-center gap-2">
-            <span className="p-1.5 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+            <span className="p-1.5 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
               <BarChart3 className="w-4 h-4" />
             </span>
-            <span className="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+            <span className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
               {language === 'hi' ? 'लाइव अंतर्दृष्टि केंद्र' : 'Cohort Intelligence Center'}
             </span>
           </div>
@@ -180,7 +180,7 @@ export default function CohortAnalyticsPage() {
         {/* Loading State */}
         {isLoading && (
           <div className="bg-[var(--color-surface)] rounded-3xl border border-[var(--color-border-subtle)] p-16 text-center text-[var(--color-text-secondary)] space-y-3">
-            <div className="w-7 h-7 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto" />
+            <div className="w-7 h-7 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto" />
             <p className="text-xs font-semibold">
               {language === 'hi' ? 'डेटा विश्लेषण और विज़ुअलाइज़ेशन तैयार हो रहे हैं...' : 'Computing cohort analytics and charts...'}
             </p>
@@ -193,7 +193,7 @@ export default function CohortAnalyticsPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               <div className="p-5 sm:p-6 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] shadow-xs transition-all space-y-2">
                 <div className="flex items-center gap-2 text-xs text-[var(--color-text-muted)] font-semibold">
-                  <Users className="w-4 h-4 text-indigo-500" />
+                  <Users className="w-4 h-4 text-blue-500" />
                   <span>{language === 'hi' ? 'कुल विद्यार्थी समूह' : 'Cohort Size'}</span>
                 </div>
                 <div className="text-3xl font-bold font-[var(--font-heading)] text-[var(--color-text-primary)]">
@@ -206,7 +206,7 @@ export default function CohortAnalyticsPage() {
 
               <div className="p-5 sm:p-6 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] shadow-xs transition-all space-y-2">
                 <div className="flex items-center gap-2 text-xs text-[var(--color-text-muted)] font-semibold">
-                  <Brain className="w-4 h-4 text-indigo-500" />
+                  <Brain className="w-4 h-4 text-blue-500" />
                   <span>{language === 'hi' ? 'औसत तार्किक स्कोर' : 'Cognitive Baseline'}</span>
                 </div>
                 <div className="text-3xl font-bold font-[var(--font-heading)] text-[var(--color-text-primary)]">

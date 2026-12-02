@@ -82,7 +82,7 @@ export function ScoreDistributionChart({
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="p-4 sm:p-5 rounded-2xl bg-[var(--color-surface-soft)] border border-[var(--color-border-subtle)]">
           <div className="flex items-center gap-2 text-xs text-[var(--color-text-muted)] font-medium">
-            <Brain className="w-4 h-4 text-indigo-500" />
+            <Brain className="w-4 h-4 text-blue-500" />
             <span>{language === 'hi' ? 'औसत स्कोर' : 'Cohort Average'}</span>
           </div>
           <div className="mt-2 text-2xl font-bold text-[var(--color-text-primary)] font-[var(--font-heading)]">
@@ -147,7 +147,7 @@ export function ScoreDistributionChart({
             return (
               <div
                 key={item.score}
-                className="p-3.5 rounded-xl bg-[var(--color-surface-soft)] border border-[var(--color-border-subtle)] transition-all hover:border-indigo-500/30"
+                className="p-3.5 rounded-xl bg-[var(--color-surface-soft)] border border-[var(--color-border-subtle)] transition-all hover:border-blue-500/30"
               >
                 <div className="flex items-center justify-between text-xs sm:text-sm mb-2">
                   <div className="flex items-center gap-2.5 font-semibold text-[var(--color-text-primary)]">
@@ -155,7 +155,7 @@ export function ScoreDistributionChart({
                       className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold ${
                         isFlawless
                           ? 'bg-emerald-600 text-white shadow-xs'
-                          : 'bg-indigo-600 text-white shadow-xs'
+                          : 'bg-blue-600 text-white shadow-xs'
                       }`}
                     >
                       {item.score}
@@ -179,7 +179,7 @@ export function ScoreDistributionChart({
                       className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${
                         isFlawless
                           ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20'
-                          : 'bg-indigo-500/10 text-indigo-600 border-indigo-500/20'
+                          : 'bg-blue-500/10 text-blue-600 border-blue-500/20'
                       }`}
                     >
                       {item.percent}%

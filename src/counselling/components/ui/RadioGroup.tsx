@@ -42,7 +42,7 @@ export function RadioGroup({
             className={`w-full p-3 sm:p-3.5 rounded-xl border text-left font-medium transition-all flex items-center justify-between gap-3 text-xs sm:text-sm ${
               isSelected
                 ? 'bg-[var(--color-primary-soft)] text-[var(--color-text-primary)] border-[var(--color-primary)] font-semibold shadow-xs'
-                : 'bg-[var(--color-surface-soft)] text-[var(--color-text-secondary)] border-[var(--color-border-subtle)] hover:bg-[var(--color-primary-soft)] hover:border-indigo-300 dark:hover:border-indigo-700'
+                : 'bg-[var(--color-surface-soft)] text-[var(--color-text-secondary)] border-[var(--color-border-subtle)] hover:bg-[var(--color-primary-soft)] hover:border-blue-300 dark:hover:border-blue-700'
             } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer active:scale-[0.995]'}`}
           >
             <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -56,7 +56,7 @@ export function RadioGroup({
             <div
               className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
                 isSelected
-                  ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white border-indigo-600 shadow-xs'
+                  ? 'bg-gradient-to-r from-blue-600 to-violet-600 text-white border-blue-600 shadow-xs'
                   : 'border-slate-300 dark:border-slate-600 bg-transparent'
               }`}
             >

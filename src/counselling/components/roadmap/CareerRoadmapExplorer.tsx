@@ -103,7 +103,7 @@ export function CareerRoadmapExplorer() {
                   ? 'करियर, डिग्री या विषय खोजें (उदा: Doctor, B.Tech, Electrician, Pilot, NEET, Law, CA)...'
                   : 'Search any career, degree, trade or exam (e.g., Doctor, Software Engineer, Electrician, Pilot, NEET, CA)...'
               }
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[var(--color-surface-soft)] border border-[var(--color-border-subtle)] focus:border-indigo-500 focus:bg-[var(--color-surface)] text-xs sm:text-sm text-[var(--color-text-primary)] placeholder-[var(--color-text-muted)] transition-all outline-none"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[var(--color-surface-soft)] border border-[var(--color-border-subtle)] focus:border-blue-500 focus:bg-[var(--color-surface)] text-xs sm:text-sm text-[var(--color-text-primary)] placeholder-[var(--color-text-muted)] transition-all outline-none"
             />
             {searchQuery && (
               <button
@@ -125,7 +125,7 @@ export function CareerRoadmapExplorer() {
                 onClick={() => setViewMode('diagram')}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   viewMode === 'diagram'
-                    ? 'bg-indigo-600 text-white shadow-xs'
+                    ? 'bg-blue-600 text-white shadow-xs'
                     : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
                 }`}
               >
@@ -137,7 +137,7 @@ export function CareerRoadmapExplorer() {
                 onClick={() => setViewMode('tree')}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   viewMode === 'tree'
-                    ? 'bg-indigo-600 text-white shadow-xs'
+                    ? 'bg-blue-600 text-white shadow-xs'
                     : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
                 }`}
               >
@@ -149,7 +149,7 @@ export function CareerRoadmapExplorer() {
                 onClick={() => setViewMode('grid')}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   viewMode === 'grid'
-                    ? 'bg-indigo-600 text-white shadow-xs'
+                    ? 'bg-blue-600 text-white shadow-xs'
                     : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
                 }`}
               >
@@ -162,10 +162,10 @@ export function CareerRoadmapExplorer() {
             <button
               type="button"
               onClick={handlePrint}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] hover:border-indigo-500/40 text-xs font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-all shadow-2xs cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] hover:border-blue-500/40 text-xs font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-all shadow-2xs cursor-pointer"
               title={isHindi ? 'रोडमैप प्रिंट या पीडीएफ में सुरक्षित करें' : 'Print or Export as PDF'}
             >
-              <Printer className="w-3.5 h-3.5 text-indigo-500" />
+              <Printer className="w-3.5 h-3.5 text-blue-500" />
               <span className="hidden sm:inline">{isHindi ? 'प्रिंट' : 'Print'}</span>
             </button>
           </div>
@@ -180,8 +180,8 @@ export function CareerRoadmapExplorer() {
               onClick={() => setActiveCategory(cat.key)}
               className={`shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
                 activeCategory === cat.key
-                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                  : 'bg-[var(--color-surface-soft)] text-[var(--color-text-secondary)] border-[var(--color-border-subtle)] hover:text-[var(--color-text-primary)] hover:border-indigo-500/30'
+                  ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                  : 'bg-[var(--color-surface-soft)] text-[var(--color-text-secondary)] border-[var(--color-border-subtle)] hover:text-[var(--color-text-primary)] hover:border-blue-500/30'
               }`}
             >
               {isHindi ? cat.titleHi.split('(')[0].trim() : cat.title.split('/')[0].trim()}
@@ -204,12 +204,12 @@ export function CareerRoadmapExplorer() {
                 : `Showing ${filteredItems.length} career pathways`}
             </span>
             {searchQuery && (
-              <span className="text-indigo-600 dark:text-indigo-400 font-medium">
+              <span className="text-blue-600 dark:text-blue-400 font-medium">
                 {isHindi ? `खोज परिणाम: "${searchQuery}"` : `Matches for: "${searchQuery}"`}
               </span>
             )}
             {activeCategory !== 'all' && !searchQuery && (
-              <span className="text-indigo-600 dark:text-indigo-400 font-medium">
+              <span className="text-blue-600 dark:text-blue-400 font-medium">
                 {isHindi
                   ? `श्रेणी: ${STREAM_CATEGORIES.find((c) => c.key === activeCategory)?.titleHi || activeCategory}`
                   : `Filtered by: ${STREAM_CATEGORIES.find((c) => c.key === activeCategory)?.title || activeCategory}`}
@@ -226,7 +226,7 @@ export function CareerRoadmapExplorer() {
       {/* Decision-Making FAQ / Student Guidance Section */}
       <div className="bg-[var(--color-surface)] rounded-2xl p-6 sm:p-8 border border-[var(--color-border-subtle)] shadow-xs space-y-6">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-200 dark:border-indigo-800/60">
+          <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center border border-blue-200 dark:border-blue-800/60">
             <HelpCircle className="w-5 h-5" />
           </div>
           <div>
@@ -246,7 +246,7 @@ export function CareerRoadmapExplorer() {
               className="p-4 rounded-xl bg-[var(--color-surface-soft)] border border-[var(--color-border-subtle)] space-y-2"
             >
               <h4 className="font-bold text-xs sm:text-sm text-[var(--color-text-primary)] flex items-start gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0 mt-1.5" />
+                <span className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0 mt-1.5" />
                 <span>{faq.q}</span>
               </h4>
               <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed pl-3.5">

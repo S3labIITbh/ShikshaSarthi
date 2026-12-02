@@ -36,7 +36,7 @@ export function CompletionScreen({
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.4, ease: 'easeOut' }}
-      className="bg-[var(--color-surface)] rounded-2xl p-7 sm:p-10 border border-[var(--color-border-subtle)] shadow-lg shadow-indigo-500/5 text-center max-w-xl mx-auto space-y-6 transition-colors"
+      className="bg-[var(--color-surface)] rounded-2xl p-7 sm:p-10 border border-[var(--color-border-subtle)] shadow-lg shadow-blue-500/5 text-center max-w-xl mx-auto space-y-6 transition-colors"
     >
       <div className="w-16 h-16 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto border border-emerald-200 dark:border-emerald-800/60 shadow-xs">
         <CheckCircle2 className="w-8 h-8" />
@@ -54,7 +54,7 @@ export function CompletionScreen({
       {onNextJourney && nextJourneyTitle ? (
         <button
           onClick={onNextJourney}
-          className="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold text-sm shadow-md shadow-indigo-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
+          className="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 text-white font-semibold text-sm shadow-md shadow-blue-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
         >
           <span>
             {language === 'hi' ? `${nextJourneyTitle} पर आगे बढ़ें` : `Continue to ${nextJourneyTitle}`}
@@ -74,7 +74,7 @@ export function CompletionScreen({
 
           <Link
             href="/student/counselling"
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-semibold text-xs shadow-md shadow-indigo-500/15 hover:from-indigo-500 hover:to-violet-500 transition-all"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 text-white font-semibold text-xs shadow-md shadow-blue-500/15 hover:from-blue-500 hover:to-violet-500 transition-all"
           >
             <ArrowRight className="w-4 h-4" />
             <span>{language === 'hi' ? 'मेरी यात्रा पर वापस जाएँ' : 'Return to My Discovery Journey'}</span>
@@ -84,7 +84,7 @@ export function CompletionScreen({
         <div className="pt-2">
           <Link
             href="/student/counselling"
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-semibold text-xs shadow-md shadow-indigo-500/15 hover:from-indigo-500 hover:to-violet-500 transition-all"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 text-white font-semibold text-xs shadow-md shadow-blue-500/15 hover:from-blue-500 hover:to-violet-500 transition-all"
           >
             <span>{language === 'hi' ? 'मेरी यात्रा पर वापस जाएँ' : 'Back to My Journey'}</span>
             <ArrowRight className="w-4 h-4" />

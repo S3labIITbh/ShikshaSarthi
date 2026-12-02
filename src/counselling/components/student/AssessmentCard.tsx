@@ -89,7 +89,7 @@ export function AssessmentCard({
               <span
                 className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-xs font-bold transition-colors ${
                   isSelected
-                    ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-xs'
+                    ? 'bg-gradient-to-r from-blue-600 to-violet-600 text-white shadow-xs'
                     : 'bg-[var(--color-surface)] text-[var(--color-text-secondary)] border border-[var(--color-border-subtle)]'
                 }`}
               >

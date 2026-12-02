@@ -107,7 +107,7 @@ export function StudentSummaryModal({
 
             <Link
               href={`/teacher/counselling/students/${student.id}`}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold transition-all shadow-xs cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 text-white font-semibold transition-all shadow-xs cursor-pointer"
             >
               <span>{language === 'hi' ? 'पूर्ण प्रोफ़ाइल देखें' : 'View Full Profile'}</span>
               <ArrowRight className="w-3.5 h-3.5" />

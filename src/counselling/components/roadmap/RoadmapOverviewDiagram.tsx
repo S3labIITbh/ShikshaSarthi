@@ -25,9 +25,9 @@ export function RoadmapOverviewDiagram({ onSelectItem }: RoadmapOverviewDiagramP
       {/* Visual Header / Diagram Banner */}
       <div className="bg-[var(--color-surface)] border border-[var(--color-border-subtle)] rounded-2xl p-6 sm:p-8 shadow-xs text-center relative overflow-hidden">
         {/* Subtle accent glow */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-96 h-24 bg-gradient-to-b from-indigo-500/10 to-transparent blur-2xl pointer-events-none" />
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-96 h-24 bg-gradient-to-b from-blue-500/10 to-transparent blur-2xl pointer-events-none" />
 
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-200 dark:border-indigo-800/60 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold uppercase tracking-wider mb-3">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-200 dark:border-blue-800/60 text-blue-700 dark:text-blue-300 text-[11px] font-bold uppercase tracking-wider mb-3">
           <Layers className="w-3.5 h-3.5" />
           <span>{isHindi ? 'चित्रमय समग्र अवलोकन' : 'Complete Flowchart Diagram Overview'}</span>
         </div>
@@ -46,14 +46,14 @@ export function RoadmapOverviewDiagram({ onSelectItem }: RoadmapOverviewDiagramP
           <motion.div
             initial={{ scale: 0.95, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            className="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-700 to-violet-700 text-white font-[var(--font-heading)] font-bold text-base sm:text-lg tracking-wider uppercase shadow-lg shadow-indigo-500/25 border-2 border-indigo-300/40 relative z-10"
+            className="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 via-blue-700 to-violet-700 text-white font-[var(--font-heading)] font-bold text-base sm:text-lg tracking-wider uppercase shadow-lg shadow-blue-500/25 border-2 border-blue-300/40 relative z-10"
           >
             {isHindi ? '10वीं कक्षा के बाद (AFTER 10TH CLASS)' : 'AFTER 10TH CLASS'}
           </motion.div>
 
           {/* Central Trunk Arrow */}
-          <div className="w-0.5 h-8 bg-gradient-to-b from-indigo-500 to-indigo-400" />
-          <div className="w-2.5 h-2.5 rotate-45 border-r-2 border-b-2 border-indigo-500 -mt-1.5" />
+          <div className="w-0.5 h-8 bg-gradient-to-b from-blue-500 to-blue-400" />
+          <div className="w-2.5 h-2.5 rotate-45 border-r-2 border-b-2 border-blue-500 -mt-1.5" />
         </div>
       </div>
 
@@ -64,14 +64,14 @@ export function RoadmapOverviewDiagram({ onSelectItem }: RoadmapOverviewDiagramP
           <div className="grid grid-cols-5 gap-4">
             {/* Stream 1: INTERMEDIATE */}
             <div className="flex flex-col items-center">
-              <div className="w-full py-2.5 px-3 rounded-xl bg-indigo-600 text-white text-center font-bold text-xs sm:text-sm uppercase tracking-wide shadow-md border border-indigo-400/40">
+              <div className="w-full py-2.5 px-3 rounded-xl bg-blue-600 text-white text-center font-bold text-xs sm:text-sm uppercase tracking-wide shadow-md border border-blue-400/40">
                 {isHindi ? '1. इंटरमीडिएट' : '1. INTERMEDIATE'}
-                <div className="text-[10px] font-normal text-indigo-200">
+                <div className="text-[10px] font-normal text-blue-200">
                   {isHindi ? '(2 वर्ष - उच्चतर माध्यमिक)' : '(2 Years / +2)'}
                 </div>
               </div>
-              <div className="w-0.5 h-5 bg-indigo-500" />
-              <div className="w-2 h-2 rotate-45 border-r-2 border-b-2 border-indigo-500 -mt-1" />
+              <div className="w-0.5 h-5 bg-blue-500" />
+              <div className="w-2 h-2 rotate-45 border-r-2 border-b-2 border-blue-500 -mt-1" />
             </div>
 
             {/* Stream 2: POLYTECHNIC */}
@@ -128,7 +128,7 @@ export function RoadmapOverviewDiagram({ onSelectItem }: RoadmapOverviewDiagramP
             {/* ──── COLUMN 1: INTERMEDIATE GROUPS & HIGHER STUDIES ──── */}
             <div className="space-y-4">
               {/* Group 1: MPC */}
-              <div className="p-3.5 rounded-xl bg-[var(--color-surface)] border-2 border-indigo-500/30 hover:border-indigo-500 transition-all shadow-xs space-y-2.5">
+              <div className="p-3.5 rounded-xl bg-[var(--color-surface)] border-2 border-blue-500/30 hover:border-blue-500 transition-all shadow-xs space-y-2.5">
                 <div
                   onClick={() => {
                     const item = findItem('inter-mpc');
@@ -136,10 +136,10 @@ export function RoadmapOverviewDiagram({ onSelectItem }: RoadmapOverviewDiagramP
                   }}
                   className="flex items-center justify-between cursor-pointer group"
                 >
-                  <span className="px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 font-bold text-xs">
+                  <span className="px-2.5 py-1 rounded-lg bg-blue-500/10 text-blue-700 dark:text-blue-300 font-bold text-xs">
                     1. MPC
                   </span>
-                  <ChevronRight className="w-3.5 h-3.5 text-indigo-500 group-hover:translate-x-0.5 transition-transform" />
+                  <ChevronRight className="w-3.5 h-3.5 text-blue-500 group-hover:translate-x-0.5 transition-transform" />
                 </div>
                 <div className="text-[11px] text-[var(--color-text-secondary)] font-medium">
                   {isHindi ? 'गणित, भौतिकी, रसायन विज्ञान' : 'Maths, Physics, Chemistry'}
@@ -604,7 +604,7 @@ export function RoadmapOverviewDiagram({ onSelectItem }: RoadmapOverviewDiagramP
           </div>
 
           {/* ──── EXTRA ROW: DEFENSE & UNIFORMED SERVICES (DIRECT ENTRY) ──── */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-rose-500/10 via-amber-500/10 to-indigo-500/10 border-2 border-rose-500/30 space-y-3">
+          <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-rose-500/10 via-amber-500/10 to-blue-500/10 border-2 border-rose-500/30 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center font-bold text-xs">

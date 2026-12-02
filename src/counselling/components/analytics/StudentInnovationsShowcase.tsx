@@ -49,7 +49,7 @@ export function StudentInnovationsShowcase({ innovations }: StudentInnovationsSh
       case 'Electrical':
         return 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/20';
       case 'Software':
-        return 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20';
+        return 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20';
       case 'Waste Management':
         return 'bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/20';
       case 'Traditional Craft':
@@ -101,7 +101,7 @@ export function StudentInnovationsShowcase({ innovations }: StudentInnovationsSh
               onClick={() => setSelectedCategory(cat)}
               className={`px-3.5 py-1.5 text-xs font-semibold rounded-xl border transition-all cursor-pointer whitespace-nowrap ${
                 selectedCategory === cat
-                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                  ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
                   : 'bg-[var(--color-surface-soft)] text-[var(--color-text-secondary)] border-[var(--color-border-subtle)] hover:text-[var(--color-text-primary)]'
               }`}
             >
@@ -118,7 +118,7 @@ export function StudentInnovationsShowcase({ innovations }: StudentInnovationsSh
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={language === 'hi' ? 'प्रोजेक्ट या छात्र खोजें...' : 'Search projects...'}
-            className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-[var(--color-surface-soft)] border border-[var(--color-border-subtle)] text-xs text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-indigo-500 transition-all"
+            className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-[var(--color-surface-soft)] border border-[var(--color-border-subtle)] text-xs text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-blue-500 transition-all"
           />
         </div>
       </div>
@@ -128,7 +128,7 @@ export function StudentInnovationsShowcase({ innovations }: StudentInnovationsSh
         {filtered.map((item, index) => (
           <div
             key={`${item.studentId}-${index}`}
-            className="p-5 rounded-2xl bg-[var(--color-surface-soft)]/70 border border-[var(--color-border-subtle)] hover:border-indigo-500/40 hover:shadow-md transition-all space-y-4 flex flex-col justify-between group"
+            className="p-5 rounded-2xl bg-[var(--color-surface-soft)]/70 border border-[var(--color-border-subtle)] hover:border-blue-500/40 hover:shadow-md transition-all space-y-4 flex flex-col justify-between group"
           >
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-2">
@@ -142,7 +142,7 @@ export function StudentInnovationsShowcase({ innovations }: StudentInnovationsSh
 
                 <Link
                   href={`/teacher/counselling/students/${item.studentId}`}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
                 >
                   <span>{language === 'hi' ? 'प्रोफ़ाइल' : 'Profile'}</span>
                   <ExternalLink className="w-3 h-3" />
@@ -160,7 +160,7 @@ export function StudentInnovationsShowcase({ innovations }: StudentInnovationsSh
               </div>
 
               {/* Student's Raw Words */}
-              <div className="p-3 rounded-xl bg-[var(--color-surface)] border-l-4 border-l-indigo-500 border border-[var(--color-border-subtle)] text-xs shadow-2xs">
+              <div className="p-3 rounded-xl bg-[var(--color-surface)] border-l-4 border-l-blue-500 border border-[var(--color-border-subtle)] text-xs shadow-2xs">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] block mb-1">
                   {language === 'hi' ? 'छात्र का वास्तविक उत्तर (मूल रूप):' : 'Student Submission:'}
                 </span>

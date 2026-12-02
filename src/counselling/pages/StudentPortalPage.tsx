@@ -1,3 +1,5 @@
+import { CounsellingBar } from '@/counselling/components/layout/CounsellingBar';
+import { Button as UiButton } from '@/components/ui/button';
 import { ctFetch } from '@/counselling/lib/api';
 
 import React, { useEffect, useState } from 'react';
@@ -197,10 +199,10 @@ export default function StudentPortalPage() {
 
   const colorMap: Record<string, { bg: string; text: string; border: string; softBg: string }> = {
     indigo: {
-      bg: 'bg-indigo-50 dark:bg-indigo-950/40',
-      text: 'text-indigo-600 dark:text-indigo-400',
-      border: 'border-indigo-200 dark:border-indigo-800/50',
-      softBg: 'bg-indigo-500',
+      bg: 'bg-blue-50 dark:bg-blue-950/40',
+      text: 'text-blue-600 dark:text-blue-400',
+      border: 'border-blue-200 dark:border-blue-800/50',
+      softBg: 'bg-blue-500',
     },
     violet: {
       bg: 'bg-violet-50 dark:bg-violet-950/40',
@@ -217,40 +219,23 @@ export default function StudentPortalPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--color-background-main)] text-[var(--color-text-primary)]">
+    <div className=" text-[var(--color-text-primary)]">
       {/* Header */}
-      <header className="bg-[var(--color-surface)]/90 backdrop-blur-md border-b border-[var(--color-border-subtle)] sticky top-0 z-20">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white">
-              <Compass className="w-5 h-5 stroke-[2.5]" />
-            </div>
-            <span className="font-[var(--font-heading)] text-lg tracking-tight text-[var(--color-text-primary)]">
-              {language === 'hi' ? 'करियर ' : 'Career'}
-              <span className="text-gradient">{language === 'hi' ? 'मार्गदर्शक' : 'Discovery'}</span>
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2 sm:gap-3">
-            <Link
-              href="/student/counselling/roadmap"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors"
-            >
-              <GitFork className="w-3.5 h-3.5" />
-              <span>{language === 'hi' ? 'करियर रोडमैप' : 'Roadmap'}</span>
+      <CounsellingBar
+        title={language === 'hi' ? 'करियर मार्गदर्शक' : 'Career Discovery'}
+        subtitle={language === 'hi' ? 'अपनी रुचियाँ, क्षमताएँ और करियर दिशा खोजें' : 'Explore your interests, strengths and career direction'}
+        icon={<Compass className="h-7 w-7 text-edu-blue shrink-0" />}
+        backHref="/student"
+        backLabel={language === 'hi' ? 'डैशबोर्ड पर वापस' : 'Back to Dashboard'}
+        actions={
+          <UiButton asChild variant="outline" size="sm" className="bg-white/70">
+            <Link href="/student/counselling/roadmap">
+              <GitFork className="h-4 w-4 mr-1.5" />
+              {language === 'hi' ? 'करियर रोडमैप' : 'Career Roadmap'}
             </Link>
-            <LanguageToggle />
-            <ThemeToggle />
-            <button
-              onClick={handleLogout}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--color-surface)] hover:bg-[var(--color-surface-soft)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] border border-[var(--color-border-subtle)] transition-colors cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>{language === 'hi' ? 'बाहर निकलें' : 'Exit'}</span>
-            </button>
-          </div>
-        </div>
-      </header>
+          </UiButton>
+        }
+      />
 
       {/* Main */}
       <main className="max-w-4xl w-full mx-auto px-4 py-8 sm:py-12 flex-1 flex flex-col">
@@ -299,7 +284,7 @@ export default function StudentPortalPage() {
               initial={{ width: 0 }}
               animate={{ width: `${progressPercent}%` }}
               transition={{ duration: 0.8, delay: 0.3, ease: 'easeOut' }}
-              className="h-full bg-gradient-to-r from-indigo-500 to-violet-500 rounded-full"
+              className="h-full bg-gradient-to-r from-blue-500 to-violet-500 rounded-full"
             />
           </div>
 
@@ -333,10 +318,10 @@ export default function StudentPortalPage() {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.15 }}
-          className="bg-gradient-to-r from-indigo-500/10 via-violet-500/10 to-emerald-500/10 border border-indigo-500/25 rounded-2xl p-5 sm:p-6 mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-2xs"
+          className="bg-gradient-to-r from-blue-500/10 via-violet-500/10 to-emerald-500/10 border border-blue-500/25 rounded-2xl p-5 sm:p-6 mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-2xs"
         >
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 text-white flex items-center justify-center shrink-0 shadow-md shadow-indigo-500/20">
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-600 via-blue-700 to-violet-700 text-white flex items-center justify-center shrink-0 shadow-md shadow-blue-500/20">
               <GitFork className="w-6 h-6" />
             </div>
             <div>
@@ -346,7 +331,7 @@ export default function StudentPortalPage() {
                     ? '10वीं के बाद करियर रोडमैप व स्ट्रीम गाइड'
                     : 'After 10th Career Pathways Roadmap'}
                 </h3>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60">
                   {language === 'hi' ? 'सभी 6+ धाराएं' : 'All Streams'}
                 </span>
               </div>
@@ -360,7 +345,7 @@ export default function StudentPortalPage() {
 
           <Link
             href="/student/counselling/roadmap"
-            className="shrink-0 w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs shadow-md shadow-indigo-500/20 transition-all cursor-pointer active:scale-[0.98]"
+            className="shrink-0 w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs shadow-md shadow-blue-500/20 transition-all cursor-pointer active:scale-[0.98]"
           >
             <span>{language === 'hi' ? 'रोडमैप देखें' : 'Explore Roadmap'}</span>
             <ArrowRight className="w-4 h-4" />
@@ -372,10 +357,10 @@ export default function StudentPortalPage() {
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-gradient-to-r from-violet-500/10 via-indigo-500/10 to-purple-500/10 border border-violet-500/25 rounded-2xl p-5 mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm"
+            className="bg-gradient-to-r from-violet-500/10 via-blue-500/10 to-purple-500/10 border border-violet-500/25 rounded-2xl p-5 mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm"
           >
             <div className="flex items-center gap-3.5">
-              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-violet-500/20">
+              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-violet-600 to-blue-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-violet-500/20">
                 <Brain className="w-5 h-5" />
               </div>
               <div>
@@ -467,7 +452,7 @@ export default function StudentPortalPage() {
                     ) : step.unlocked ? (
                       <Link
                         href={step.href}
-                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold text-xs transition-all shadow-md shadow-indigo-500/15 cursor-pointer active:scale-[0.98]"
+                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 text-white font-semibold text-xs transition-all shadow-md shadow-blue-500/15 cursor-pointer active:scale-[0.98]"
                       >
                         <span>{step.buttonText}</span>
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -683,10 +668,10 @@ export default function StudentPortalPage() {
 
                             {/* Explanation Box */}
                             {q.explanation && (
-                              <div className="p-3.5 rounded-lg bg-indigo-50/80 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-800/50 text-xs flex items-start gap-2.5">
-                                <Lightbulb className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
+                              <div className="p-3.5 rounded-lg bg-blue-50/80 dark:bg-blue-950/30 border border-blue-200/70 dark:border-blue-800/50 text-xs flex items-start gap-2.5">
+                                <Lightbulb className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
                                 <div className="space-y-1">
-                                  <span className="font-bold text-indigo-800 dark:text-indigo-300">
+                                  <span className="font-bold text-blue-800 dark:text-blue-300">
                                     {language === 'hi' ? 'उत्तर की व्याख्या:' : 'Explanation:'}
                                   </span>
                                   <p className="text-[var(--color-text-secondary)] leading-relaxed">

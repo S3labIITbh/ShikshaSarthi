@@ -20,7 +20,7 @@ export function ProgressBar({
   const percentage = Math.min(100, Math.max(0, Math.round((current / total) * 100)));
 
   const themeColors = {
-    violet: 'bg-indigo-600 dark:bg-indigo-500',
+    violet: 'bg-blue-600 dark:bg-blue-500',
     emerald: 'bg-emerald-600 dark:bg-emerald-500',
     amber: 'bg-amber-500 dark:bg-amber-400',
     blue: 'bg-blue-600 dark:bg-blue-500',

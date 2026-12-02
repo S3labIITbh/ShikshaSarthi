@@ -5,12 +5,16 @@ import React, { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { LanguageProvider } from "@/counselling/lib/context/LanguageContext";
 import { ctFetch } from "@/counselling/lib/api";
+import Footer from "@/components/Footer";
 import "@/counselling/counselling-theme.css";
 
 export function CounsellingShell({ children }: { children: React.ReactNode }) {
   return (
     <LanguageProvider>
-      <div className="ct-theme min-h-screen">{children}</div>
+      <div className="ct-theme glass-page-bg min-h-screen flex flex-col">
+        <div className="flex-1">{children}</div>
+        <Footer />
+      </div>
     </LanguageProvider>
   );
 }
@@ -38,6 +42,6 @@ export function StudentSessionGate({ children }: { children: React.ReactNode }) 
   }, []);
 
   if (state === "denied") return <Navigate to="/login" replace />;
-  if (state === "loading") return <div className="min-h-screen bg-[var(--color-background-main)]" />;
+  if (state === "loading") return <div className="min-h-screen" />;
   return <>{children}</>;
 }

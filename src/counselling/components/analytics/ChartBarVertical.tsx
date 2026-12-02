@@ -47,7 +47,7 @@ export function ChartBarVertical({
         <div>
           <div className="flex items-center gap-2.5">
             {figureNumber && (
-              <span className="px-2.5 py-0.5 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-xs font-bold tracking-wide uppercase">
+              <span className="px-2.5 py-0.5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 text-xs font-bold tracking-wide uppercase">
                 {figureNumber}
               </span>
             )}
@@ -129,7 +129,7 @@ export function ChartBarVertical({
                 <div
                   className={`text-xs font-bold mb-2 transition-transform ${
                     isHovered
-                      ? 'text-indigo-600 dark:text-indigo-400 scale-110'
+                      ? 'text-blue-600 dark:text-blue-400 scale-110'
                       : 'text-[var(--color-text-secondary)]'
                   }`}
                 >
@@ -157,7 +157,7 @@ export function ChartBarVertical({
                   <p
                     className={`text-[11px] leading-snug font-medium transition-colors line-clamp-2 ${
                       isHovered
-                        ? 'text-indigo-600 dark:text-indigo-400 font-semibold'
+                        ? 'text-blue-600 dark:text-blue-400 font-semibold'
                         : 'text-[var(--color-text-secondary)]'
                     }`}
                     title={language === 'hi' && item.labelHi ? item.labelHi : item.label}

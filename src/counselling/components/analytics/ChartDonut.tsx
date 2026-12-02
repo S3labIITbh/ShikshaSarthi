@@ -136,7 +136,7 @@ export function ChartDonut({
                 key={item.id}
                 className={`flex items-center justify-between gap-4 p-3.5 sm:p-4 rounded-xl border transition-all cursor-pointer ${
                   isHovered
-                    ? 'bg-[var(--color-surface-soft)] border-indigo-500/40 shadow-xs scale-[1.005]'
+                    ? 'bg-[var(--color-surface-soft)] border-blue-500/40 shadow-xs scale-[1.005]'
                     : 'bg-[var(--color-surface)] border-[var(--color-border-subtle)] hover:bg-[var(--color-surface-soft)]/60'
                 }`}
                 onMouseEnter={() => setHoveredIdx(idx)}

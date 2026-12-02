@@ -199,7 +199,7 @@ export default function TeacherFeedbackPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[var(--color-background-main)] font-sans">
+      <div className=" font-sans">
         <Header />
         <div className="max-w-4xl mx-auto p-12 text-center text-[var(--color-text-secondary)]">
           <div className="w-6 h-6 border-2 border-[var(--color-primary)] border-t-transparent rounded-full animate-spin mx-auto mb-2" />
@@ -289,13 +289,13 @@ export default function TeacherFeedbackPage() {
 
   const renderObservationGuidanceBox = (title: string, criteriaList: string[]) => {
     return (
-      <div className="p-4 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 space-y-2 shadow-xs">
-        <div className="text-[11px] font-bold text-indigo-900 dark:text-indigo-200 uppercase tracking-wider flex items-center gap-1.5 border-b border-indigo-200/60 dark:border-indigo-800/40 pb-1.5">
-          <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+      <div className="p-4 rounded-xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-800/60 space-y-2 shadow-xs">
+        <div className="text-[11px] font-bold text-blue-900 dark:text-blue-200 uppercase tracking-wider flex items-center gap-1.5 border-b border-blue-200/60 dark:border-blue-800/40 pb-1.5">
+          <Sparkles className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
           <span>{language === 'hi' ? 'शिक्षक अवलोकन कसौटियाँ' : 'Observation Focus Criteria'}</span>
         </div>
-        <p className="text-xs font-bold text-indigo-950 dark:text-indigo-100">{title}</p>
-        <ul className="text-xs text-indigo-900/90 dark:text-indigo-200/90 space-y-1 list-disc list-inside leading-relaxed font-medium">
+        <p className="text-xs font-bold text-blue-950 dark:text-blue-100">{title}</p>
+        <ul className="text-xs text-blue-900/90 dark:text-blue-200/90 space-y-1 list-disc list-inside leading-relaxed font-medium">
           {criteriaList.map((item, idx) => (
             <li key={idx}>{item}</li>
           ))}
@@ -429,7 +429,7 @@ export default function TeacherFeedbackPage() {
   const ratingQuestionsCount = teacherFeedbackQuestions.filter((q) => q.type === 'rating').length;
 
   return (
-    <div className="min-h-screen bg-[var(--color-background-main)] text-[var(--color-text-primary)] font-sans antialiased pb-20">
+    <div className=" text-[var(--color-text-primary)] font-sans antialiased pb-20">
       <Header />
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-8">
@@ -504,7 +504,7 @@ export default function TeacherFeedbackPage() {
                       : `Side-by-side view of ${student?.name}'s self-reported questionnaire responses alongside your observation framework.`}
                   </p>
                 </div>
-                <div className="px-3.5 py-1.5 rounded-xl bg-[var(--color-primary-soft)] border border-indigo-200 dark:border-indigo-800/40 text-xs font-bold text-[var(--color-primary)] shrink-0 self-start sm:self-center">
+                <div className="px-3.5 py-1.5 rounded-xl bg-[var(--color-primary-soft)] border border-blue-200 dark:border-blue-800/40 text-xs font-bold text-[var(--color-primary)] shrink-0 self-start sm:self-center">
                   {language === 'hi' ? `कक्षा ${student?.classGrade}` : `Class ${student?.classGrade}`}
                 </div>
               </div>
@@ -542,7 +542,7 @@ export default function TeacherFeedbackPage() {
                                   ? 'विद्यार्थी द्वारा दिया गया उत्तर'
                                   : "Student's Stated Answer"}
                               </span>
-                              <span className={`w-2 h-2 rounded-full ${isGuidanceOnly ? 'bg-indigo-500' : 'bg-emerald-500'}`}></span>
+                              <span className={`w-2 h-2 rounded-full ${isGuidanceOnly ? 'bg-blue-500' : 'bg-emerald-500'}`}></span>
                             </div>
                             {studentContent}
                           </div>
@@ -676,7 +676,7 @@ export default function TeacherFeedbackPage() {
                       : 'Share specific observations, strengths, or recommendations for future career counselling...'
                   }
                   rows={4}
-                  className="w-full p-4 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all resize-y"
+                  className="w-full p-4 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all resize-y"
                 />
               </div>
 

@@ -47,7 +47,7 @@ export function QuestionPalette({
           <span className="text-xs font-bold uppercase tracking-wider text-[var(--color-text-secondary)]">
             {displayTitle}
           </span>
-          <span className="px-2.5 py-0.5 rounded-full bg-[var(--color-primary-soft)] text-[var(--color-primary)] font-bold text-[11px] border border-indigo-200 dark:border-indigo-800/40">
+          <span className="px-2.5 py-0.5 rounded-full bg-[var(--color-primary-soft)] text-[var(--color-primary)] font-bold text-[11px] border border-blue-200 dark:border-blue-800/40">
             {language === 'hi'
               ? `${answeredCount} / ${total} उत्तर दिए गए`
               : `${answeredCount} / ${total} Answered`}
@@ -80,7 +80,7 @@ export function QuestionPalette({
           const isAnswered = q.isAnswered;
           const isIncomplete = q.isIncomplete && !q.isAnswered;
 
-          let btnStyle = 'bg-[var(--color-surface-soft)] text-[var(--color-text-secondary)] border-[var(--color-border-subtle)] hover:border-indigo-400';
+          let btnStyle = 'bg-[var(--color-surface-soft)] text-[var(--color-text-secondary)] border-[var(--color-border-subtle)] hover:border-blue-400';
           
           if (isAnswered) {
             btnStyle = 'bg-emerald-600 text-white font-bold border-emerald-700 dark:bg-emerald-500 dark:border-emerald-600 shadow-xs';
@@ -89,7 +89,7 @@ export function QuestionPalette({
           }
 
           if (isCurrent) {
-            btnStyle += ' ring-2 ring-indigo-500 ring-offset-2 ring-offset-[var(--color-surface)] font-black scale-105';
+            btnStyle += ' ring-2 ring-blue-500 ring-offset-2 ring-offset-[var(--color-surface)] font-black scale-105';
           }
 
           return (

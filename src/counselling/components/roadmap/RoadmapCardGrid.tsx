@@ -37,9 +37,9 @@ export function RoadmapCardGrid({ items, onSelectItem }: RoadmapCardGridProps) {
 
   const colorStyles: Record<string, { border: string; pill: string; hover: string }> = {
     indigo: {
-      border: 'hover:border-indigo-500/50',
-      pill: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/50',
-      hover: 'group-hover:text-indigo-600 dark:group-hover:text-indigo-400',
+      border: 'hover:border-blue-500/50',
+      pill: 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800/50',
+      hover: 'group-hover:text-blue-600 dark:group-hover:text-blue-400',
     },
     emerald: {
       border: 'hover:border-emerald-500/50',
@@ -107,7 +107,7 @@ export function RoadmapCardGrid({ items, onSelectItem }: RoadmapCardGridProps) {
               {/* Subjects / Highlights Section */}
               <div className="space-y-3 mb-4">
                 <div className="flex items-center gap-2 text-[11px] font-bold text-[var(--color-text-primary)] uppercase tracking-wider">
-                  <BookOpen className="w-3.5 h-3.5 text-indigo-500" />
+                  <BookOpen className="w-3.5 h-3.5 text-blue-500" />
                   <span>{isHindi ? 'मुख्य विषय / ट्रेड' : 'Core Focus / Trades'}</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -159,7 +159,7 @@ export function RoadmapCardGrid({ items, onSelectItem }: RoadmapCardGridProps) {
 
             {/* Bottom Action Footer */}
             <div className="pt-4 mt-4 border-t border-[var(--color-border-subtle)] flex items-center justify-between">
-              <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 group-hover:underline flex items-center gap-1">
+              <span className="text-xs font-semibold text-blue-600 dark:text-blue-400 group-hover:underline flex items-center gap-1">
                 <span>{isHindi ? 'विस्तृत विवरण देखें' : 'Explore Full Pathway'}</span>
                 <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
               </span>

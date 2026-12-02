@@ -1,3 +1,4 @@
+import { CounsellingBar } from '@/counselling/components/layout/CounsellingBar';
 import { ctFetch } from '@/counselling/lib/api';
 
 import React, { useEffect, useState } from 'react';
@@ -233,7 +234,7 @@ export default function StudentQuestionnairePage() {
 
   if (isCompleted) {
     return (
-      <div className="min-h-screen bg-[var(--color-background-main)] flex flex-col justify-center px-4 py-8">
+      <div className="min-h-[70vh] flex flex-col justify-center px-4 py-8">
         <CompletionScreen
           studentName={student.name}
           isAllCompleted={false}
@@ -252,27 +253,15 @@ export default function StudentQuestionnairePage() {
   const currentFollowUp = followUpAnswers[currentQuestion.id] || '';
 
   return (
-    <div className="min-h-screen bg-[var(--color-background-main)] text-[var(--color-text-primary)] flex flex-col font-sans antialiased">
+    <div className=" text-[var(--color-text-primary)] flex flex-col font-sans antialiased">
       {/* Header */}
-      <header className="bg-[var(--color-surface)]/90 backdrop-blur-md border-b border-[var(--color-border-subtle)] sticky top-0 z-20 transition-colors">
-        <div className="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between">
-          <button
-            onClick={() => router.push('/student/counselling')}
-            className="flex items-center gap-1.5 text-xs font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-colors cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>{language === 'hi' ? 'पोर्टल पर वापस' : 'Back to Portal'}</span>
-          </button>
-
-          <div className="flex items-center gap-3">
-            <div className="text-[var(--color-primary)] font-bold text-xs tracking-wider uppercase hidden sm:flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4" />
-              <span>{language === 'hi' ? 'अपनी रुचियों को जानें' : 'Discover Your Interests'}</span>
-            </div>
-            <LanguageToggle />
-          </div>
-        </div>
-      </header>
+      <CounsellingBar
+        title={language === 'hi' ? 'अपनी रुचियों को जानें' : 'Discover Your Interests'}
+        subtitle={language === 'hi' ? 'भाग 1 · स्व-खोज प्रश्नावली' : 'Part 1 · Self-discovery questionnaire'}
+        icon={<Sparkles className="h-7 w-7 text-edu-blue shrink-0" />}
+        backHref="/student/counselling"
+        backLabel={language === 'hi' ? 'पोर्टल पर वापस' : 'Back to Portal'}
+      />
 
       {/* Main Container */}
       <main className="max-w-3xl w-full mx-auto px-4 py-6 flex-1 flex flex-col z-10">
@@ -349,7 +338,7 @@ export default function StudentQuestionnairePage() {
               type="button"
               onClick={currentIndex === totalQuestions - 1 ? handleOpenSubmitModal : handleNext}
               disabled={isSubmitting}
-              className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white shadow-md shadow-indigo-500/20 cursor-pointer transition-all active:scale-[0.98]"
+              className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 text-white shadow-md shadow-blue-500/20 cursor-pointer transition-all active:scale-[0.98]"
             >
               <span>
                 {currentIndex === totalQuestions - 1
@@ -376,7 +365,7 @@ export default function StudentQuestionnairePage() {
           >
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 border border-indigo-200 dark:border-indigo-800">
+                <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-200 dark:border-blue-800">
                   <Sparkles className="w-5 h-5" />
                 </div>
                 <div>
@@ -496,7 +485,7 @@ export default function StudentQuestionnairePage() {
                 type="button"
                 onClick={performFinalSubmission}
                 disabled={isSubmitting}
-                className="px-6 py-2.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white shadow-md shadow-indigo-500/20 transition-all cursor-pointer disabled:opacity-50"
+                className="px-6 py-2.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 text-white shadow-md shadow-blue-500/20 transition-all cursor-pointer disabled:opacity-50"
               >
                 {isSubmitting
                   ? language === 'hi'

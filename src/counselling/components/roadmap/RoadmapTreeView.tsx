@@ -37,9 +37,9 @@ export function RoadmapTreeView({ onSelectItem }: RoadmapTreeViewProps) {
       subtitle: isHindi ? '2 वर्ष उच्चतर माध्यमिक' : '2 Years Pre-University',
       icon: GraduationCap,
       color: 'indigo',
-      borderClass: 'border-indigo-500/30 hover:border-indigo-500',
-      badgeBg: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300',
-      lineClass: 'from-indigo-500/30 via-indigo-500 to-indigo-500/30',
+      borderClass: 'border-blue-500/30 hover:border-blue-500',
+      badgeBg: 'bg-blue-500/10 text-blue-700 dark:text-blue-300',
+      lineClass: 'from-blue-500/30 via-blue-500 to-blue-500/30',
       items: intermediateItems,
     },
     {
@@ -106,29 +106,29 @@ export function RoadmapTreeView({ onSelectItem }: RoadmapTreeViewProps) {
         <motion.div
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="relative px-8 py-5 rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 text-white shadow-xl shadow-indigo-500/20 border-2 border-indigo-400/40 inline-flex flex-col items-center"
+          className="relative px-8 py-5 rounded-2xl bg-gradient-to-br from-blue-600 via-blue-700 to-violet-800 text-white shadow-xl shadow-blue-500/20 border-2 border-blue-400/40 inline-flex flex-col items-center"
         >
           <div className="flex items-center gap-2 mb-1">
             <Sparkles className="w-4 h-4 text-amber-300" />
-            <span className="text-[11px] font-bold tracking-widest uppercase text-indigo-200">
+            <span className="text-[11px] font-bold tracking-widest uppercase text-blue-200">
               {isHindi ? 'प्रारंभिक प्रस्थान बिंदु' : 'CENTRAL FOUNDATION MILESTONE'}
             </span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-[var(--font-heading)] font-extrabold tracking-tight">
             {isHindi ? '10वीं कक्षा के बाद (AFTER 10TH CLASS)' : 'AFTER 10TH CLASS ROADMAP'}
           </h2>
-          <p className="text-xs sm:text-sm text-indigo-100/90 mt-1 max-w-lg">
+          <p className="text-xs sm:text-sm text-blue-100/90 mt-1 max-w-lg">
             {isHindi
               ? 'सभी 6 प्रमुख मुख्य शैक्षणिक एवं तकनीकी मार्ग — किसी भी विकल्प पर क्लिक करके पूरी जानकारी देखें'
               : 'Choose your destination across 6 principal streams — click any card to inspect full details'}
           </p>
 
           {/* Connected Trunk Line Downwards */}
-          <div className="w-1 h-8 bg-gradient-to-b from-white/80 to-indigo-500 rounded-full mt-4 -mb-9 z-10" />
+          <div className="w-1 h-8 bg-gradient-to-b from-white/80 to-blue-500 rounded-full mt-4 -mb-9 z-10" />
         </motion.div>
 
         {/* Horizontal Distribution Rail */}
-        <div className="w-full max-w-6xl hidden lg:block h-6 border-b-2 border-l-2 border-r-2 border-indigo-500/30 rounded-b-3xl mt-4" />
+        <div className="w-full max-w-6xl hidden lg:block h-6 border-b-2 border-l-2 border-r-2 border-blue-500/30 rounded-b-3xl mt-4" />
       </div>
 
       {/* Main Flowchart Columns / Branch Grid */}
@@ -168,13 +168,13 @@ export function RoadmapTreeView({ onSelectItem }: RoadmapTreeViewProps) {
                     key={item.id}
                     type="button"
                     onClick={() => onSelectItem(item)}
-                    className="w-full text-left p-3.5 rounded-xl bg-[var(--color-surface-soft)] hover:bg-[var(--color-surface-raised)] border border-[var(--color-border-subtle)] hover:border-indigo-500/40 transition-all cursor-pointer group flex flex-col gap-2 relative"
+                    className="w-full text-left p-3.5 rounded-xl bg-[var(--color-surface-soft)] hover:bg-[var(--color-surface-raised)] border border-[var(--color-border-subtle)] hover:border-blue-500/40 transition-all cursor-pointer group flex flex-col gap-2 relative"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <span className="text-xs font-bold text-[var(--color-text-primary)] group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                      <span className="text-xs font-bold text-[var(--color-text-primary)] group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
                         {isHindi ? item.nameHi : item.name}
                       </span>
-                      <ChevronRight className="w-4 h-4 text-[var(--color-text-muted)] group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-all shrink-0 mt-0.5" />
+                      <ChevronRight className="w-4 h-4 text-[var(--color-text-muted)] group-hover:text-blue-500 group-hover:translate-x-0.5 transition-all shrink-0 mt-0.5" />
                     </div>
 
                     <p className="text-[11px] text-[var(--color-text-secondary)] line-clamp-2 leading-relaxed">
@@ -204,7 +204,7 @@ export function RoadmapTreeView({ onSelectItem }: RoadmapTreeViewProps) {
               {/* Branch Quick Note */}
               <div className="mt-4 pt-3 border-t border-[var(--color-border-subtle)] flex items-center justify-between text-[11px] text-[var(--color-text-muted)]">
                 <span>{branch.items.length} {isHindi ? 'विस्तृत विकल्प' : 'core pathways'}</span>
-                <span className="text-indigo-600 dark:text-indigo-400 font-medium">
+                <span className="text-blue-600 dark:text-blue-400 font-medium">
                   {isHindi ? 'क्लिक कर विवरण देखें' : 'Click to inspect'}
                 </span>
               </div>
@@ -214,10 +214,10 @@ export function RoadmapTreeView({ onSelectItem }: RoadmapTreeViewProps) {
       </div>
 
       {/* Additional Emerging Pathways Row: Agriculture, Design & Media */}
-      <div className="p-6 sm:p-8 rounded-2xl bg-gradient-to-r from-emerald-500/10 via-violet-500/10 to-indigo-500/10 border border-[var(--color-border-subtle)] space-y-4">
+      <div className="p-6 sm:p-8 rounded-2xl bg-gradient-to-r from-emerald-500/10 via-violet-500/10 to-blue-500/10 border border-[var(--color-border-subtle)] space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center">
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
@@ -239,20 +239,20 @@ export function RoadmapTreeView({ onSelectItem }: RoadmapTreeViewProps) {
               key={item.id}
               type="button"
               onClick={() => onSelectItem(item)}
-              className="p-4 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] hover:border-indigo-500/40 text-left transition-all cursor-pointer group flex items-start justify-between gap-3 shadow-2xs"
+              className="p-4 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] hover:border-blue-500/40 text-left transition-all cursor-pointer group flex items-start justify-between gap-3 shadow-2xs"
             >
               <div>
-                <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 mb-1.5">
+                <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-500/10 text-blue-700 dark:text-blue-300 mb-1.5">
                   {item.badge}
                 </span>
-                <h4 className="font-bold text-xs sm:text-sm text-[var(--color-text-primary)] group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                <h4 className="font-bold text-xs sm:text-sm text-[var(--color-text-primary)] group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
                   {isHindi ? item.nameHi : item.name}
                 </h4>
                 <p className="text-[11px] text-[var(--color-text-secondary)] mt-1 line-clamp-2">
                   {isHindi ? item.shortDescHi : item.shortDesc}
                 </p>
               </div>
-              <ChevronRight className="w-4 h-4 text-[var(--color-text-muted)] group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-all shrink-0 mt-2" />
+              <ChevronRight className="w-4 h-4 text-[var(--color-text-muted)] group-hover:text-blue-500 group-hover:translate-x-0.5 transition-all shrink-0 mt-2" />
             </button>
           ))}
         </div>

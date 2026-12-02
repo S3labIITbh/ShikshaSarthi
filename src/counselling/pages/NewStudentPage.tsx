@@ -90,7 +90,7 @@ export default function AddStudentPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--color-background-main)] text-[var(--color-text-primary)] font-sans antialiased">
+    <div className=" text-[var(--color-text-primary)] font-sans antialiased">
       <Header />
 
       <main className="max-w-2xl mx-auto px-4 py-8 space-y-6">
@@ -126,7 +126,7 @@ export default function AddStudentPage() {
               </p>
             </div>
 
-            <div className="p-5 rounded-2xl bg-[var(--color-surface-soft)] text-[var(--color-primary)] font-mono text-2xl sm:text-3xl font-extrabold tracking-widest border border-indigo-200 dark:border-indigo-800/40 flex items-center justify-center gap-3">
+            <div className="p-5 rounded-2xl bg-[var(--color-surface-soft)] text-[var(--color-primary)] font-mono text-2xl sm:text-3xl font-extrabold tracking-widest border border-blue-200 dark:border-blue-800/40 flex items-center justify-center gap-3">
               <KeyRound className="w-6 h-6 text-[var(--color-text-muted)] shrink-0" />
               <span>{createdStudent.accessCode}</span>
             </div>
@@ -154,7 +154,7 @@ export default function AddStudentPage() {
         ) : (
           <div className="bg-[var(--color-surface)] rounded-2xl p-6 sm:p-8 border border-[var(--color-border-subtle)] shadow-xs space-y-6">
             <div className="flex items-center gap-3 border-b border-[var(--color-border-subtle)] pb-4">
-              <div className="w-10 h-10 rounded-xl bg-[var(--color-primary-soft)] text-[var(--color-primary)] flex items-center justify-center border border-indigo-200 dark:border-indigo-800/40">
+              <div className="w-10 h-10 rounded-xl bg-[var(--color-primary-soft)] text-[var(--color-primary)] flex items-center justify-center border border-blue-200 dark:border-blue-800/40">
                 <UserPlus className="w-5 h-5" />
               </div>
               <div>
@@ -177,7 +177,7 @@ export default function AddStudentPage() {
                 <select
                   value={formData.studentId}
                   onChange={(e) => setFormData({ ...formData, studentId: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border bg-[var(--color-surface)] text-[var(--color-text-primary)] border-[var(--color-border-subtle)] text-xs font-semibold focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 focus:outline-none transition-all cursor-pointer"
+                  className="w-full px-4 py-3 rounded-xl border bg-[var(--color-surface)] text-[var(--color-text-primary)] border-[var(--color-border-subtle)] text-xs font-semibold focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 focus:outline-none transition-all cursor-pointer"
                 >
                   <option value="">{language === 'hi' ? 'विद्यार्थी चुनें' : 'Select a student'}</option>
                   {classStudents.map((st) => (
@@ -221,7 +221,7 @@ export default function AddStudentPage() {
                 <select
                   value={formData.familyIncome}
                   onChange={(e) => setFormData({ ...formData, familyIncome: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border bg-[var(--color-surface)] text-[var(--color-text-primary)] border-[var(--color-border-subtle)] text-xs font-semibold focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 focus:outline-none transition-all cursor-pointer"
+                  className="w-full px-4 py-3 rounded-xl border bg-[var(--color-surface)] text-[var(--color-text-primary)] border-[var(--color-border-subtle)] text-xs font-semibold focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 focus:outline-none transition-all cursor-pointer"
                 >
                   <option value="">{language === 'hi' ? 'आय सीमा चुनें (वैकल्पिक)' : 'Select Income Range (Optional)'}</option>
                   <option value="Below ₹1 Lakh">{language === 'hi' ? '₹1 लाख से कम प्रति वर्ष' : 'Below ₹1 Lakh per year'}</option>

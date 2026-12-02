@@ -57,7 +57,7 @@ export function QuestionCard({
       {/* Header / Category & Question */}
       <div className="flex flex-col items-center gap-3">
         {question.icon && (
-          <div className="w-12 h-12 rounded-xl bg-[var(--color-primary-soft)] border border-indigo-200 dark:border-indigo-800/40 flex items-center justify-center text-2xl">
+          <div className="w-12 h-12 rounded-xl bg-[var(--color-primary-soft)] border border-blue-200 dark:border-blue-800/40 flex items-center justify-center text-2xl">
             {question.icon}
           </div>
         )}
@@ -100,8 +100,8 @@ export function QuestionCard({
             {/* Proof/Example input when selected option asks for proof */}
             {selectedOptionProofPrompt && (
               <div className="pt-4 border-t border-[var(--color-border-subtle)] space-y-2.5 mt-2">
-                <label className="block text-xs font-semibold text-indigo-700 dark:text-indigo-300 flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                <label className="block text-xs font-semibold text-blue-700 dark:text-blue-300 flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-blue-500 shrink-0" />
                   <span>{selectedOptionProofPrompt}</span>
                 </label>
                 <Input
@@ -156,7 +156,7 @@ export function QuestionCard({
             {question.followUp && value === question.followUp.triggerValue && (
               <div className="pt-4 border-t border-[var(--color-border-subtle)] space-y-2.5">
                 <label className="block text-xs font-semibold text-[var(--color-text-primary)] flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                  <Sparkles className="w-3.5 h-3.5 text-blue-500 shrink-0" />
                   <span>
                     {language === 'hi' && question.followUp.question.questionHi
                       ? question.followUp.question.questionHi

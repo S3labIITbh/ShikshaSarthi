@@ -213,7 +213,7 @@ const Header: React.FC = () => {
   const [userName, setUserName] = useState<string>('');
   const [profilePhoto, setProfilePhoto] = useState<string>('');
   const [studentId, setStudentId] = useState<string>('');
-  const [language, setLanguage] = useState<string>(() => localStorage.getItem('appLanguage') || 'en');
+  const [language, setLanguage] = useState<string>(() => localStorage.getItem('appLanguage') || 'hi');
   useEffect(() => {
     const run = () => translateStaticUi(language);
     const id = window.setTimeout(run, 0);

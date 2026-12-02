@@ -50,11 +50,12 @@ export function StudentSummaryCard({ student }: StudentSummaryProps) {
   const isHindi = language === 'hi';
 
   // Format DOB
-  const formattedDob = new Date(student.dob).toLocaleDateString('en-IN', {
+  // ShikshaSarthi students may not have a counselling profile (date of birth) yet.
+  const formattedDob = student.dob ? new Date(student.dob).toLocaleDateString('en-IN', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
-  });
+  }) : '—';
 
   // Score metrics
   const assessment = student.assessmentResponse;
@@ -74,7 +75,7 @@ export function StudentSummaryCard({ student }: StudentSummaryProps) {
   } else if (scorePercent >= 50) {
     aptitudeTierHi = 'सशक्त व्यावहारिक समझ';
     aptitudeTierEn = 'Proficient Problem Solving';
-    aptitudeBadgeColor = 'text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-800/60';
+    aptitudeBadgeColor = 'text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800/60';
   }
 
   // Teacher feedback summary
@@ -148,7 +149,7 @@ export function StudentSummaryCard({ student }: StudentSummaryProps) {
       {/* Top Banner & Print Button */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--color-border-subtle)] pb-5">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-violet-500 text-white flex items-center justify-center shadow-sm">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-500 to-violet-500 text-white flex items-center justify-center shadow-sm">
             <Sparkles className="w-5 h-5" />
           </div>
           <div>
@@ -174,7 +175,7 @@ export function StudentSummaryCard({ student }: StudentSummaryProps) {
       {/* Student Overview Header */}
       <div className="p-4 rounded-xl bg-[var(--color-surface-soft)] border border-[var(--color-border-subtle)] flex flex-wrap items-center justify-between gap-4 text-xs">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[var(--color-primary-soft)] text-[var(--color-primary)] font-bold flex items-center justify-center text-sm border border-indigo-200 dark:border-indigo-800/40">
+          <div className="w-10 h-10 rounded-xl bg-[var(--color-primary-soft)] text-[var(--color-primary)] font-bold flex items-center justify-center text-sm border border-blue-200 dark:border-blue-800/40">
             {student.name.charAt(0)}
           </div>
           <div>
@@ -269,7 +270,7 @@ export function StudentSummaryCard({ student }: StudentSummaryProps) {
             {/* Score Progress Bar */}
             <div className="w-full bg-[var(--color-border-subtle)] h-2 rounded-full overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-violet-500 to-indigo-500 rounded-full transition-all duration-500"
+                className="h-full bg-gradient-to-r from-violet-500 to-blue-500 rounded-full transition-all duration-500"
                 style={{ width: `${scorePercent}%` }}
               />
             </div>

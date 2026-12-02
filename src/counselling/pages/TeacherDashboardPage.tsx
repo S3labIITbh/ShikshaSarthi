@@ -71,7 +71,7 @@ export default function TeacherDashboard() {
   ).length;
 
   return (
-    <div className="min-h-screen bg-[var(--color-background-main)] text-[var(--color-text-primary)] font-sans antialiased">
+    <div className=" text-[var(--color-text-primary)] font-sans antialiased">
       <Header
         teacherName={teacher?.name || (language === 'hi' ? 'शिक्षक' : 'Educator')}
         schoolName={teacher?.school || (language === 'hi' ? 'विद्यालय डैशबोर्ड' : 'School Dashboard')}
@@ -97,7 +97,7 @@ export default function TeacherDashboard() {
           <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
             <Link
               href="/teacher/counselling/students/new"
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold text-xs shadow-md shadow-indigo-500/20 transition-all cursor-pointer active:scale-[0.98]"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 text-white font-semibold text-xs shadow-md shadow-blue-500/20 transition-all cursor-pointer active:scale-[0.98]"
             >
               <Plus className="w-4 h-4" />
               <span>{language === 'hi' ? 'विद्यार्थी जोड़ें' : 'Add Student'}</span>
@@ -106,14 +106,14 @@ export default function TeacherDashboard() {
         </div>
 
         {/* Cohort Analytics Quick Access Card */}
-        <div className="p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-indigo-950 via-indigo-900 to-violet-950 text-white shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-blue-950 via-blue-900 to-violet-950 text-white shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/30 text-indigo-200 text-[10px] font-bold uppercase tracking-wider flex items-center gap-1">
+              <span className="px-2.5 py-0.5 rounded-full bg-blue-500/30 text-blue-200 text-[10px] font-bold uppercase tracking-wider flex items-center gap-1">
                 <Sparkles className="w-3 h-3 text-amber-300" />
                 {language === 'hi' ? 'डेटा विश्लेषण केंद्र' : 'Live Cohort Intelligence'}
               </span>
-              <span className="text-xs text-indigo-200">
+              <span className="text-xs text-blue-200">
                 {language === 'hi' ? '7 मुख्य चार्ट्स एवं संकाय अनुशंसा' : '7 Publication Figures & Stream Guidance'}
               </span>
             </div>
@@ -122,7 +122,7 @@ export default function TeacherDashboard() {
                 ? 'कक्षा समूह विश्लेषण एवं विज़ुअलाइज़ेशन'
                 : 'Cohort Analytics & Visual Charts'}
             </h2>
-            <p className="text-xs text-indigo-200/90 max-w-2xl leading-relaxed">
+            <p className="text-xs text-blue-200/90 max-w-2xl leading-relaxed">
               {language === 'hi'
                 ? 'लोकल मशीन पर स्क्रिप्ट चलाए बिना, सीधे वेबसाइट पर विषयगत जिज्ञासा, 100% अभिरुचि अंक वितरण, व्यावहारिक नवाचार और 11वीं संकाय मार्गदर्शन देखें।'
                 : 'Interactive cohort analytics, cognitive score distributions, empirical innovations, and senior secondary stream recommendations in one clean view.'}
@@ -132,9 +132,9 @@ export default function TeacherDashboard() {
           <div className="shrink-0">
             <Link
               href="/teacher/counselling/analytics"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white text-indigo-950 font-bold text-xs hover:bg-indigo-50 shadow-md transition-all active:scale-[0.98]"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white text-blue-950 font-bold text-xs hover:bg-blue-50 shadow-md transition-all active:scale-[0.98]"
             >
-              <BarChart3 className="w-4 h-4 text-indigo-600" />
+              <BarChart3 className="w-4 h-4 text-blue-600" />
               <span>{language === 'hi' ? 'एनालिटिक्स और चार्ट्स देखें' : 'Explore Analytics & Charts'}</span>
             </Link>
           </div>
@@ -160,7 +160,7 @@ export default function TeacherDashboard() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={language === 'hi' ? 'विद्यार्थी खोजें...' : 'Search students...'}
-                className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-[var(--color-surface-soft)] border border-[var(--color-border-subtle)] text-xs text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all"
+                className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-[var(--color-surface-soft)] border border-[var(--color-border-subtle)] text-xs text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all"
               />
             </div>
 
@@ -170,7 +170,7 @@ export default function TeacherDashboard() {
               <select
                 value={selectedClass}
                 onChange={(e) => setSelectedClass(e.target.value)}
-                className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-[var(--color-surface-soft)] border border-[var(--color-border-subtle)] text-xs text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all appearance-none cursor-pointer"
+                className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-[var(--color-surface-soft)] border border-[var(--color-border-subtle)] text-xs text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all appearance-none cursor-pointer"
               >
                 <option value="">{language === 'hi' ? 'सभी कक्षाएं' : 'All Classes'}</option>
                 <option value="8">{language === 'hi' ? 'कक्षा 8' : 'Class 8'}</option>

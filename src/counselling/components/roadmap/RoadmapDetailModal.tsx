@@ -29,10 +29,10 @@ export function RoadmapDetailModal({ item, onClose }: RoadmapDetailModalProps) {
 
   const colorStyles: Record<string, { bg: string; text: string; border: string; pill: string }> = {
     indigo: {
-      bg: 'bg-indigo-50 dark:bg-indigo-950/40',
-      text: 'text-indigo-600 dark:text-indigo-400',
-      border: 'border-indigo-200 dark:border-indigo-800/60',
-      pill: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/50',
+      bg: 'bg-blue-50 dark:bg-blue-950/40',
+      text: 'text-blue-600 dark:text-blue-400',
+      border: 'border-blue-200 dark:border-blue-800/60',
+      pill: 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800/50',
     },
     emerald: {
       bg: 'bg-emerald-50 dark:bg-emerald-950/40',
@@ -112,7 +112,7 @@ export function RoadmapDetailModal({ item, onClose }: RoadmapDetailModalProps) {
           <div className="px-6 sm:px-8 py-6 overflow-y-auto space-y-6 flex-1">
             {/* Eligibility & Summary Alert */}
             <div className="p-4 rounded-xl bg-[var(--color-surface-soft)] border border-[var(--color-border-subtle)] flex items-start gap-3">
-              <UserCheck className="w-5 h-5 text-indigo-500 shrink-0 mt-0.5" />
+              <UserCheck className="w-5 h-5 text-blue-500 shrink-0 mt-0.5" />
               <div>
                 <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--color-text-primary)]">
                   {isHindi ? 'प्रवेश पात्रता' : 'Eligibility & Prerequisite'}
@@ -126,7 +126,7 @@ export function RoadmapDetailModal({ item, onClose }: RoadmapDetailModalProps) {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Subjects / Core Modules */}
               <div className="bg-[var(--color-surface-soft)]/50 rounded-xl p-5 border border-[var(--color-border-subtle)] space-y-3">
-                <div className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400">
+                <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400">
                   <BookOpen className="w-4 h-4" />
                   <h3 className="text-xs font-bold uppercase tracking-wider">
                     {isHindi ? 'अध्ययन के विषय / तकनीकी ट्रेड' : 'Key Subjects & Trade Modules'}
@@ -135,7 +135,7 @@ export function RoadmapDetailModal({ item, onClose }: RoadmapDetailModalProps) {
                 <ul className="space-y-2">
                   {(isHindi ? item.subjectsOrTradesHi : item.subjectsOrTrades).map((sub, idx) => (
                     <li key={idx} className="flex items-start gap-2 text-xs text-[var(--color-text-secondary)]">
-                      <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0 mt-1.5" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0 mt-1.5" />
                       <span>{sub}</span>
                     </li>
                   ))}
@@ -206,10 +206,10 @@ export function RoadmapDetailModal({ item, onClose }: RoadmapDetailModalProps) {
             </div>
 
             {/* Growth & Future Insight */}
-            <div className="p-4 rounded-xl bg-gradient-to-r from-indigo-500/10 via-violet-500/10 to-transparent border border-indigo-500/20 flex items-start gap-3">
-              <Sparkles className="w-5 h-5 text-indigo-500 shrink-0 mt-0.5" />
+            <div className="p-4 rounded-xl bg-gradient-to-r from-blue-500/10 via-violet-500/10 to-transparent border border-blue-500/20 flex items-start gap-3">
+              <Sparkles className="w-5 h-5 text-blue-500 shrink-0 mt-0.5" />
               <div>
-                <h4 className="text-xs font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
+                <h4 className="text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider">
                   {isHindi ? 'उद्योग परिदृश्य एवं भविष्य' : 'Industry Horizon & Future Outlook'}
                 </h4>
                 <p className="text-xs text-[var(--color-text-primary)] mt-1 leading-relaxed">
@@ -227,7 +227,7 @@ export function RoadmapDetailModal({ item, onClose }: RoadmapDetailModalProps) {
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-all shadow-xs cursor-pointer"
+              className="px-5 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition-all shadow-xs cursor-pointer"
             >
               {isHindi ? 'बंद करें' : 'Done'}
             </button>

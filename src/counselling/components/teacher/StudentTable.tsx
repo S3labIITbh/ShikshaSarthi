@@ -101,11 +101,12 @@ export function StudentTable({ students, onStudentDeleted }: StudentTableProps) 
           <tbody className="divide-y divide-[var(--color-border-subtle)] text-sm">
             {students.map((student) => {
               const overall = computeOverallStatus(student);
-              const formattedDob = new Date(student.dob).toLocaleDateString('en-IN', {
+              // ShikshaSarthi students may not have a counselling profile (date of birth) yet.
+  const formattedDob = student.dob ? new Date(student.dob).toLocaleDateString('en-IN', {
                 day: '2-digit',
                 month: 'short',
                 year: 'numeric',
-              });
+              }) : '—';
 
               const isFeedbackReady =
                 student.questionnaireStatus === 'completed' && student.assessmentStatus === 'completed';
@@ -164,9 +165,9 @@ export function StudentTable({ students, onStudentDeleted }: StudentTableProps) 
                         type="button"
                         onClick={() => setSummaryStudentId(student.id)}
                         title={language === 'hi' ? 'त्वरित सारांश' : 'Quick Summary'}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-all cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-all cursor-pointer"
                       >
-                        <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                        <Sparkles className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                         <span>{language === 'hi' ? 'सारांश' : 'Summary'}</span>
                       </button>
 
@@ -188,7 +189,7 @@ export function StudentTable({ students, onStudentDeleted }: StudentTableProps) 
                           href={`/teacher/counselling/students/${student.id}/feedback`}
                           className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${
                             isFeedbackReady
-                              ? 'bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white shadow-xs cursor-pointer'
+                              ? 'bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 text-white shadow-xs cursor-pointer'
                               : 'bg-[var(--color-surface-soft)] text-[var(--color-text-secondary)] border border-[var(--color-border-subtle)] hover:bg-[var(--color-border-subtle)]'
                           }`}
                         >

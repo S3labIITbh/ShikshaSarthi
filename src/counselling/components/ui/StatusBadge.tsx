@@ -21,8 +21,8 @@ export function StatusBadge({ status, label, size = 'md' }: StatusBadgeProps) {
         };
       case 'review_needed':
         return {
-          bg: 'bg-indigo-50 text-indigo-700 border-indigo-200/80 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800/60',
-          dot: 'bg-indigo-500',
+          bg: 'bg-blue-50 text-blue-700 border-blue-200/80 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60',
+          dot: 'bg-blue-500',
           text: label || (language === 'hi' ? 'समीक्षा आवश्यक' : 'Review needed'),
         };
       case 'in_progress':

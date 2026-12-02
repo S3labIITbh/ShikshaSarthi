@@ -11,6 +11,7 @@ const express = require("express");
 const router = express.Router();
 const Student = require("../models/Student");
 const Teacher = require("../models/Teacher");
+const SchoolAdmin = require("../models/SchoolAdmin");
 const School = require("../models/School");
 const ClassModel = require("../models/Class");
 const CounsellingQuestionnaire = require("../models/CounsellingQuestionnaire");
@@ -170,7 +171,8 @@ router.get("/me", staffOnly, async (req, res) => {
       if (!t) return res.status(401).json({ error: "Not authenticated" });
       return res.json({ teacher: { teacherId: t.teacherId, name: t.name, email: t.email || "", school, role: "teacher" } });
     }
-    return res.json({ teacher: { teacherId: auth.identifier, name: auth.identifier, email: "", school, role: "schooladmin" } });
+    const admin = await SchoolAdmin.findOne({ username: auth.identifier }).select("name email").lean();
+    return res.json({ teacher: { teacherId: auth.identifier, name: admin?.name || auth.identifier, email: admin?.email || "", school, role: "schooladmin" } });
   } catch (error) {
     console.error("ct /me:", error);
     res.status(500).json({ error: "Failed to load session" });

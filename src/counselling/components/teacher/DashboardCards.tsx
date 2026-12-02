@@ -24,8 +24,8 @@ export function DashboardCards({
     {
       label: language === 'hi' ? 'कुल विद्यार्थी' : 'Total Students',
       value: totalStudents,
-      icon: <Users className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />,
-      iconBg: 'bg-indigo-50 dark:bg-indigo-950/50 border-indigo-200 dark:border-indigo-800/60',
+      icon: <Users className="w-4 h-4 text-blue-600 dark:text-blue-400" />,
+      iconBg: 'bg-blue-50 dark:bg-blue-950/50 border-blue-200 dark:border-blue-800/60',
     },
     {
       label: language === 'hi' ? 'खोज पूर्ण' : 'Discovery Done',

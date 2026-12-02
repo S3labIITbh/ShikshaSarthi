@@ -44,7 +44,7 @@ export function MultiSelect({
       {maxSelections && (
         <div className="flex justify-between items-center text-xs font-semibold text-[var(--color-text-secondary)]">
           <span>{language === 'hi' ? `अधिकतम ${maxSelections} विकल्प चुनें` : `Choose up to ${maxSelections}`}</span>
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[var(--color-primary-soft)] text-[var(--color-primary)] border border-indigo-200 dark:border-indigo-800/40">
+          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[var(--color-primary-soft)] text-[var(--color-primary)] border border-blue-200 dark:border-blue-800/40">
             {language === 'hi'
               ? `${selectedValues.length} / ${maxSelections} चयनित`
               : `${selectedValues.length} / ${maxSelections} selected`}
@@ -68,7 +68,7 @@ export function MultiSelect({
                   ? 'bg-[var(--color-primary-soft)] text-[var(--color-text-primary)] border-[var(--color-primary)] font-semibold shadow-xs'
                   : isAtLimit
                   ? 'bg-[var(--color-surface-soft)] text-[var(--color-text-muted)] border-[var(--color-border-subtle)] opacity-50 cursor-not-allowed'
-                  : 'bg-[var(--color-surface-soft)] text-[var(--color-text-secondary)] border-[var(--color-border-subtle)] hover:bg-[var(--color-primary-soft)] hover:border-indigo-300 dark:hover:border-indigo-700'
+                  : 'bg-[var(--color-surface-soft)] text-[var(--color-text-secondary)] border-[var(--color-border-subtle)] hover:bg-[var(--color-primary-soft)] hover:border-blue-300 dark:hover:border-blue-700'
               } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer active:scale-[0.995]'}`}
             >
               <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -82,7 +82,7 @@ export function MultiSelect({
               <div
                 className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
                   isSelected
-                    ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white border-indigo-600 shadow-xs'
+                    ? 'bg-gradient-to-r from-blue-600 to-violet-600 text-white border-blue-600 shadow-xs'
                     : 'border-slate-300 dark:border-slate-600 bg-transparent'
                 }`}
               >

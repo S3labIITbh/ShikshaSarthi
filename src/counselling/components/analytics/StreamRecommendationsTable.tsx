@@ -68,7 +68,7 @@ export function StreamRecommendationsTable({ roster }: StreamRecommendationsTabl
         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold ${
           isFlawless
             ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
-            : 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20'
+            : 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20'
         }`}
       >
         {score} / {total}
@@ -94,7 +94,7 @@ export function StreamRecommendationsTable({ roster }: StreamRecommendationsTabl
     if (s.includes('polytechnic') || s.includes('diploma')) {
       return 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/20';
     }
-    return 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20';
+    return 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20';
   };
 
   return (
@@ -103,7 +103,7 @@ export function StreamRecommendationsTable({ roster }: StreamRecommendationsTabl
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[var(--color-border-subtle)]">
         <div>
           <div className="flex items-center gap-2.5">
-            <span className="px-2.5 py-0.5 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-xs font-bold tracking-wide uppercase flex items-center gap-1.5">
+            <span className="px-2.5 py-0.5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 text-xs font-bold tracking-wide uppercase flex items-center gap-1.5">
               <Compass className="w-3.5 h-3.5" />
               {language === 'hi' ? 'संकाय अनुशंसा' : 'Stream Alignment'}
             </span>
@@ -136,7 +136,7 @@ export function StreamRecommendationsTable({ roster }: StreamRecommendationsTabl
               onClick={() => setStreamFilter(opt)}
               className={`px-3.5 py-1.5 text-xs font-semibold rounded-xl border transition-all cursor-pointer whitespace-nowrap ${
                 streamFilter === opt
-                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                  ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
                   : 'bg-[var(--color-surface-soft)] text-[var(--color-text-secondary)] border-[var(--color-border-subtle)] hover:text-[var(--color-text-primary)]'
               }`}
             >
@@ -153,7 +153,7 @@ export function StreamRecommendationsTable({ roster }: StreamRecommendationsTabl
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={language === 'hi' ? 'नाम या कोड खोजें...' : 'Search student or code...'}
-            className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-[var(--color-surface-soft)] border border-[var(--color-border-subtle)] text-xs text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-indigo-500 transition-all"
+            className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-[var(--color-surface-soft)] border border-[var(--color-border-subtle)] text-xs text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-blue-500 transition-all"
           />
         </div>
       </div>
@@ -215,7 +215,7 @@ export function StreamRecommendationsTable({ roster }: StreamRecommendationsTabl
                 <td className="py-4 px-4 text-right whitespace-nowrap">
                   <Link
                     href={`/teacher/counselling/students/${student.id}`}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--color-surface-soft)] text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10 font-semibold transition-colors border border-[var(--color-border-subtle)] text-xs"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--color-surface-soft)] text-blue-600 dark:text-blue-400 hover:bg-blue-500/10 font-semibold transition-colors border border-[var(--color-border-subtle)] text-xs"
                   >
                     <span>{language === 'hi' ? 'प्रोफ़ाइल' : 'Profile'}</span>
                     <ExternalLink className="w-3.5 h-3.5" />

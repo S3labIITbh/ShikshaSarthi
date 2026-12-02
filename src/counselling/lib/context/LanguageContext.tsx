@@ -77,9 +77,9 @@ const CHANGE_EVENT = 'appLanguageChanged';
 
 function readStoredLanguage(): Language {
   try {
-    return localStorage.getItem(STORAGE_KEY) === 'hi' ? 'hi' : 'en';
+    return localStorage.getItem(STORAGE_KEY) === 'en' ? 'en' : 'hi';
   } catch {
-    return 'en';
+    return 'hi';
   }
 }
 

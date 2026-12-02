@@ -107,7 +107,7 @@ export default function StudentProfilePage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[var(--color-background-main)] font-sans">
+      <div className=" font-sans">
         <Header />
         <div className="max-w-4xl mx-auto p-12 text-center text-[var(--color-text-secondary)]">
           <div className="w-6 h-6 border-2 border-[var(--color-primary)] border-t-transparent rounded-full animate-spin mx-auto mb-2" />
@@ -121,7 +121,7 @@ export default function StudentProfilePage() {
 
   if (!student) {
     return (
-      <div className="min-h-screen bg-[var(--color-background-main)] font-sans antialiased">
+      <div className=" font-sans antialiased">
         <Header />
         <div className="max-w-4xl mx-auto p-12 text-center text-[var(--color-text-secondary)]">
           <p className="text-sm font-medium">
@@ -135,11 +135,12 @@ export default function StudentProfilePage() {
     );
   }
 
-  const formattedDob = new Date(student.dob).toLocaleDateString('en-IN', {
+  // ShikshaSarthi students may not have a counselling profile (date of birth) yet.
+  const formattedDob = student.dob ? new Date(student.dob).toLocaleDateString('en-IN', {
     day: '2-digit',
     month: 'long',
     year: 'numeric',
-  });
+  }) : '—';
 
   const questionnaireData: FormattedQuestionnaireData | null = student.questionnaireResponse
     ? formatQuestionnaireResponse(student.questionnaireResponse.responses, language)
@@ -150,7 +151,7 @@ export default function StudentProfilePage() {
     : null;
 
   return (
-    <div className="min-h-screen bg-[var(--color-background-main)] text-[var(--color-text-primary)] font-sans antialiased pb-16">
+    <div className=" text-[var(--color-text-primary)] font-sans antialiased pb-16">
       <Header />
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
@@ -168,7 +169,7 @@ export default function StudentProfilePage() {
             {student.feedbackStatus !== 'completed' && (
               <Link
                 href={`/teacher/counselling/students/${student.id}/feedback`}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold text-xs shadow-md shadow-indigo-500/20 transition-all cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 text-white font-semibold text-xs shadow-md shadow-blue-500/20 transition-all cursor-pointer"
               >
                 <MessageSquarePlus className="w-4 h-4" />
                 <span>{language === 'hi' ? 'शिक्षक अवलोकन प्रदान करें' : 'Provide Educator Feedback'}</span>
@@ -191,7 +192,7 @@ export default function StudentProfilePage() {
         <div className="bg-[var(--color-surface)] rounded-2xl p-6 sm:p-8 border border-[var(--color-border-subtle)] shadow-xs space-y-6 transition-colors">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 border-b border-[var(--color-border-subtle)] pb-6">
             <div className="flex items-center gap-5">
-              <div className="w-16 h-16 rounded-2xl bg-[var(--color-primary-soft)] text-[var(--color-primary)] flex items-center justify-center text-2xl font-bold border border-indigo-200 dark:border-indigo-800/40 shadow-xs shrink-0 font-[var(--font-heading)]">
+              <div className="w-16 h-16 rounded-2xl bg-[var(--color-primary-soft)] text-[var(--color-primary)] flex items-center justify-center text-2xl font-bold border border-blue-200 dark:border-blue-800/40 shadow-xs shrink-0 font-[var(--font-heading)]">
                 {student.name.charAt(0)}
               </div>
               <div>
@@ -289,7 +290,7 @@ export default function StudentProfilePage() {
         <div className="bg-[var(--color-surface)] rounded-2xl p-6 sm:p-8 border border-[var(--color-border-subtle)] shadow-xs space-y-6 transition-colors">
           <div className="flex items-center justify-between border-b border-[var(--color-border-subtle)] pb-4">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-[var(--color-primary-soft)] text-[var(--color-primary)] flex items-center justify-center border border-indigo-200 dark:border-indigo-800/40">
+              <div className="w-9 h-9 rounded-xl bg-[var(--color-primary-soft)] text-[var(--color-primary)] flex items-center justify-center border border-blue-200 dark:border-blue-800/40">
                 <Compass className="w-4 h-4" />
               </div>
               <div>
@@ -321,7 +322,7 @@ export default function StudentProfilePage() {
                     {questionnaireData.passions.subjects.length > 0 ? (
                       <div className="flex flex-wrap gap-1.5">
                         {questionnaireData.passions.subjects.map((sub, i) => (
-                          <span key={i} className="px-2.5 py-1 rounded-lg bg-[var(--color-primary-soft)] text-[var(--color-primary)] font-semibold text-xs border border-indigo-200 dark:border-indigo-800/40">
+                          <span key={i} className="px-2.5 py-1 rounded-lg bg-[var(--color-primary-soft)] text-[var(--color-primary)] font-semibold text-xs border border-blue-200 dark:border-blue-800/40">
                             {sub}
                           </span>
                         ))}
@@ -411,7 +412,7 @@ export default function StudentProfilePage() {
 
               {/* Category 4: Future Career Aspirations */}
               <div className="p-5 rounded-2xl bg-[var(--color-surface-soft)] border border-[var(--color-border-subtle)] space-y-4">
-                <div className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400 font-bold text-xs uppercase tracking-wider border-b border-[var(--color-border-subtle)] pb-2.5">
+                <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400 font-bold text-xs uppercase tracking-wider border-b border-[var(--color-border-subtle)] pb-2.5">
                   <Target className="w-3.5 h-3.5" />
                   <span>{language === 'hi' ? 'करियर आकांक्षाएं' : 'Career Aspirations'}</span>
                 </div>
@@ -424,7 +425,7 @@ export default function StudentProfilePage() {
                     {questionnaireData.aspirations.careerPaths.length > 0 ? (
                       <div className="flex flex-wrap gap-1.5">
                         {questionnaireData.aspirations.careerPaths.map((cp, i) => (
-                          <span key={i} className="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-semibold text-xs border border-indigo-200 dark:border-indigo-800/60">
+                          <span key={i} className="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-semibold text-xs border border-blue-200 dark:border-blue-800/60">
                             {cp}
                           </span>
                         ))}
@@ -535,10 +536,10 @@ export default function StudentProfilePage() {
                         </div>
 
                         {q.explanation && (
-                          <div className="p-3 rounded-lg bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/60 dark:border-indigo-800/40 text-xs flex items-start gap-2.5">
-                            <Lightbulb className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
+                          <div className="p-3 rounded-lg bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/60 dark:border-blue-800/40 text-xs flex items-start gap-2.5">
+                            <Lightbulb className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
                             <div className="space-y-0.5">
-                              <span className="font-bold text-indigo-700 dark:text-indigo-300">
+                              <span className="font-bold text-blue-700 dark:text-blue-300">
                                 {language === 'hi' ? 'उत्तर की व्याख्या: ' : 'Explanation: '}
                               </span>
                               <p className="text-[var(--color-text-secondary)] leading-relaxed">{q.explanation}</p>
@@ -617,7 +618,7 @@ export default function StudentProfilePage() {
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {getTeacherAreaLabels('tf8', student.teacherFeedback.strongestAreas, language).map((label, i) => (
-                      <span key={i} className="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-semibold border border-indigo-200 dark:border-indigo-800/60">
+                      <span key={i} className="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-semibold border border-blue-200 dark:border-blue-800/60">
                         {label}
                       </span>
                     ))}
@@ -667,7 +668,7 @@ export default function StudentProfilePage() {
               </p>
               <Link
                 href={`/teacher/counselling/students/${student.id}/feedback`}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold text-xs shadow-md shadow-indigo-500/20 transition-all"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 text-white font-semibold text-xs shadow-md shadow-blue-500/20 transition-all"
               >
                 <MessageSquarePlus className="w-4 h-4" />
                 <span>{language === 'hi' ? 'अभी अवलोकन दर्ज करें' : 'Provide Observations Now'}</span>
