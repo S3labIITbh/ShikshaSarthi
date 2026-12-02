@@ -42,6 +42,8 @@ import {
 } from 'lucide-react';
 import axios from 'axios';
 import { getStaffScope, classListQuery } from '@/lib/session';
+import { tr } from '@/lib/tr';
+import { useLanguage } from '@/hooks/useLanguage';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
 
@@ -136,6 +138,7 @@ interface ExamDoc {
 }
 
 const UnitTestMarksPage: React.FC = () => {
+  useLanguage(); // re-render tr() text when the language is switched
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -252,7 +255,7 @@ const UnitTestMarksPage: React.FC = () => {
     } catch (err: any) {
       console.error('Failed to fetch exams:', err);
       toast({
-        title: 'Error loading exams',
+        title: tr("Error loading exams"),
         description: err.response?.data?.errors?.join('; ') || err.response?.data?.message || err.message,
         variant: 'destructive',
       });
@@ -285,7 +288,7 @@ const UnitTestMarksPage: React.FC = () => {
       } catch (err: any) {
         console.error('Failed to fetch exam details:', err);
         toast({
-          title: 'Error loading exam marksheet',
+          title: tr("Error loading exam marksheet"),
           description: err.response?.data?.errors?.join('; ') || err.response?.data?.message || err.message,
           variant: 'destructive',
         });
@@ -313,12 +316,12 @@ const UnitTestMarksPage: React.FC = () => {
 
   // Standard compulsory board subjects list fallback
   const allSubjectColumns: Array<{ key: string; label: string; teacher: string; maxMarks?: number }> = [
-    { key: 'hindi', label: 'Hindi', teacher: '' },
-    { key: 'vocational', label: 'Media / Health', teacher: '' },
-    { key: 'physics', label: 'Physics', teacher: '' },
-    { key: 'chemistry', label: 'Chemistry', teacher: '' },
-    { key: 'streamSubject', label: 'Maths / Bio', teacher: '' },
-    { key: 'english', label: 'English', teacher: '' },
+    { key: 'hindi', label: tr("Hindi"), teacher: '' },
+    { key: 'vocational', label: tr("Media / Health"), teacher: '' },
+    { key: 'physics', label: tr("Physics"), teacher: '' },
+    { key: 'chemistry', label: tr("Chemistry"), teacher: '' },
+    { key: 'streamSubject', label: tr("Maths / Bio"), teacher: '' },
+    { key: 'english', label: tr("English"), teacher: '' },
   ];
 
   // Dynamic subjects list based on current exam's actual configuration
@@ -556,7 +559,7 @@ const UnitTestMarksPage: React.FC = () => {
     const errorCount = Object.keys(validationErrors).length;
     if (errorCount > 0) {
       toast({
-        title: 'Validation Error',
+        title: tr("Validation Error"),
         description: `Cannot save marksheet: ${errorCount} student score(s) exceed the maximum allowed marks (${isSingleSubject ? currentExam.totalMaxMarks : currentExam.maxMarksPerSubject}). Please fix highlighted cells.`,
         variant: 'destructive',
       });
@@ -575,14 +578,14 @@ const UnitTestMarksPage: React.FC = () => {
         setIsDirty(false);
         setValidationErrors({});
         toast({
-          title: 'Marksheet Saved Successfully',
+          title: tr("Marksheet Saved Successfully"),
           description: `All marks, totals, percentages, and summaries recalculated for ${currentExam.examName}.`,
         });
       }
     } catch (err: any) {
       console.error('Failed to save marksheet:', err);
       toast({
-        title: 'Save Failed',
+        title: tr("Save Failed"),
         description: err.response?.data?.errors?.join('; ') || err.response?.data?.message || err.message,
         variant: 'destructive',
       });
@@ -608,7 +611,7 @@ const UnitTestMarksPage: React.FC = () => {
   // Create new assessment (Dual-mode: Single-Subject Class Test vs Term Exam)
   const handleCreateExam = async () => {
     if (!newExamName.trim()) {
-      toast({ title: 'Validation error', description: 'Assessment name is required', variant: 'destructive' });
+      toast({ title: tr("Validation error"), description: tr("Assessment name is required"), variant: 'destructive' });
       return;
     }
 
@@ -616,7 +619,7 @@ const UnitTestMarksPage: React.FC = () => {
     const effectiveTotalMax = isSingle ? Number(newMaxMarks) : Number(newTotalMaxMarks);
     const selectedClassDoc = availableClasses.find((c) => c.classId === selectedClassId);
     if (!selectedClassDoc) {
-      toast({ title: 'Select a class', description: 'Choose one of your classes before creating an assessment.', variant: 'destructive' });
+      toast({ title: tr("Select a class"), description: tr("Choose one of your classes before creating an assessment."), variant: 'destructive' });
       return;
     }
     const targetClassId = selectedClassDoc.classId;
@@ -652,7 +655,7 @@ const UnitTestMarksPage: React.FC = () => {
     } catch (err: any) {
       console.error('Error creating assessment:', err);
       toast({
-        title: 'Failed to create assessment',
+        title: tr("Failed to create assessment"),
         description: err.response?.data?.errors?.join('; ') || err.response?.data?.message || err.message,
         variant: 'destructive',
       });
@@ -664,7 +667,7 @@ const UnitTestMarksPage: React.FC = () => {
   // Add Student Row
   const handleAddStudent = async () => {
     if (!newRollNo.trim() || !newStudentName.trim()) {
-      toast({ title: 'Validation error', description: 'Roll No and Student Name are required', variant: 'destructive' });
+      toast({ title: tr("Validation error"), description: tr("Roll No and Student Name are required"), variant: 'destructive' });
       return;
     }
 
@@ -685,13 +688,13 @@ const UnitTestMarksPage: React.FC = () => {
         setNewRollNo('');
         setNewStudentName('');
         toast({
-          title: 'Student Added',
+          title: tr("Student Added"),
           description: `${newStudentName} added to marksheet.`,
         });
       }
     } catch (err: any) {
       toast({
-        title: 'Failed to add student',
+        title: tr("Failed to add student"),
         description: err.response?.data?.errors?.join('; ') || err.response?.data?.message || err.message,
         variant: 'destructive',
       });
@@ -713,13 +716,13 @@ const UnitTestMarksPage: React.FC = () => {
         setCurrentExam(res.data.data);
         setScores(res.data.data.studentScores);
         toast({
-          title: 'Student Removed',
+          title: tr("Student Removed"),
           description: `${studentName} removed from marksheet.`,
         });
       }
     } catch (err: any) {
       toast({
-        title: 'Delete Failed',
+        title: tr("Delete Failed"),
         description: err.response?.data?.errors?.join('; ') || err.response?.data?.message || err.message,
         variant: 'destructive',
       });
@@ -794,13 +797,13 @@ const UnitTestMarksPage: React.FC = () => {
   }, [scores]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950">
+    <div className="glass-page-bg flex flex-col min-h-screen">
       <Header />
 
-      <main className="flex-1 w-full max-w-[1536px] mx-auto px-3 sm:px-6 py-6">
+      <main className="flex-1 w-full edu-container py-6 md:py-8">
         {/* Navigation & Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 mb-6">
+          <div className="flex items-start gap-3 min-w-0">
             <Button
               variant="outline"
               size="icon"
@@ -810,27 +813,24 @@ const UnitTestMarksPage: React.FC = () => {
               <ArrowLeft className="h-5 w-5" />
             </Button>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-                  Marksheet & Assessment Manager
-                </h1>
-                <Badge className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium">
-                  Direct Entry Mode
-                </Badge>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-slate-100">
+                  {tr("Marksheet & Assessment Manager")}</h1>
+                <Badge className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium whitespace-nowrap">
+                  {tr("Direct Entry Mode")}</Badge>
               </div>
               <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                {selectedClassDoc ? `Class ${selectedClassDoc.className}${selectedClassDoc.section ? `-${selectedClassDoc.section}` : ''}` : ''}{currentExam?.academicYear ? ` • Academic Year ${currentExam.academicYear}` : ''} • Store & evaluate marks directly with live validation
-              </p>
+                {selectedClassDoc ? `${tr('Class')} ${selectedClassDoc.className}${selectedClassDoc.section ? `-${selectedClassDoc.section}` : ''}` : ''}{currentExam?.academicYear ? ` • ${tr('Academic Year')} ${currentExam.academicYear}` : ''} {tr(" • Store & evaluate marks directly with live validation")}</p>
             </div>
           </div>
 
           {/* Top Level Quick Actions & Class Switcher */}
-          <div className="flex items-center flex-wrap gap-2.5">
+          <div className="flex items-center flex-wrap gap-2.5 xl:justify-end">
             {/* Multi-Class Switcher */}
-            <div className="flex items-center gap-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 px-3 py-1.5 rounded-xl shadow-xs">
-              <School className="h-4 w-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-              <div className="flex flex-col">
-                <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Class Cohort</span>
+            <div className="flex items-center gap-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 px-3 py-1.5 rounded-xl shadow-xs max-w-full min-w-0">
+              <School className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" />
+              <div className="flex flex-col min-w-0">
+                <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400">{tr("Class Cohort")}</span>
                 <select
                   value={selectedClassId}
                   onChange={(e) => {
@@ -838,12 +838,11 @@ const UnitTestMarksPage: React.FC = () => {
                     setSelectedClassId(newClassId);
                     setSearchParams({ classId: newClassId });
                   }}
-                  className="bg-transparent text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 outline-none cursor-pointer pr-1"
+                  className="bg-transparent text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 outline-none cursor-pointer pr-1 max-w-full truncate"
                 >
                   {availableClasses.map((c) => (
                     <option key={c.classId} value={c.classId} className="dark:bg-slate-900 text-slate-900 dark:text-slate-100">
-                      Class {c.className}{c.section ? `-${c.section}` : ''} {c.subject ? `· ${c.subject}` : ''} • {c.students?.length || 0} St.
-                    </option>
+                      {tr("Class ")}{c.className}{c.section ? `-${c.section}` : ''} {c.subject ? `· ${c.subject}` : ''} • {c.students?.length || 0} {tr(" St.")}</option>
                   ))}
                 </select>
               </div>
@@ -852,11 +851,10 @@ const UnitTestMarksPage: React.FC = () => {
             <Button
               variant="outline"
               onClick={() => navigate(`/teacher/class-analytics?classId=${selectedClassId}`)}
-              className="gap-2 border-indigo-600 text-indigo-700 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 rounded-xl"
+              className="gap-2 border-blue-600 text-blue-700 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/50 rounded-xl"
             >
               <Compass className="h-4 w-4" />
-              Spider Radar & Analytics
-            </Button>
+              {tr("Spider Radar & Analytics")}</Button>
 
             <Button
               variant="outline"
@@ -864,8 +862,7 @@ const UnitTestMarksPage: React.FC = () => {
               className="gap-2 border-emerald-600 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-xl"
             >
               <Download className="h-4 w-4" />
-              Export Excel (.xlsx)
-            </Button>
+              {tr("Export Excel (.xlsx)")}</Button>
 
             <Button
               onClick={handleSaveMarks}
@@ -881,7 +878,7 @@ const UnitTestMarksPage: React.FC = () => {
               ) : (
                 <Save className="h-4 w-4" />
               )}
-              {isDirty ? 'Save Unsaved Changes' : 'Marksheet Saved'}
+              {isDirty ? tr("Save Unsaved Changes") : tr("Marksheet Saved")}
             </Button>
           </div>
         </div>
@@ -891,17 +888,14 @@ const UnitTestMarksPage: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 border-b border-slate-100 dark:border-slate-800 pb-3">
             <div>
               <div className="flex items-center gap-2">
-                <Calendar className="h-4 w-4 text-indigo-600" />
+                <Calendar className="h-4 w-4 text-blue-600" />
                 <h3 className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
-                  Select Assessment or Create New Test
-                </h3>
+                  {tr("Select Assessment or Create New Test")}</h3>
                 <Badge variant="outline" className="text-xs font-mono ml-1">
-                  {exams.length} Total
-                </Badge>
+                  {exams.length} {tr(" Total")}</Badge>
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                Switch between School Term Exams (all 5 board subjects) and Subject Class Tests (single subject evaluation)
-              </p>
+                {tr("Switch between School Term Exams (all 5 board subjects) and Subject Class Tests (single subject evaluation)")}</p>
             </div>
 
             <div className="flex items-center gap-2">
@@ -916,11 +910,10 @@ const UnitTestMarksPage: React.FC = () => {
                   setNewExamName('Physics Class Test 1 (Oct-26)');
                   setCreateModalOpen(true);
                 }}
-                className="text-indigo-600 border-indigo-300 hover:bg-indigo-50 dark:border-indigo-800 dark:hover:bg-indigo-950/40 text-xs font-semibold rounded-xl gap-1.5 h-9 px-3"
+                className="text-blue-600 border-blue-300 hover:bg-blue-50 dark:border-blue-800 dark:hover:bg-blue-950/40 text-xs font-semibold rounded-xl gap-1.5 h-9 px-3"
               >
                 <Plus className="h-4 w-4" />
-                Create Class Test
-              </Button>
+                {tr("Create Class Test")}</Button>
               <Button
                 size="sm"
                 onClick={() => {
@@ -931,21 +924,20 @@ const UnitTestMarksPage: React.FC = () => {
                   setNewExamName(`Class ${selectedClassDoc?.className || ''} – Unit Test`);
                   setCreateModalOpen(true);
                 }}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl gap-1.5 h-9 px-3 shadow-xs"
+                className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl gap-1.5 h-9 px-3 shadow-xs"
               >
                 <Plus className="h-4 w-4" />
-                Create Term Exam
-              </Button>
+                {tr("Create Term Exam")}</Button>
             </div>
           </div>
 
           {/* Filter View Selector */}
           <div className="flex items-center gap-2 mb-3 flex-wrap">
-            <span className="text-xs font-medium text-slate-500">Filter View:</span>
+            <span className="text-xs font-medium text-slate-500">{tr("Filter View:")}</span>
             {[
-              { id: 'all', label: `All Assessments (${exams.length})` },
-              { id: 'term', label: `🏫 Term Exams (${exams.filter(e => e.examType !== 'class_test' && e.subjectScope !== 'single_subject' && (!e.subjects || e.subjects.length > 1)).length})` },
-              { id: 'class_test', label: `📝 Subject Class Tests (${exams.filter(e => e.examType === 'class_test' || e.subjectScope === 'single_subject' || e.subjects?.length === 1).length})` },
+              { id: 'all', label: `${tr('All Assessments (')}${exams.length})` },
+              { id: 'term', label: `${tr('🏫 Term Exams (')}${exams.filter(e => e.examType !== 'class_test' && e.subjectScope !== 'single_subject' && (!e.subjects || e.subjects.length > 1)).length})` },
+              { id: 'class_test', label: `${tr('📝 Subject Class Tests (')}${exams.filter(e => e.examType === 'class_test' || e.subjectScope === 'single_subject' || e.subjects?.length === 1).length})` },
             ].map((f) => (
               <button
                 key={f.id}
@@ -956,7 +948,7 @@ const UnitTestMarksPage: React.FC = () => {
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400'
                 }`}
               >
-                {f.label}
+                {tr(f.label)}
               </button>
             ))}
           </div>
@@ -982,24 +974,23 @@ const UnitTestMarksPage: React.FC = () => {
                   }}
                   className={`p-3.5 rounded-xl text-left border transition-all flex flex-col justify-between ${
                     isActive
-                      ? 'bg-indigo-50/80 border-indigo-600 dark:bg-indigo-950/40 dark:border-indigo-500 shadow-md ring-2 ring-indigo-500/20'
+                      ? 'bg-blue-50/80 border-blue-600 dark:bg-blue-950/40 dark:border-blue-500 shadow-md ring-2 ring-blue-500/20'
                       : 'bg-white hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800/80 border-slate-200 dark:border-slate-800'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <div className="flex items-center gap-2">
-                      <div className={`p-1.5 rounded-lg ${isActive ? 'bg-indigo-600 text-white' : isClassTest ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300' : 'bg-slate-100 text-indigo-600 dark:bg-slate-800 dark:text-indigo-400'}`}>
+                      <div className={`p-1.5 rounded-lg ${isActive ? 'bg-blue-600 text-white' : isClassTest ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300' : 'bg-slate-100 text-blue-600 dark:bg-slate-800 dark:text-blue-400'}`}>
                         {isClassTest ? <BookOpen className="h-4 w-4" /> : <FileSpreadsheet className="h-4 w-4" />}
                       </div>
-                      <span className={`text-[11px] font-bold uppercase tracking-wider ${isClassTest ? 'text-amber-700 dark:text-amber-300' : 'text-indigo-700 dark:text-indigo-400'}`}>
-                        {isClassTest ? 'Class Test' : 'Term Exam'}
+                      <span className={`text-[11px] font-bold uppercase tracking-wider ${isClassTest ? 'text-amber-700 dark:text-amber-300' : 'text-blue-700 dark:text-blue-400'}`}>
+                        {isClassTest ? tr("Class Test") : tr("Term Exam")}
                       </span>
                     </div>
                     {isActive && (
-                      <span className="flex items-center gap-1 text-[11px] font-bold text-indigo-600 dark:text-indigo-400">
+                      <span className="flex items-center gap-1 text-[11px] font-bold text-blue-600 dark:text-blue-400">
                         <CheckCircle2 className="h-3.5 w-3.5" />
-                        Active
-                      </span>
+                        {tr("Active")}</span>
                     )}
                   </div>
 
@@ -1008,8 +999,8 @@ const UnitTestMarksPage: React.FC = () => {
                   </h4>
 
                   <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mt-2 pt-2 border-t border-slate-100 dark:border-slate-800/60">
-                    <span>{isClassTest ? (ex.subjects?.[0]?.name || 'Single Subject') : '5 Board Subjects'}</span>
-                    <span className="font-mono font-semibold text-slate-700 dark:text-slate-300">Max: {ex.totalMaxMarks}</span>
+                    <span>{isClassTest ? (ex.subjects?.[0]?.name || tr("Single Subject")) : tr("5 Board Subjects")}</span>
+                    <span className="font-mono font-semibold text-slate-700 dark:text-slate-300">{tr("Max: ")}{ex.totalMaxMarks}</span>
                   </div>
                 </button>
               );
@@ -1018,42 +1009,40 @@ const UnitTestMarksPage: React.FC = () => {
         </div>
 
         {/* ACTIVE ASSESSMENT CONTEXT RIBBON */}
-        <div className="bg-gradient-to-r from-indigo-50/90 via-white to-emerald-50/60 dark:from-indigo-950/25 dark:via-slate-900 dark:to-emerald-950/15 rounded-2xl border border-indigo-100 dark:border-indigo-950/80 p-4 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
+        <div className="bg-gradient-to-r from-blue-50/90 via-white to-emerald-50/60 dark:from-blue-950/25 dark:via-slate-900 dark:to-emerald-950/15 rounded-2xl border border-blue-100 dark:border-blue-950/80 p-4 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
           <div>
             <div className="flex items-center flex-wrap gap-2">
               <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-                {currentExam?.examName || 'Assessment Marksheet'}
+                {currentExam?.examName || tr("Assessment Marksheet")}
               </h2>
-              <Badge className={isSingleSubject ? 'bg-amber-600 text-white' : 'bg-indigo-600 text-white'}>
-                {isSingleSubject ? `Class Test: ${singleSubjectName}` : 'Consolidated Term Exam'}
+              <Badge className={isSingleSubject ? 'bg-amber-600 text-white' : 'bg-blue-600 text-white'}>
+                {isSingleSubject ? `Class Test: ${singleSubjectName}` : tr("Consolidated Term Exam")}
               </Badge>
               {isSingleSubject && (
                 <Badge variant="outline" className="text-amber-700 border-amber-300 dark:text-amber-300">
-                  Teacher: {currentExam?.subjects?.[0]?.teacher || 'Subject Teacher'}
+                  {tr("Teacher: ")}{currentExam?.subjects?.[0]?.teacher || tr("Subject Teacher")}
                 </Badge>
               )}
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 flex items-center flex-wrap gap-3">
-              <span><strong>Cohort:</strong> Class {selectedClassDoc ? `${selectedClassDoc.className}${selectedClassDoc.section ? `-${selectedClassDoc.section}` : ''}` : ''} ({scores.length} Students)</span>
+              <span><strong>{tr("Cohort:")}</strong> {tr(" Class ")}{selectedClassDoc ? `${selectedClassDoc.className}${selectedClassDoc.section ? `-${selectedClassDoc.section}` : ''}` : ''} ({scores.length} {tr(" Students)")}</span>
               <span>•</span>
-              <span><strong>Scope:</strong> {isSingleSubject ? `1 Subject (${singleSubjectName})` : '5 Board Compulsory Subjects'}</span>
+              <span><strong>{tr("Scope:")}</strong> {isSingleSubject ? `1 Subject (${singleSubjectName})` : tr("5 Board Compulsory Subjects")}</span>
               <span>•</span>
-              {currentExam && <span><strong>Max Marks:</strong> {currentExam.totalMaxMarks} ({isSingleSubject ? `${currentExam.totalMaxMarks} Total` : `${currentExam.maxMarksPerSubject} per subject`})</span>}
+              {currentExam && <span><strong>{tr("Max Marks:")}</strong> {currentExam.totalMaxMarks} ({isSingleSubject ? `${currentExam.totalMaxMarks} ${tr('Total')}` : `${currentExam.maxMarksPerSubject} ${tr('per subject')}`})</span>}
               <span>•</span>
-              <span><strong>Passing Cutoff:</strong> 33% ({Math.ceil((currentExam?.maxMarksPerSubject || 20) * 0.33)} marks)</span>
+              <span><strong>{tr("Passing Cutoff:")}</strong> 33% ({Math.ceil((currentExam?.maxMarksPerSubject || 20) * 0.33)} {tr(" marks)")}</span>
             </p>
           </div>
 
           <div className="flex items-center gap-2 self-start md:self-auto">
             {Object.keys(validationErrors).length > 0 && (
               <Badge variant="destructive" className="animate-bounce">
-                ⚠️ {Object.keys(validationErrors).length} Invalid Marks
-              </Badge>
+                ⚠️ {Object.keys(validationErrors).length} {tr(" Invalid Marks")}</Badge>
             )}
             {isDirty && (
               <Badge className="bg-amber-500 hover:bg-amber-600 text-white animate-pulse">
-                ● Unsaved Changes (Ctrl+S)
-              </Badge>
+                {tr("● Unsaved Changes (Ctrl+S)")}</Badge>
             )}
           </div>
         </div>
@@ -1063,11 +1052,11 @@ const UnitTestMarksPage: React.FC = () => {
           <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-sm rounded-xl hover:shadow-md transition-all">
             <CardContent className="p-4 flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-slate-500">Total Enrolled</p>
+                <p className="text-xs font-medium text-slate-500">{tr("Total Enrolled")}</p>
                 <p className="text-2xl font-bold font-mono text-slate-900 dark:text-slate-100 mt-1">
                   {liveStats.total}
                 </p>
-                <span className="text-[10px] text-slate-400">Class {selectedClassDoc?.className || ''} cohort</span>
+                <span className="text-[10px] text-slate-400">{tr("Class ")}{selectedClassDoc?.className || ''} {tr(" cohort")}</span>
               </div>
               <div className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600">
                 <Users className="h-5 w-5" />
@@ -1078,9 +1067,9 @@ const UnitTestMarksPage: React.FC = () => {
           <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-sm rounded-xl hover:shadow-md transition-all">
             <CardContent className="p-4 flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-slate-500">Proficient / Passed</p>
+                <p className="text-xs font-medium text-slate-500">{tr("Proficient / Passed")}</p>
                 <p className="text-2xl font-bold font-mono text-emerald-600 mt-1">{liveStats.passed}</p>
-                <span className="text-[10px] text-emerald-600/80 font-medium">Benchmark cleared</span>
+                <span className="text-[10px] text-emerald-600/80 font-medium">{tr("Benchmark cleared")}</span>
               </div>
               <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600">
                 <CheckCircle2 className="h-5 w-5" />
@@ -1091,9 +1080,9 @@ const UnitTestMarksPage: React.FC = () => {
           <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-sm rounded-xl hover:shadow-md transition-all">
             <CardContent className="p-4 flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-slate-500">Action Needed</p>
+                <p className="text-xs font-medium text-slate-500">{tr("Action Needed")}</p>
                 <p className="text-2xl font-bold font-mono text-amber-600 mt-1">{liveStats.failed}</p>
-                <span className="text-[10px] text-amber-600/90 font-medium">Support required</span>
+                <span className="text-[10px] text-amber-600/90 font-medium">{tr("Support required")}</span>
               </div>
               <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600">
                 <AlertTriangle className="h-5 w-5" />
@@ -1104,11 +1093,11 @@ const UnitTestMarksPage: React.FC = () => {
           <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-sm rounded-xl hover:shadow-md transition-all">
             <CardContent className="p-4 flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-slate-500">Pass Rate (%)</p>
-                <p className="text-2xl font-bold font-mono text-indigo-600 mt-1">{liveStats.passRate}%</p>
-                <span className="text-[10px] text-slate-400">Class threshold</span>
+                <p className="text-xs font-medium text-slate-500">{tr("Pass Rate (%)")}</p>
+                <p className="text-2xl font-bold font-mono text-blue-600 mt-1">{liveStats.passRate}%</p>
+                <span className="text-[10px] text-slate-400">{tr("Class threshold")}</span>
               </div>
-              <div className="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600">
+              <div className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600">
                 <TrendingUp className="h-5 w-5" />
               </div>
             </CardContent>
@@ -1117,11 +1106,11 @@ const UnitTestMarksPage: React.FC = () => {
           <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-sm rounded-xl hover:shadow-md transition-all">
             <CardContent className="p-4 flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-slate-500">Class Average</p>
+                <p className="text-xs font-medium text-slate-500">{tr("Class Average")}</p>
                 <p className="text-2xl font-bold font-mono text-purple-600 mt-1">
                   {liveStats.avgScore}
                 </p>
-                <span className="text-[10px] text-slate-400">Out of {currentExam?.totalMaxMarks || 100}</span>
+                <span className="text-[10px] text-slate-400">{tr("Out of ")}{currentExam?.totalMaxMarks || 100}</span>
               </div>
               <div className="p-2.5 rounded-xl bg-purple-50 dark:bg-purple-950/50 text-purple-600">
                 <BarChart3 className="h-5 w-5" />
@@ -1132,11 +1121,11 @@ const UnitTestMarksPage: React.FC = () => {
           <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-sm rounded-xl hover:shadow-md transition-all">
             <CardContent className="p-4 flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-slate-500">Top Benchmark</p>
+                <p className="text-xs font-medium text-slate-500">{tr("Top Benchmark")}</p>
                 <p className="text-2xl font-bold font-mono text-amber-600 mt-1">
                   {liveStats.highestScore}
                 </p>
-                <span className="text-[10px] text-slate-400">Highest score</span>
+                <span className="text-[10px] text-slate-400">{tr("Highest score")}</span>
               </div>
               <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600">
                 <Award className="h-5 w-5" />
@@ -1146,7 +1135,7 @@ const UnitTestMarksPage: React.FC = () => {
         </div>
 
         {/* TEACHER QUICK GUIDE (COLLAPSIBLE / INTUITIVE) */}
-        <div className="bg-gradient-to-r from-blue-50/90 to-indigo-50/90 dark:from-slate-800/90 dark:to-indigo-950/50 border border-blue-200/80 dark:border-indigo-800/60 rounded-2xl p-4 shadow-xs">
+        <div className="bg-gradient-to-r from-blue-50/90 to-blue-50/90 dark:from-slate-800/90 dark:to-blue-950/50 border border-blue-200/80 dark:border-blue-800/60 rounded-2xl p-4 shadow-xs">
           <div
             className="flex items-center justify-between cursor-pointer select-none"
             onClick={() => setShowQuickGuide(!showQuickGuide)}
@@ -1157,45 +1146,39 @@ const UnitTestMarksPage: React.FC = () => {
               </div>
               <div>
                 <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                  Teacher Guide: How to Enter Marks & Manage Students
-                  <Badge variant="outline" className="text-[10px] bg-white dark:bg-slate-800 border-blue-300 text-blue-700 dark:text-blue-300 font-semibold">
-                    Easy 4-Step Flow
-                  </Badge>
+                  {tr("Teacher Guide: How to Enter Marks & Manage Students")}<Badge variant="outline" className="text-[10px] bg-white dark:bg-slate-800 border-blue-300 text-blue-700 dark:text-blue-300 font-semibold">
+                    {tr("Easy 4-Step Flow")}</Badge>
                 </h3>
                 <p className="text-xs text-slate-600 dark:text-slate-400">
-                  {showQuickGuide ? 'Click to minimize guide' : 'Click to view simple 4-step grading & student management instructions'}
+                  {showQuickGuide ? tr("Click to minimize guide") : tr("Click to view simple 4-step grading & student management instructions")}
                 </p>
               </div>
             </div>
             <Button variant="ghost" size="sm" className="h-8 text-xs text-blue-700 dark:text-blue-300 gap-1 font-semibold hover:bg-blue-100/50 dark:hover:bg-slate-700/50">
-              {showQuickGuide ? 'Hide Guide' : 'Show Instructions'}
+              {showQuickGuide ? tr("Hide Guide") : tr("Show Instructions")}
               {showQuickGuide ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
             </Button>
           </div>
 
           {showQuickGuide && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-3.5 pt-3.5 border-t border-blue-200/60 dark:border-indigo-800/40 text-xs animate-in fade-in duration-200">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-3.5 pt-3.5 border-t border-blue-200/60 dark:border-blue-800/40 text-xs animate-in fade-in duration-200">
               <div className="bg-white/90 dark:bg-slate-900/80 p-3 rounded-xl border border-blue-100 dark:border-slate-800 shadow-xs flex flex-col justify-between">
                 <div>
                   <span className="font-bold text-blue-700 dark:text-blue-400 text-xs flex items-center gap-1.5 mb-1.5">
                     <span className="h-5 w-5 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 flex items-center justify-center text-[11px] font-bold">1</span>
-                    Choose Assessment
-                  </span>
+                    {tr("Choose Assessment")}</span>
                   <p className="text-slate-600 dark:text-slate-400 text-[11px] leading-relaxed">
-                    Select a Term Exam from cards above (e.g. Sept Quarterly), or click <strong>+ Create Class Test</strong> for a quick single-subject test.
-                  </p>
+                    {tr("Select a Term Exam from cards above (e.g. Sept Quarterly), or click ")}<strong>{tr("+ Create Class Test")}</strong> {tr(" for a quick single-subject test.")}</p>
                 </div>
               </div>
 
               <div className="bg-white/90 dark:bg-slate-900/80 p-3 rounded-xl border border-blue-100 dark:border-slate-800 shadow-xs flex flex-col justify-between">
                 <div>
-                  <span className="font-bold text-indigo-700 dark:text-indigo-400 text-xs flex items-center gap-1.5 mb-1.5">
-                    <span className="h-5 w-5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 flex items-center justify-center text-[11px] font-bold">2</span>
-                    Select Your Subject
-                  </span>
+                  <span className="font-bold text-blue-700 dark:text-blue-400 text-xs flex items-center gap-1.5 mb-1.5">
+                    <span className="h-5 w-5 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 flex items-center justify-center text-[11px] font-bold">2</span>
+                    {tr("Select Your Subject")}</span>
                   <p className="text-slate-600 dark:text-slate-400 text-[11px] leading-relaxed">
-                    Under <strong>Fast Marks Entry</strong>, click your subject (e.g. <em>Physics</em>) to isolate just your column for rapid, distraction-free entry.
-                  </p>
+                    {tr("Under ")}<strong>{tr("Fast Marks Entry")}</strong>{tr(", click your subject (e.g. ")}<em>{tr("Physics")}</em>{tr(") to isolate just your column for rapid, distraction-free entry.")}</p>
                 </div>
               </div>
 
@@ -1203,11 +1186,9 @@ const UnitTestMarksPage: React.FC = () => {
                 <div>
                   <span className="font-bold text-emerald-700 dark:text-emerald-400 text-xs flex items-center gap-1.5 mb-1.5">
                     <span className="h-5 w-5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 flex items-center justify-center text-[11px] font-bold">3</span>
-                    Type & Jump Row
-                  </span>
+                    {tr("Type & Jump Row")}</span>
                   <p className="text-slate-600 dark:text-slate-400 text-[11px] leading-relaxed">
-                    Click any score box and type. Press <kbd className="bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded border border-slate-300 dark:border-slate-700 text-[10px] font-mono font-bold">Enter</kbd> or <kbd className="bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded border border-slate-300 dark:border-slate-700 text-[10px] font-mono font-bold">↓</kbd> to jump straight down to the next student.
-                  </p>
+                    {tr("Click any score box and type. Press ")}<kbd className="bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded border border-slate-300 dark:border-slate-700 text-[10px] font-mono font-bold">{tr("Enter")}</kbd> {tr(" or ")}<kbd className="bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded border border-slate-300 dark:border-slate-700 text-[10px] font-mono font-bold">↓</kbd> {tr(" to jump straight down to the next student.")}</p>
                 </div>
               </div>
 
@@ -1215,11 +1196,9 @@ const UnitTestMarksPage: React.FC = () => {
                 <div>
                   <span className="font-bold text-purple-700 dark:text-purple-400 text-xs flex items-center gap-1.5 mb-1.5">
                     <span className="h-5 w-5 rounded-full bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 flex items-center justify-center text-[11px] font-bold">4</span>
-                    Save & Add Students
-                  </span>
+                    {tr("Save & Add Students")}</span>
                   <p className="text-slate-600 dark:text-slate-400 text-[11px] leading-relaxed">
-                    Press <kbd className="bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded border border-slate-300 dark:border-slate-700 text-[10px] font-mono font-bold">Ctrl+S</kbd> or click <strong>Save Marksheet</strong>. Need to add a student? Click <strong>+ Add Student</strong> anytime!
-                  </p>
+                    {tr("Press ")}<kbd className="bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded border border-slate-300 dark:border-slate-700 text-[10px] font-mono font-bold">{tr("Ctrl+S")}</kbd> {tr(" or click ")}<strong>{tr("Save Marksheet")}</strong>{tr(". Need to add a student? Click ")}<strong>{tr("+ Add Student")}</strong> {tr(" anytime!")}</p>
                 </div>
               </div>
             </div>
@@ -1230,15 +1209,13 @@ const UnitTestMarksPage: React.FC = () => {
         <Tabs defaultValue="marksheet" className="space-y-4">
           <div className="flex flex-col gap-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <TabsList className="bg-slate-200/70 dark:bg-slate-800 p-1 rounded-xl">
-                <TabsTrigger value="marksheet" className="rounded-lg gap-2 text-sm font-medium">
+              <TabsList className="bg-slate-200/70 dark:bg-slate-800 p-1 rounded-xl h-auto flex flex-wrap justify-start max-w-full">
+                <TabsTrigger value="marksheet" className="rounded-lg gap-2 text-sm font-medium whitespace-normal text-left">
                   <FileSpreadsheet className="h-4 w-4" />
-                  Marksheet Entry Grid ({scores.length} Students)
-                </TabsTrigger>
-                <TabsTrigger value="summary" className="rounded-lg gap-2 text-sm font-medium">
+                  {tr("Marksheet Entry Grid (")}{scores.length} {tr(" Students)")}</TabsTrigger>
+                <TabsTrigger value="summary" className="rounded-lg gap-2 text-sm font-medium whitespace-normal text-left">
                   <Award className="h-4 w-4" />
-                  Subjectwise Analysis & Teachers Summary
-                </TabsTrigger>
+                  {tr("Subjectwise Analysis & Teachers Summary")}</TabsTrigger>
               </TabsList>
             </div>
 
@@ -1249,7 +1226,7 @@ const UnitTestMarksPage: React.FC = () => {
                 <div className="relative w-56">
                   <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                   <Input
-                    placeholder="Search name or roll..."
+                    placeholder={tr("Search name or roll...")}
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     className="pl-9 h-9 rounded-xl text-sm"
@@ -1260,12 +1237,12 @@ const UnitTestMarksPage: React.FC = () => {
                 {isSeniorSecondary && (
                   <Select value={streamFilter} onValueChange={setStreamFilter}>
                     <SelectTrigger className="w-36 h-9 rounded-xl text-xs font-medium">
-                      <SelectValue placeholder="Stream" />
+                      <SelectValue placeholder={tr("Stream")} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">All Streams</SelectItem>
-                      <SelectItem value="Maths">PCM (Maths)</SelectItem>
-                      <SelectItem value="Biology">PCB (Biology)</SelectItem>
+                      <SelectItem value="all">{tr("All Streams")}</SelectItem>
+                      <SelectItem value="Maths">{tr("PCM (Maths)")}</SelectItem>
+                      <SelectItem value="Biology">{tr("PCB (Biology)")}</SelectItem>
                     </SelectContent>
                   </Select>
                 )}
@@ -1273,12 +1250,12 @@ const UnitTestMarksPage: React.FC = () => {
                 {/* Result */}
                 <Select value={resultFilter} onValueChange={setResultFilter}>
                   <SelectTrigger className="w-36 h-9 rounded-xl text-xs font-medium">
-                    <SelectValue placeholder="Status Filter" />
+                    <SelectValue placeholder={tr("Status Filter")} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All Status</SelectItem>
-                    <SelectItem value="pass">Proficient / Passed</SelectItem>
-                    <SelectItem value="fail">Action Needed Only</SelectItem>
+                    <SelectItem value="all">{tr("All Status")}</SelectItem>
+                    <SelectItem value="pass">{tr("Proficient / Passed")}</SelectItem>
+                    <SelectItem value="fail">{tr("Action Needed Only")}</SelectItem>
                   </SelectContent>
                 </Select>
 
@@ -1288,24 +1265,22 @@ const UnitTestMarksPage: React.FC = () => {
                   className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 rounded-xl h-9 text-xs font-semibold shadow-xs"
                 >
                   <UserPlus className="h-3.5 w-3.5" />
-                  + Add Student
-                </Button>
+                  {tr("+ Add Student")}</Button>
               </div>
 
               {/* Subject Fast-Entry Selector (Only for Multi-Subject Exams) */}
               {!isSingleSubject && (
                 <div className="flex items-center gap-1.5 flex-wrap bg-slate-100 dark:bg-slate-800/60 p-1.5 rounded-xl border border-slate-200 dark:border-slate-700/60">
                   <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 px-1">
-                    Fast Marks Entry:
-                  </span>
+                    {tr("Fast Marks Entry:")}</span>
                   {[
-                    { key: 'all', label: '📊 All 5 Subjects' },
-                    { key: 'physics', label: '⚛️ Physics' },
-                    { key: 'chemistry', label: '🧪 Chemistry' },
-                    { key: 'streamSubject', label: '📐 Maths / Bio' },
-                    { key: 'hindi', label: '📖 Hindi' },
-                    { key: 'vocational', label: '💼 Vocational' },
-                    { key: 'english', label: '📝 English' },
+                    { key: 'all', label: tr("📊 All 5 Subjects") },
+                    { key: 'physics', label: tr("⚛️ Physics") },
+                    { key: 'chemistry', label: tr("🧪 Chemistry") },
+                    { key: 'streamSubject', label: tr("📐 Maths / Bio") },
+                    { key: 'hindi', label: tr("📖 Hindi") },
+                    { key: 'vocational', label: tr("💼 Vocational") },
+                    { key: 'english', label: tr("📝 English") },
                   ].map((sub) => (
                     <Button
                       key={sub.key}
@@ -1314,7 +1289,7 @@ const UnitTestMarksPage: React.FC = () => {
                       onClick={() => setSubjectFocus(sub.key)}
                       className={`h-7 px-2.5 text-xs rounded-lg transition-all ${
                         subjectFocus === sub.key
-                          ? 'bg-indigo-600 text-white font-bold shadow-xs'
+                          ? 'bg-blue-600 text-white font-bold shadow-xs'
                           : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                       }`}
                     >
@@ -1333,13 +1308,13 @@ const UnitTestMarksPage: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <div>
                     <CardTitle className="text-base font-bold flex items-center gap-2">
-                      <span>{currentExam?.examName || 'Assessment Marksheet'}</span>
+                      <span>{currentExam?.examName || tr("Assessment Marksheet")}</span>
                       <span className="text-xs font-normal text-slate-500">
                         {isSingleSubject
                           ? `(Single-Subject Class Test • Max: ${currentExam?.totalMaxMarks})`
                           : isFocusedSingleView
                           ? `(Focused Entry: ${activeFocusSubjectName} • Max: ${currentExam?.maxMarksPerSubject || 20})`
-                          : `(Max marks per subject: ${currentExam?.maxMarksPerSubject || 20} • Total: ${currentExam?.totalMaxMarks || 100})`}
+                          : `(${tr('Max marks per subject:')} ${currentExam?.maxMarksPerSubject || 20} • ${tr('Total:')} ${currentExam?.totalMaxMarks || 100})`}
                       </span>
                     </CardTitle>
                     <CardDescription className="text-xs text-slate-500">
@@ -1347,13 +1322,12 @@ const UnitTestMarksPage: React.FC = () => {
                         ? `Class Test mode: enter ${singleSubjectName} marks. Press Enter or Down Arrow to move to the next student.`
                         : isFocusedSingleView
                         ? `Focused entry mode: entering ${activeFocusSubjectName} only. All other subjects hidden for mistake-proof grading.`
-                        : 'Edit any score cell directly. Totals, percentages, and performance status update in real-time. (Ctrl+S to save)'}
+                        : tr("Edit any score cell directly. Totals, percentages, and performance status update in real-time. (Ctrl+S to save)")}
                     </CardDescription>
                   </div>
                   {isDirty && (
                     <Badge variant="outline" className="border-amber-500 text-amber-600 bg-amber-50 dark:bg-amber-950/30 text-xs animate-bounce">
-                      ● Unsaved Changes
-                    </Badge>
+                      {tr("● Unsaved Changes")}</Badge>
                   )}
                 </div>
               </CardHeader>
@@ -1368,35 +1342,28 @@ const UnitTestMarksPage: React.FC = () => {
                           #
                         </th>
                         <th className="sticky top-0 left-0 z-30 bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 font-bold uppercase tracking-wider text-xs py-3 px-3 border-b-2 border-r border-slate-300 dark:border-slate-700 min-w-[140px] max-w-[160px] shadow-xs">
-                          Student Name
-                        </th>
+                          {tr("Student Name")}</th>
                         <th className="sticky top-0 z-20 bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 font-bold uppercase tracking-wider text-xs py-3 px-2 border-b-2 border-slate-300 dark:border-slate-700 text-center w-20">
-                          Roll No.
-                        </th>
+                          {tr("Roll No.")}</th>
                         <th className="sticky top-0 z-20 bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 font-bold uppercase tracking-wider text-xs py-3 px-2 border-b-2 border-slate-300 dark:border-slate-700 text-center w-20">
-                          Stream
-                        </th>
-                        <th className="sticky top-0 z-20 bg-indigo-50 text-indigo-950 dark:bg-indigo-950/70 dark:text-indigo-200 font-bold uppercase tracking-wider text-xs py-3 px-3 border-b-2 border-indigo-300 dark:border-indigo-700 text-center min-w-[130px]">
-                          <div>{activeFocusSubjectName} Score</div>
-                          <span className="block text-[10px] font-normal text-indigo-600 dark:text-indigo-400 mt-0.5">
-                            (Max: {isSingleSubject ? currentExam?.totalMaxMarks : currentExam?.maxMarksPerSubject} • Pass: {Math.ceil((isSingleSubject ? (currentExam?.totalMaxMarks || 20) : (currentExam?.maxMarksPerSubject || 20)) * 0.33)})
+                          {tr("Stream")}</th>
+                        <th className="sticky top-0 z-20 bg-blue-50 text-blue-950 dark:bg-blue-950/70 dark:text-blue-200 font-bold uppercase tracking-wider text-xs py-3 px-3 border-b-2 border-blue-300 dark:border-blue-700 text-center min-w-[130px]">
+                          <div>{activeFocusSubjectName} {tr(" Score")}</div>
+                          <span className="block text-[10px] font-normal text-blue-600 dark:text-blue-400 mt-0.5">
+                            {tr("(Max: ")}{isSingleSubject ? currentExam?.totalMaxMarks : currentExam?.maxMarksPerSubject} {tr(" • Pass: ")}{Math.ceil((isSingleSubject ? (currentExam?.totalMaxMarks || 20) : (currentExam?.maxMarksPerSubject || 20)) * 0.33)})
                           </span>
                         </th>
                         <th className="sticky top-0 z-20 bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 font-bold uppercase tracking-wider text-xs py-3 px-2 border-b-2 border-slate-300 dark:border-slate-700 text-center w-16">
                           %
                         </th>
                         <th className="sticky top-0 z-20 bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 font-bold uppercase tracking-wider text-xs py-3 px-2 border-b-2 border-slate-300 dark:border-slate-700 text-center w-28">
-                          Status
-                        </th>
+                          {tr("Status")}</th>
                         <th className="sticky top-0 z-20 bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 font-bold uppercase tracking-wider text-xs py-3 px-2 border-b-2 border-slate-300 dark:border-slate-700 text-center w-16">
-                          Absent
-                        </th>
+                          {tr("Absent")}</th>
                         <th className="sticky top-0 z-20 bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 font-bold uppercase tracking-wider text-xs py-3 px-2 border-b-2 border-slate-300 dark:border-slate-700 min-w-[120px] max-w-[140px]">
-                          Remarks
-                        </th>
+                          {tr("Remarks")}</th>
                         <th className="sticky top-0 z-20 bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-400 font-bold uppercase tracking-wider text-xs py-3 px-1 border-b-2 border-slate-300 dark:border-slate-700 text-center w-10">
-                          Del
-                        </th>
+                          {tr("Del")}</th>
                       </tr>
                     ) : (
                       /* CONSOLIDATED 5-SUBJECT BOARD EXAM HEADERS */
@@ -1405,23 +1372,20 @@ const UnitTestMarksPage: React.FC = () => {
                           #
                         </th>
                         <th className="sticky top-0 left-0 z-30 bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 font-bold uppercase tracking-wider text-xs py-2.5 px-2 border-b-2 border-r border-slate-300 dark:border-slate-700 min-w-[125px] max-w-[135px] shadow-xs">
-                          Student Name
-                        </th>
+                          {tr("Student Name")}</th>
                         <th className="sticky top-0 z-20 bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 font-bold uppercase tracking-wider text-xs py-2.5 px-1 border-b-2 border-slate-300 dark:border-slate-700 text-center w-14">
-                          Roll
-                        </th>
+                          {tr("Roll")}</th>
                         <th className="sticky top-0 z-20 bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 font-bold uppercase tracking-wider text-xs py-2.5 px-1 border-b-2 border-slate-300 dark:border-slate-700 text-center w-16">
-                          Stream
-                        </th>
+                          {tr("Stream")}</th>
                         {examSubjects.map((col) => {
                           const maxVal = col.maxMarks || currentExam?.maxMarksPerSubject || 20;
                           return (
                             <th
                               key={col.key}
-                              className="sticky top-0 z-20 bg-slate-100 text-indigo-900 dark:bg-slate-800 dark:text-indigo-300 font-bold uppercase tracking-wider text-[11px] py-2 px-0.5 border-b-2 border-slate-300 dark:border-slate-700 text-center w-12"
+                              className="sticky top-0 z-20 bg-slate-100 text-blue-900 dark:bg-slate-800 dark:text-blue-300 font-bold uppercase tracking-wider text-[11px] py-2 px-0.5 border-b-2 border-slate-300 dark:border-slate-700 text-center w-12"
                             >
                               <div className="truncate font-semibold leading-tight" title={col.label}>
-                                {col.key === 'vocational' ? 'Media/Hlt' : col.key === 'streamSubject' ? 'Math/Bio' : col.key === 'socialScience' ? 'Soc.Sci' : col.label}
+                                {col.key === 'vocational' ? tr("Media/Hlt") : col.key === 'streamSubject' ? tr("Math/Bio") : col.key === 'socialScience' ? tr("Soc.Sci") : tr(col.label)}
                               </div>
                               <span className="block text-[9px] font-normal text-slate-500 leading-none mt-0.5">
                                 ({maxVal})
@@ -1430,8 +1394,7 @@ const UnitTestMarksPage: React.FC = () => {
                           );
                         })}
                         <th className="sticky top-0 z-20 bg-slate-200 text-slate-900 dark:bg-slate-700 dark:text-slate-100 font-bold uppercase tracking-wider text-xs py-2.5 px-1 border-b-2 border-slate-300 dark:border-slate-700 text-center w-12">
-                          Total
-                          <span className="block text-[9px] font-normal text-slate-500 leading-none mt-0.5">
+                          {tr("Total")}<span className="block text-[9px] font-normal text-slate-500 leading-none mt-0.5">
                             ({currentExam?.totalMaxMarks})
                           </span>
                         </th>
@@ -1439,14 +1402,11 @@ const UnitTestMarksPage: React.FC = () => {
                           %
                         </th>
                         <th className="sticky top-0 z-20 bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 font-bold uppercase tracking-wider text-xs py-2.5 px-0.5 border-b-2 border-slate-300 dark:border-slate-700 text-center w-10">
-                          DIV
-                        </th>
+                          {tr("DIV")}</th>
                         <th className="sticky top-0 z-20 bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 font-bold uppercase tracking-wider text-xs py-2.5 px-1 border-b-2 border-slate-300 dark:border-slate-700 text-center w-20">
-                          Result
-                        </th>
+                          {tr("Result")}</th>
                         <th className="sticky top-0 z-20 bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-400 font-bold uppercase tracking-wider text-xs py-2.5 px-0.5 border-b-2 border-slate-300 dark:border-slate-700 text-center w-8">
-                          Del
-                        </th>
+                          {tr("Del")}</th>
                       </tr>
                     )}
                   </thead>
@@ -1515,7 +1475,7 @@ const UnitTestMarksPage: React.FC = () => {
                                       ? 'border-rose-500 bg-rose-50 text-rose-900 ring-2 ring-rose-400'
                                       : isSubFail
                                       ? 'border-amber-300 bg-amber-50/80 text-amber-900 focus:border-amber-500 focus:bg-white'
-                                      : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-200'
+                                      : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:border-blue-600 focus:ring-2 focus:ring-blue-200'
                                   }`}
                                 />
                                 <span className="text-xs font-mono text-slate-400 select-none">/ {maxAllowed}</span>
@@ -1531,16 +1491,13 @@ const UnitTestMarksPage: React.FC = () => {
                             <td className="py-3 px-3 text-center border-b border-slate-100 dark:border-slate-800">
                               {isAbsent ? (
                                 <Badge variant="outline" className="bg-slate-100 text-slate-600 border-slate-300 font-semibold text-xs">
-                                  Absent (AB)
-                                </Badge>
+                                  {tr("Absent (AB)")}</Badge>
                               ) : val >= passThreshold ? (
                                 <Badge className="bg-emerald-600 hover:bg-emerald-600 text-white font-semibold text-xs px-2.5 py-0.5">
-                                  Passed
-                                </Badge>
+                                  {tr("Passed")}</Badge>
                               ) : (
                                 <Badge className="bg-amber-600 hover:bg-amber-600 text-white font-semibold text-xs px-2.5 py-0.5">
-                                  Action Needed
-                                </Badge>
+                                  {tr("Action Needed")}</Badge>
                               )}
                             </td>
 
@@ -1553,16 +1510,16 @@ const UnitTestMarksPage: React.FC = () => {
                                 className={`h-7 px-2 text-xs font-mono font-bold rounded-lg ${
                                   isAbsent ? 'bg-rose-100 text-rose-700 hover:bg-rose-200' : 'text-slate-400 hover:bg-slate-200'
                                 }`}
-                                title="Toggle Absent"
+                                title={tr("Toggle Absent")}
                               >
-                                {isAbsent ? 'ABS' : 'AB'}
+                                {isAbsent ? tr("ABS") : tr("AB")}
                               </Button>
                             </td>
 
                             {/* Remarks */}
                             <td className="py-2 px-2 border-b border-slate-100 dark:border-slate-800">
                               <Input
-                                placeholder="Optional remarks"
+                                placeholder={tr("Optional remarks")}
                                 value={st.remarks || ''}
                                 onChange={(e) => handleRemarkChange(st.rollNo, e.target.value)}
                                 className="h-8 text-xs rounded-lg min-w-[110px] max-w-[140px]"
@@ -1573,7 +1530,7 @@ const UnitTestMarksPage: React.FC = () => {
                             <td className="py-2 px-2 text-center border-b border-slate-100 dark:border-slate-800">
                               <button
                                 onClick={() => handleRemoveStudent(st.rollNo, st.studentName)}
-                                title="Delete student"
+                                title={tr("Delete student")}
                                 className="text-slate-400 hover:text-rose-600 transition-colors p-1"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
@@ -1614,9 +1571,9 @@ const UnitTestMarksPage: React.FC = () => {
                                   ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
                                   : 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-300'
                               }`}
-                              title={`${st.stream || 'General'} • ${st.vocationalTrade || 'General'}`}
+                              title={`${st.stream || tr("General")} • ${st.vocationalTrade || tr("General")}`}
                             >
-                              {st.stream || 'General'}
+                              {st.stream || tr("General")}
                             </span>
                           </td>
 
@@ -1649,14 +1606,14 @@ const UnitTestMarksPage: React.FC = () => {
                                         ? 'border-rose-500 bg-rose-50 text-rose-900 ring-2 ring-rose-400 dark:bg-rose-950/70 dark:text-rose-200'
                                         : isSubFail
                                         ? 'border-amber-300 bg-amber-50/80 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-800 focus:ring-2 focus:ring-amber-500'
-                                        : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-indigo-500'
+                                        : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-blue-500'
                                     }`}
                                     title={
                                       isExceeding
                                         ? `Exceeds max allowed marks (${maxAllowed})`
                                         : isSubFail
                                         ? `Below benchmark (${passThreshold} needed)`
-                                        : 'Proficient'
+                                        : tr("Proficient")
                                     }
                                   />
                                 </div>
@@ -1687,7 +1644,7 @@ const UnitTestMarksPage: React.FC = () => {
                                   : 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300/50'
                               }`}
                             >
-                              {st.division === 'I' ? 'I' : st.division === 'II' ? 'II' : st.division === 'III' ? 'III' : '—'}
+                              {st.division === 'I' ? 'I' : st.division === 'II' ? tr("II") : st.division === 'III' ? tr("III") : '—'}
                             </span>
                           </td>
 
@@ -1700,7 +1657,7 @@ const UnitTestMarksPage: React.FC = () => {
                                   : 'bg-amber-600 hover:bg-amber-600 text-white shadow-xs'
                               }`}
                             >
-                              {st.result === 'PASS' ? 'Passed' : 'Action Needed'}
+                              {st.result === 'PASS' ? tr("Passed") : tr("Action Needed")}
                             </Badge>
                           </td>
 
@@ -1708,7 +1665,7 @@ const UnitTestMarksPage: React.FC = () => {
                           <td className="py-2 px-0.5 text-center border-b border-slate-100 dark:border-slate-800">
                             <button
                               onClick={() => handleRemoveStudent(st.rollNo, st.studentName)}
-                              title="Delete row"
+                              title={tr("Delete row")}
                               className="text-slate-400 hover:text-rose-600 transition-colors p-1"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -1724,8 +1681,8 @@ const UnitTestMarksPage: React.FC = () => {
               {filteredScores.length === 0 && (
                 <div className="py-14 text-center text-slate-500 bg-slate-50/50 dark:bg-slate-900/50">
                   <FileSpreadsheet className="h-10 w-10 mx-auto mb-2 opacity-40 text-slate-400" />
-                  <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">No students match the current filters</p>
-                  <p className="text-xs text-slate-500 mt-0.5">Try clearing your search query or reset the filter dropdowns.</p>
+                  <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">{tr("No students match the current filters")}</p>
+                  <p className="text-xs text-slate-500 mt-0.5">{tr("Try clearing your search query or reset the filter dropdowns.")}</p>
                   <Button
                     size="sm"
                     variant="outline"
@@ -1736,15 +1693,14 @@ const UnitTestMarksPage: React.FC = () => {
                     }}
                     className="mt-3 text-xs rounded-xl"
                   >
-                    Reset Filters
-                  </Button>
+                    {tr("Reset Filters")}</Button>
                 </div>
               )}
 
               {/* Bottom Footer Action */}
               <div className="p-4 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-50/40 dark:bg-slate-900/40">
                 <div className="text-xs text-slate-500">
-                  Showing {filteredScores.length} of {scores.length} registered students • {isSingleSubject ? `Single-Subject Assessment (${singleSubjectName})` : 'Chhattisgarh State Board 5-Subject Standard (D+E+F+G+H)'}
+                  {tr("Showing ")}{filteredScores.length} {tr(" of ")}{scores.length} {tr(" registered students • ")}{isSingleSubject ? `Single-Subject Assessment (${singleSubjectName})` : tr("Chhattisgarh State Board 5-Subject Standard (D+E+F+G+H)")}
                 </div>
                 <div className="flex items-center gap-2">
                   <Button
@@ -1754,8 +1710,7 @@ const UnitTestMarksPage: React.FC = () => {
                     className="gap-1 rounded-xl text-xs"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    Add Student Row
-                  </Button>
+                    {tr("Add Student Row")}</Button>
                   <Button
                     size="sm"
                     onClick={handleSaveMarks}
@@ -1763,8 +1718,7 @@ const UnitTestMarksPage: React.FC = () => {
                     className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1 rounded-xl text-xs font-semibold"
                   >
                     <Save className="h-3.5 w-3.5" />
-                    Save Marksheet Changes
-                  </Button>
+                    {tr("Save Marksheet Changes")}</Button>
                 </div>
               </div>
             </Card>
@@ -1776,31 +1730,29 @@ const UnitTestMarksPage: React.FC = () => {
               <Card className="lg:col-span-2 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-md rounded-2xl overflow-hidden">
                 <CardHeader className="p-4 border-b border-slate-100 dark:border-slate-800">
                   <CardTitle className="text-base font-bold flex items-center gap-2">
-                    <BookOpen className="h-5 w-5 text-indigo-600" />
-                    Subject Performance & Assigned Subject Teachers
-                  </CardTitle>
+                    <BookOpen className="h-5 w-5 text-blue-600" />
+                    {tr("Subject Performance & Assigned Subject Teachers")}</CardTitle>
                   <CardDescription className="text-xs text-slate-500">
-                    Calculated summary matching official school performance reporting
-                  </CardDescription>
+                    {tr("Calculated summary matching official school performance reporting")}</CardDescription>
                 </CardHeader>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead className="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-semibold">
                       <tr>
-                        <th className="py-2.5 px-3">Subject</th>
-                        <th className="py-2.5 px-3 text-center">Enrolled</th>
-                        <th className="py-2.5 px-3 text-center">Present</th>
-                        <th className="py-2.5 px-3 text-center text-emerald-600">Passed</th>
-                        <th className="py-2.5 px-3 text-center text-indigo-600">Passed %</th>
-                        <th className="py-2.5 px-3 text-center text-amber-600">Action Needed</th>
-                        <th className="py-2.5 px-3">Subject Teacher</th>
+                        <th className="py-2.5 px-3">{tr("Subject")}</th>
+                        <th className="py-2.5 px-3 text-center">{tr("Enrolled")}</th>
+                        <th className="py-2.5 px-3 text-center">{tr("Present")}</th>
+                        <th className="py-2.5 px-3 text-center text-emerald-600">{tr("Passed")}</th>
+                        <th className="py-2.5 px-3 text-center text-blue-600">{tr("Passed %")}</th>
+                        <th className="py-2.5 px-3 text-center text-amber-600">{tr("Action Needed")}</th>
+                        <th className="py-2.5 px-3">{tr("Subject Teacher")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
                       {(currentExam?.subjectwiseSummary || []).map((sw) => (
-                        <tr key={sw.subject} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50">
+                        <tr key={tr(sw.subject)} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50">
                           <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-slate-100">
-                            {sw.subject}
+                            {tr(sw.subject)}
                           </td>
                           <td className="py-2.5 px-3 text-center text-slate-600 dark:text-slate-400 font-mono">
                             {sw.enrolled}
@@ -1842,35 +1794,34 @@ const UnitTestMarksPage: React.FC = () => {
                 <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-md rounded-2xl p-5">
                   <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2 mb-3">
                     <Sparkles className="h-4 w-4 text-emerald-600" />
-                    Overall Class Progression
-                  </h3>
+                    {tr("Overall Class Progression")}</h3>
                   <div className="space-y-3 text-xs">
                     <div className="flex justify-between items-center py-1.5 border-b border-slate-100 dark:border-slate-800">
-                      <span className="text-slate-500">Cohort Enrolled:</span>
+                      <span className="text-slate-500">{tr("Cohort Enrolled:")}</span>
                       <span className="font-mono font-bold text-slate-900 dark:text-slate-100">
                         {currentExam?.overallSummary?.enrolled || scores.length}
                       </span>
                     </div>
                     <div className="flex justify-between items-center py-1.5 border-b border-slate-100 dark:border-slate-800">
-                      <span className="text-slate-500">Passed Benchmark:</span>
+                      <span className="text-slate-500">{tr("Passed Benchmark:")}</span>
                       <span className="font-mono font-bold text-emerald-600">
                         {currentExam?.overallSummary?.passed || liveStats.passed}
                       </span>
                     </div>
                     <div className="flex justify-between items-center py-1.5 border-b border-slate-100 dark:border-slate-800">
-                      <span className="text-slate-500">Overall Pass %:</span>
-                      <span className="font-mono font-bold text-indigo-600">
+                      <span className="text-slate-500">{tr("Overall Pass %:")}</span>
+                      <span className="font-mono font-bold text-blue-600">
                         {currentExam?.overallSummary?.passPercentage || liveStats.passRate}%
                       </span>
                     </div>
                     <div className="flex justify-between items-center py-1.5 border-b border-slate-100 dark:border-slate-800">
-                      <span className="text-slate-500">Action Needed (1 Sub):</span>
+                      <span className="text-slate-500">{tr("Action Needed (1 Sub):")}</span>
                       <span className="font-mono font-bold text-amber-600">
                         {currentExam?.overallSummary?.failedInOne || 0}
                       </span>
                     </div>
                     <div className="flex justify-between items-center py-1.5">
-                      <span className="text-slate-500">Action Needed (2+ Subs):</span>
+                      <span className="text-slate-500">{tr("Action Needed (2+ Subs):")}</span>
                       <span className="font-mono font-bold text-amber-700">
                         {currentExam?.overallSummary?.failedInTwo || 0}
                       </span>
@@ -1887,9 +1838,8 @@ const UnitTestMarksPage: React.FC = () => {
           <DialogContent className="max-w-lg rounded-2xl">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-lg">
-                <Plus className="h-5 w-5 text-indigo-600" />
-                Create New Assessment / Marksheet
-              </DialogTitle>
+                <Plus className="h-5 w-5 text-blue-600" />
+                {tr("Create New Assessment / Marksheet")}</DialogTitle>
             </DialogHeader>
 
             {/* Scope Switcher: Single Subject Class Test vs All Subjects Board Exam */}
@@ -1904,13 +1854,12 @@ const UnitTestMarksPage: React.FC = () => {
                 }}
                 className={`py-2 px-3 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-2 ${
                   createScope === 'single_subject'
-                    ? 'bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-xs'
+                    ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
                 }`}
               >
                 <BookOpen className="h-4 w-4" />
-                Single-Subject Class Test
-              </button>
+                {tr("Single-Subject Class Test")}</button>
               <button
                 type="button"
                 onClick={() => {
@@ -1921,20 +1870,19 @@ const UnitTestMarksPage: React.FC = () => {
                 }}
                 className={`py-2 px-3 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-2 ${
                   createScope === 'all_subjects'
-                    ? 'bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-xs'
+                    ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
                 }`}
               >
                 <FileSpreadsheet className="h-4 w-4" />
-                Term Exam (All Subjects)
-              </button>
+                {tr("Term Exam (All Subjects)")}</button>
             </div>
 
             <div className="space-y-4 py-2 text-xs">
               {/* If Single Subject: Subject Selector */}
               {createScope === 'single_subject' && (
                 <div className="space-y-1.5">
-                  <Label>Select Subject for Class Test</Label>
+                  <Label>{tr("Select Subject for Class Test")}</Label>
                   <Select
                     value={newSingleSubjectKey}
                     onValueChange={(val) => {
@@ -1956,20 +1904,20 @@ const UnitTestMarksPage: React.FC = () => {
                     <SelectContent>
                       {selectedClassId.includes('09') || selectedClassId.includes('10') ? (
                         <>
-                          <SelectItem value="science">🔬 Science</SelectItem>
-                          <SelectItem value="socialScience">🌍 Social Science</SelectItem>
-                          <SelectItem value="mathematics">📐 Mathematics</SelectItem>
-                          <SelectItem value="hindi">📖 Hindi</SelectItem>
-                          <SelectItem value="english">📝 English</SelectItem>
+                          <SelectItem value="science">{tr("🔬 Science")}</SelectItem>
+                          <SelectItem value="socialScience">{tr("🌍 Social Science")}</SelectItem>
+                          <SelectItem value="mathematics">{tr("📐 Mathematics")}</SelectItem>
+                          <SelectItem value="hindi">{tr("📖 Hindi")}</SelectItem>
+                          <SelectItem value="english">{tr("📝 English")}</SelectItem>
                         </>
                       ) : (
                         <>
-                          <SelectItem value="physics">⚛️ Physics</SelectItem>
-                          <SelectItem value="chemistry">🧪 Chemistry</SelectItem>
-                          <SelectItem value="streamSubject">📐 Mathematics / Biology</SelectItem>
-                          <SelectItem value="hindi">📖 Hindi</SelectItem>
-                          <SelectItem value="vocational">💼 Vocational Trade (Media / Health)</SelectItem>
-                          <SelectItem value="english">📝 English</SelectItem>
+                          <SelectItem value="physics">{tr("⚛️ Physics")}</SelectItem>
+                          <SelectItem value="chemistry">{tr("🧪 Chemistry")}</SelectItem>
+                          <SelectItem value="streamSubject">{tr("📐 Mathematics / Biology")}</SelectItem>
+                          <SelectItem value="hindi">{tr("📖 Hindi")}</SelectItem>
+                          <SelectItem value="vocational">{tr("💼 Vocational Trade (Media / Health)")}</SelectItem>
+                          <SelectItem value="english">{tr("📝 English")}</SelectItem>
                         </>
                       )}
                     </SelectContent>
@@ -1979,14 +1927,14 @@ const UnitTestMarksPage: React.FC = () => {
 
               <div className="space-y-1.5">
                 <Label htmlFor="examName">
-                  {createScope === 'single_subject' ? 'Class Test Title' : 'Exam Title'}
+                  {createScope === 'single_subject' ? tr("Class Test Title") : tr("Exam Title")}
                 </Label>
                 <Input
                   id="examName"
                   placeholder={
                     createScope === 'single_subject'
-                      ? 'e.g., Physics Chapter 2 Class Test (Oct-26)'
-                      : 'e.g., Unit Test Result Sheet (Nov)'
+                      ? tr("e.g., Physics Chapter 2 Class Test (Oct-26)")
+                      : tr("e.g., Unit Test Result Sheet (Nov)")
                   }
                   value={newExamName}
                   onChange={(e) => setNewExamName(e.target.value)}
@@ -1997,26 +1945,26 @@ const UnitTestMarksPage: React.FC = () => {
               <div className="grid grid-cols-2 gap-3">
                 {createScope === 'all_subjects' && (
                   <div className="space-y-1.5">
-                    <Label>Exam Type</Label>
+                    <Label>{tr("Exam Type")}</Label>
                     <Select value={newExamType} onValueChange={setNewExamType}>
                       <SelectTrigger className="rounded-xl">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="unit_test_1">Unit Test 1</SelectItem>
-                        <SelectItem value="unit_test_2">Unit Test 2</SelectItem>
-                        <SelectItem value="unit_test_3">Unit Test 3</SelectItem>
-                        <SelectItem value="quarterly">Quarterly Exam</SelectItem>
-                        <SelectItem value="half_yearly">Half Yearly Exam</SelectItem>
-                        <SelectItem value="pre_board">Pre-Board Exam</SelectItem>
-                        <SelectItem value="annual">Annual Exam</SelectItem>
+                        <SelectItem value="unit_test_1">{tr("Unit Test 1")}</SelectItem>
+                        <SelectItem value="unit_test_2">{tr("Unit Test 2")}</SelectItem>
+                        <SelectItem value="unit_test_3">{tr("Unit Test 3")}</SelectItem>
+                        <SelectItem value="quarterly">{tr("Quarterly Exam")}</SelectItem>
+                        <SelectItem value="half_yearly">{tr("Half Yearly Exam")}</SelectItem>
+                        <SelectItem value="pre_board">{tr("Pre-Board Exam")}</SelectItem>
+                        <SelectItem value="annual">{tr("Annual Exam")}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                 )}
 
                 <div className={`space-y-1.5 ${createScope === 'single_subject' ? 'col-span-2' : ''}`}>
-                  <Label>Month</Label>
+                  <Label>{tr("Month")}</Label>
                   <Select
                     value={newExamMonth}
                     onValueChange={(val) => {
@@ -2038,15 +1986,15 @@ const UnitTestMarksPage: React.FC = () => {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="July">July</SelectItem>
-                      <SelectItem value="August">August</SelectItem>
-                      <SelectItem value="September">September</SelectItem>
-                      <SelectItem value="October">October</SelectItem>
-                      <SelectItem value="November">November</SelectItem>
-                      <SelectItem value="December">December</SelectItem>
-                      <SelectItem value="January">January</SelectItem>
-                      <SelectItem value="February">February</SelectItem>
-                      <SelectItem value="March">March</SelectItem>
+                      <SelectItem value="July">{tr("July")}</SelectItem>
+                      <SelectItem value="August">{tr("August")}</SelectItem>
+                      <SelectItem value="September">{tr("September")}</SelectItem>
+                      <SelectItem value="October">{tr("October")}</SelectItem>
+                      <SelectItem value="November">{tr("November")}</SelectItem>
+                      <SelectItem value="December">{tr("December")}</SelectItem>
+                      <SelectItem value="January">{tr("January")}</SelectItem>
+                      <SelectItem value="February">{tr("February")}</SelectItem>
+                      <SelectItem value="March">{tr("March")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -2056,8 +2004,8 @@ const UnitTestMarksPage: React.FC = () => {
               {createScope === 'single_subject' ? (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label>Max Marks for this Test</Label>
-                    <span className="text-slate-400 font-mono text-[11px]">Passing Cutoff: {Math.ceil(newMaxMarks * 0.33)} (33%)</span>
+                    <Label>{tr("Max Marks for this Test")}</Label>
+                    <span className="text-slate-400 font-mono text-[11px]">{tr("Passing Cutoff: ")}{Math.ceil(newMaxMarks * 0.33)} (33%)</span>
                   </div>
                   <div className="flex items-center gap-2">
                     {[10, 20, 25, 30, 50].map((preset) => (
@@ -2070,7 +2018,7 @@ const UnitTestMarksPage: React.FC = () => {
                         }}
                         className={`px-3 py-1.5 rounded-lg border text-xs font-mono font-bold transition-all ${
                           newMaxMarks === preset
-                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                            ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
                             : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
                         }`}
                       >
@@ -2087,21 +2035,20 @@ const UnitTestMarksPage: React.FC = () => {
                       setNewTotalMaxMarks(v);
                     }}
                     className="rounded-xl mt-1.5"
-                    placeholder="Custom Max Marks"
+                    placeholder={tr("Custom Max Marks")}
                   />
                   <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-950 dark:text-amber-200 text-xs border border-amber-200/80 dark:border-amber-900/60 space-y-1.5">
                     <div className="font-bold flex items-center gap-1.5 text-amber-900 dark:text-amber-100">
                       <BookOpen className="h-4 w-4 text-amber-600 shrink-0" />
-                      <span>Class Test Structure & Total Marks Logic:</span>
+                      <span>{tr("Class Test Structure & Total Marks Logic:")}</span>
                     </div>
                     <p>
-                      • <strong>Why only one subject?</strong> When you conduct a class test, you are testing students on your specific curriculum (e.g. Physics). Only your subject column will be generated, keeping marks entry fast and preventing accidental mistakes in other subjects.
+                      • <strong>{tr("Why only one subject?")}</strong> {tr(" When you conduct a class test, you are testing students on your specific curriculum (e.g. Physics). Only your subject column will be generated, keeping marks entry fast and preventing accidental mistakes in other subjects.")}</p>
+                    <p>
+                      • <strong>{tr("Total Marks:")}</strong> {tr(" Total Marks equals your test Maximum Marks (")}<strong>{newMaxMarks} {tr(" Marks")}</strong>).
                     </p>
                     <p>
-                      • <strong>Total Marks:</strong> Total Marks equals your test Maximum Marks (<strong>{newMaxMarks} Marks</strong>).
-                    </p>
-                    <p>
-                      • <strong>Passing Cutoff:</strong> 33% standard threshold (<strong>{Math.ceil(newMaxMarks * 0.33)} Marks</strong>).
+                      • <strong>{tr("Passing Cutoff:")}</strong> {tr(" 33% standard threshold (")}<strong>{Math.ceil(newMaxMarks * 0.33)} {tr(" Marks")}</strong>).
                     </p>
                   </div>
                 </div>
@@ -2109,7 +2056,7 @@ const UnitTestMarksPage: React.FC = () => {
                 <div className="space-y-2">
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">
-                      <Label>Max Marks / Subject</Label>
+                      <Label>{tr("Max Marks / Subject")}</Label>
                       <Input
                         type="number"
                         value={newMaxMarks}
@@ -2122,7 +2069,7 @@ const UnitTestMarksPage: React.FC = () => {
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label>Total Max Marks (5 Subjects)</Label>
+                      <Label>{tr("Total Max Marks (5 Subjects)")}</Label>
                       <Input
                         type="number"
                         value={newTotalMaxMarks}
@@ -2131,36 +2078,32 @@ const UnitTestMarksPage: React.FC = () => {
                       />
                     </div>
                   </div>
-                  <div className="p-3.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-950 dark:text-indigo-200 text-xs border border-indigo-200/80 dark:border-indigo-900/60 space-y-1.5">
-                    <div className="font-bold flex items-center gap-1.5 text-indigo-900 dark:text-indigo-100">
-                      <FileSpreadsheet className="h-4 w-4 text-indigo-600 shrink-0" />
-                      <span>Consolidated Board Examination Total Marks:</span>
+                  <div className="p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-950 dark:text-blue-200 text-xs border border-blue-200/80 dark:border-blue-900/60 space-y-1.5">
+                    <div className="font-bold flex items-center gap-1.5 text-blue-900 dark:text-blue-100">
+                      <FileSpreadsheet className="h-4 w-4 text-blue-600 shrink-0" />
+                      <span>{tr("Consolidated Board Examination Total Marks:")}</span>
                     </div>
                     <p>
-                      • <strong>Scope:</strong> Evaluates all 5 compulsory board subjects (Hindi, Vocational, Physics, Chemistry, Stream Subject).
+                      • <strong>{tr("Scope:")}</strong> {tr(" Evaluates all 5 compulsory board subjects (Hindi, Vocational, Physics, Chemistry, Stream Subject).")}</p>
+                    <p>
+                      • <strong>{tr("Total Marks:")}</strong> {tr(" 5 Subjects × ")}{newMaxMarks} {tr(" Marks = ")}<strong>{newTotalMaxMarks} {tr(" Total Marks")}</strong>.
                     </p>
                     <p>
-                      • <strong>Total Marks:</strong> 5 Subjects × {newMaxMarks} Marks = <strong>{newTotalMaxMarks} Total Marks</strong>.
-                    </p>
-                    <p>
-                      • <strong>Passing Criteria:</strong> 33% per subject (<strong>{Math.ceil(newMaxMarks * 0.33)} Marks</strong>) AND 33% aggregate (<strong>{Math.ceil(newTotalMaxMarks * 0.33)} Marks</strong>).
+                      • <strong>{tr("Passing Criteria:")}</strong> {tr(" 33% per subject (")}<strong>{Math.ceil(newMaxMarks * 0.33)} {tr(" Marks")}</strong>{tr(") AND 33% aggregate (")}<strong>{Math.ceil(newTotalMaxMarks * 0.33)} {tr(" Marks")}</strong>).
                     </p>
                   </div>
                 </div>
               )}
 
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 text-slate-600 dark:text-slate-400 text-xs">
-                👥 All students enrolled in the selected class will be added automatically, ready for marks entry.
-              </div>
+                {tr("👥 All students enrolled in the selected class will be added automatically, ready for marks entry.")}</div>
             </div>
 
             <DialogFooter>
               <Button variant="outline" onClick={() => setCreateModalOpen(false)} className="rounded-xl">
-                Cancel
-              </Button>
-              <Button onClick={handleCreateExam} className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold">
-                Create Assessment Marksheet
-              </Button>
+                {tr("Cancel")}</Button>
+              <Button onClick={handleCreateExam} className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold">
+                {tr("Create Assessment Marksheet")}</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -2171,19 +2114,17 @@ const UnitTestMarksPage: React.FC = () => {
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-lg">
                 <UserCheck className="h-5 w-5 text-emerald-600" />
-                Add Student to Marksheet
-              </DialogTitle>
+                {tr("Add Student to Marksheet")}</DialogTitle>
               <DialogDescription className="text-xs text-slate-500">
-                Directly add a student to this class assessment roster. Their marks and totals will immediately be included.
-              </DialogDescription>
+                {tr("Directly add a student to this class assessment roster. Their marks and totals will immediately be included.")}</DialogDescription>
             </DialogHeader>
 
             <div className="space-y-4 py-2 text-xs">
               <div className="space-y-1.5">
-                <Label htmlFor="rollNo">Roll Number</Label>
+                <Label htmlFor="rollNo">{tr("Roll Number")}</Label>
                 <Input
                   id="rollNo"
-                  placeholder="e.g. 12211 or 12319"
+                  placeholder={tr("e.g. 12211 or 12319")}
                   value={newRollNo}
                   onChange={(e) => {
                     const r = e.target.value;
@@ -2201,10 +2142,10 @@ const UnitTestMarksPage: React.FC = () => {
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="studentName">Student Full Name</Label>
+                <Label htmlFor="studentName">{tr("Student Full Name")}</Label>
                 <Input
                   id="studentName"
-                  placeholder="e.g. Rahul Sharma"
+                  placeholder={tr("e.g. Rahul Sharma")}
                   value={newStudentName}
                   onChange={(e) => setNewStudentName(e.target.value)}
                   className="rounded-xl"
@@ -2213,27 +2154,27 @@ const UnitTestMarksPage: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label>Stream</Label>
+                  <Label>{tr("Stream")}</Label>
                   <Select value={newStream} onValueChange={setNewStream}>
                     <SelectTrigger className="rounded-xl">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="Maths">PCM (Maths)</SelectItem>
-                      <SelectItem value="Biology">PCB (Biology)</SelectItem>
+                      <SelectItem value="Maths">{tr("PCM (Maths)")}</SelectItem>
+                      <SelectItem value="Biology">{tr("PCB (Biology)")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label>Vocational Trade</Label>
+                  <Label>{tr("Vocational Trade")}</Label>
                   <Select value={newTrade} onValueChange={setNewTrade}>
                     <SelectTrigger className="rounded-xl">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="Media & Entertainment">Media & Entertainment</SelectItem>
-                      <SelectItem value="Health Care">Health Care</SelectItem>
+                      <SelectItem value="Media & Entertainment">{tr("Media & Entertainment")}</SelectItem>
+                      <SelectItem value="Health Care">{tr("Health Care")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -2242,11 +2183,9 @@ const UnitTestMarksPage: React.FC = () => {
 
             <DialogFooter>
               <Button variant="outline" onClick={() => setAddStudentModalOpen(false)} className="rounded-xl">
-                Cancel
-              </Button>
+                {tr("Cancel")}</Button>
               <Button onClick={handleAddStudent} className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl">
-                Add to Marksheet
-              </Button>
+                {tr("Add to Marksheet")}</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -2258,19 +2197,16 @@ const UnitTestMarksPage: React.FC = () => {
               <span className="h-2.5 w-2.5 rounded-full bg-amber-400 animate-pulse" />
               <div>
                 <p className="text-xs sm:text-sm font-bold text-white">
-                  Unsaved Changes in Marksheet
-                </p>
+                  {tr("Unsaved Changes in Marksheet")}</p>
                 <p className="text-[11px] text-slate-400">
-                  Totals & percentages recalculated live. Press <kbd className="bg-slate-800 px-1.5 py-0.5 rounded text-[10px] text-slate-300 font-mono">Ctrl+S</kbd> to persist.
-                </p>
+                  {tr("Totals & percentages recalculated live. Press ")}<kbd className="bg-slate-800 px-1.5 py-0.5 rounded text-[10px] text-slate-300 font-mono">{tr("Ctrl+S")}</kbd> {tr(" to persist.")}</p>
               </div>
             </div>
 
             <div className="flex items-center gap-3">
               {Object.keys(validationErrors).length > 0 && (
                 <Badge variant="destructive" className="text-xs px-2.5 py-1">
-                  ⚠️ {Object.keys(validationErrors).length} Score Errors
-                </Badge>
+                  ⚠️ {Object.keys(validationErrors).length} {tr(" Score Errors")}</Badge>
               )}
               <Button
                 size="sm"
@@ -2279,8 +2215,7 @@ const UnitTestMarksPage: React.FC = () => {
                 className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl gap-2 shadow-md h-9 px-4"
               >
                 {saving ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                Save Marksheet Changes
-              </Button>
+                {tr("Save Marksheet Changes")}</Button>
             </div>
           </div>
         )}

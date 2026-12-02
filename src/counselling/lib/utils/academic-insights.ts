@@ -104,6 +104,37 @@ export const ACADEMIC_PROOF_ANNOTATIONS: ProofAnnotation[] = [
   },
 ];
 
+// Hindi for the innovation annotations above (keyed by English title / category).
+export const PROOF_CATEGORY_HI: Record<string, string> = {
+  'Clean Energy': 'स्वच्छ ऊर्जा',
+  'AgTech': 'कृषि तकनीक',
+  'Electrical': 'विद्युत',
+  'Software': 'सॉफ़्टवेयर',
+  'Waste Management': 'अपशिष्ट प्रबंधन',
+  'Traditional Craft': 'पारंपरिक शिल्प',
+  'Community Service': 'समाज सेवा',
+  'Applied Science': 'व्यावहारिक विज्ञान',
+  'Leadership': 'नेतृत्व',
+};
+
+export const PROOF_HI: Record<string, { title: string; academicDescription: string }> = {
+  'Electromagnetic Tesla Coil Prototype': { title: 'विद्युत-चुंबकीय टेस्ला कॉइल मॉडल', academicDescription: 'व्यावहारिक विद्युत अभियांत्रिकी एवं भौतिकी: बिना तार के विद्युत ऊर्जा संचरण दिखाने वाली कार्यशील टेस्ला कॉइल बनाई।' },
+  'Eco-Friendly Battery Innovation': { title: 'पर्यावरण-अनुकूल बैटरी नवाचार', academicDescription: 'स्वच्छ ऊर्जा नवाचार: साथियों के साथ रासायनिक सिद्धांतों से पर्यावरण-अनुकूल बैटरी का मॉडल बनाकर परखा।' },
+  'Smart Infrastructure & Water-Absorbing Road': { title: 'स्मार्ट सड़क एवं जल-सोखने वाली सड़क', academicDescription: 'स्मार्ट सिविल अवसंरचना: शहरी टिकाऊपन के लिए "स्मार्ट रोड" / पानी सोखने वाली सड़क का मॉडल डिज़ाइन कर बनाया।' },
+  'Multi-Layer Agro-Ecology Project': { title: 'बहु-स्तरीय खेती परियोजना', academicDescription: 'उन्नत टिकाऊ कृषि: साथियों की टीम में बहु-स्तरीय खेती (एक साथ कई फसलें) का व्यावहारिक प्रोजेक्ट किया।' },
+  'Organic Cow-Dung Flowerpots': { title: 'गोबर से बने जैविक गमले', academicDescription: 'जैविक पर्यावरण नवाचार: गोबर से पर्यावरण-अनुकूल गमले बनाए, जिससे अपशिष्ट पुनर्चक्रण और ग्रामीण उद्यमिता दोनों जुड़ीं।' },
+  'Kitchen Waste Composting & Planters': { title: 'रसोई कचरे से खाद एवं गमले', academicDescription: 'अपशिष्ट प्रबंधन: रसोई के कचरे से खाद बनाई और 5 विद्यार्थियों की टीम के साथ जैविक गमले तैयार किए।' },
+  'Indigenous Bio-Fertilizer Formulation': { title: 'देसी जैविक खाद निर्माण', academicDescription: 'कृषि रसायन: साथियों के साथ विभिन्न जैविक खाद और देसी जैव-उर्वरक बनाकर परखे।' },
+  'Agronomic Weed Control & Soil Study': { title: 'खरपतवार नियंत्रण एवं मिट्टी अध्ययन', academicDescription: 'फसल विज्ञान: साथी के साथ खरपतवार प्रबंधन और स्थानीय फसल उत्पादन बढ़ाने का वैज्ञानिक अध्ययन किया।' },
+  'Self-Directed Python & AI Programming': { title: 'स्वयं सीखी Python एवं AI प्रोग्रामिंग', academicDescription: 'स्वयं सीखा सॉफ़्टवेयर विकास: स्वतंत्र रूप से Python प्रोग्रामिंग; प्रोग्राम लिखने और सुधारने में AI टूल का उपयोग।' },
+  'Traditional Ceramic Craftsmanship': { title: 'पारंपरिक मिट्टी शिल्प', academicDescription: 'पारंपरिक शिल्प एवं डिज़ाइन: मिट्टी के बर्तन बनाना, आकार देना और छोटे स्तर पर कुम्हारी का व्यवसाय।' },
+  'Agro-Veterinary & Animal Welfare': { title: 'पशु सेवा एवं देखभाल', academicDescription: 'पशु सेवा: पारिवारिक खेती के साथ घायल पशुओं की प्राथमिक चिकित्सा और बचाव में मदद की।' },
+  'Collaborative Agricultural Fieldwork': { title: 'सामूहिक खेती कार्य', academicDescription: 'खेत में टीम नेतृत्व: धान की रोपाई का सामूहिक कार्य व्यवस्थित ढंग से कराया और उसमें भाग लिया।' },
+  'Civic Service & Scouts Teamwork': { title: 'नागरिक सेवा एवं स्काउट टीमवर्क', academicDescription: 'नागरिक सहभागिता: रेड क्रॉस और स्काउट में सांस्कृतिक प्रस्तुति, प्राथमिक चिकित्सा अभ्यास और नेतृत्व।' },
+  'Applied Polytechnic Workshop Tasks': { title: 'व्यावहारिक तकनीकी कार्यशाला कार्य', academicDescription: 'व्यावहारिक तकनीकी नवाचार: ITI जैसे कार्यशाला कार्य और स्कूल के विज्ञान प्रोजेक्ट का निर्माण।' },
+  'Collaborative Science Exhibition Model': { title: 'सामूहिक विज्ञान प्रदर्शनी मॉडल', academicDescription: 'प्रोजेक्ट नेतृत्व: साथियों के विज्ञान प्रदर्शनी प्रोजेक्ट का समन्वय किया, काम बाँटा और शिक्षक से मार्गदर्शन लिया।' },
+};
+
 export const DREAM_ANNOTATIONS: Record<string, string> = {
   'saftvair enginear': 'Software Engineer (IT & Computing)',
   'ias': 'IAS Officer (Indian Administrative Service / Civil Services)',
@@ -121,6 +152,25 @@ export const DREAM_ANNOTATIONS: Record<string, string> = {
   'Engineer': 'Engineer (Technology & Hardware)',
   'agriculture': 'Agricultural Sciences & Modern Agronomy',
   'computer science': 'Computer Science & Software Engineering (DCA Enrolled)',
+};
+
+// Hindi for the standardised dream-career titles above.
+export const DREAM_HI: Record<string, string> = {
+  'Exploring Diverse Options': 'विभिन्न विकल्पों की खोज',
+  'Software Engineer (IT & Computing)': 'सॉफ़्टवेयर इंजीनियर (IT एवं कंप्यूटिंग)',
+  'IAS Officer (Indian Administrative Service / Civil Services)': 'IAS अधिकारी (भारतीय प्रशासनिक सेवा)',
+  'Police Officer / Public Law Enforcement': 'पुलिस अधिकारी / कानून व्यवस्था',
+  'Craftsperson / Ceramic & Pottery Entrepreneur': 'शिल्पकार / मिट्टी शिल्प उद्यमी',
+  'Medical Doctor / Physician (Human Anatomy & Medicine)': 'डॉक्टर / चिकित्सक',
+  'IES / Civil Services Officer (Indian Engineering / Administrative Services)': 'IES / सिविल सेवा अधिकारी',
+  'Engineer (Technical & Innovation)': 'इंजीनियर (तकनीक एवं नवाचार)',
+  'Civil & Environmental Infrastructure Engineer (Smart Roads)': 'सिविल एवं पर्यावरण इंजीनियर (स्मार्ट सड़कें)',
+  'Applied Research Scientist / Project Engineer': 'शोध वैज्ञानिक / प्रोजेक्ट इंजीनियर',
+  'Medical Doctor / Healthcare Professional': 'डॉक्टर / स्वास्थ्य सेवा पेशेवर',
+  'Aeronautical / Mechanical Engineer (Aircraft & Vehicles)': 'एरोनॉटिकल / मैकेनिकल इंजीनियर',
+  'Engineer (Technology & Hardware)': 'इंजीनियर (तकनीक एवं हार्डवेयर)',
+  'Agricultural Sciences & Modern Agronomy': 'कृषि विज्ञान एवं आधुनिक खेती',
+  'Computer Science & Software Engineering (DCA Enrolled)': 'कंप्यूटर विज्ञान एवं सॉफ़्टवेयर इंजीनियरिंग',
 };
 
 export const KNOWN_STUDENT_CAREER_AIMS: Record<string, string> = {
@@ -153,6 +203,9 @@ export function getAcademicProof(text?: string | null): {
   title: string;
   category: string;
   academicDescription: string;
+  titleHi: string;
+  categoryHi: string;
+  academicDescriptionHi: string;
 } | null {
   if (!text || !text.trim()) return null;
   const clean = text.trim();
@@ -165,6 +218,9 @@ export function getAcademicProof(text?: string | null): {
         title: ann.title,
         category: ann.category,
         academicDescription: ann.academicDescription,
+        titleHi: PROOF_HI[ann.title]?.title || ann.title,
+        categoryHi: PROOF_CATEGORY_HI[ann.category] || ann.category,
+        academicDescriptionHi: PROOF_HI[ann.title]?.academicDescription || ann.academicDescription,
       };
     }
   }
@@ -174,6 +230,9 @@ export function getAcademicProof(text?: string | null): {
     title: 'Applied Practical Initiative',
     category: 'Applied Science',
     academicDescription: `Applied Practical Learning: Independent empirical demonstration involving "${clean}".`,
+    titleHi: 'व्यावहारिक पहल',
+    categoryHi: PROOF_CATEGORY_HI['Applied Science'],
+    academicDescriptionHi: `व्यावहारिक सीख: "${clean}" से जुड़ा स्वतंत्र व्यावहारिक प्रदर्शन।`,
   };
 }
 
@@ -210,6 +269,9 @@ export function deduceRecommendedStream(params: {
   recommendedStream: string;
   recommendedPathway: string;
   guidanceNote: string;
+  recommendedStreamHi?: string;
+  recommendedPathwayHi?: string;
+  guidanceNoteHi?: string;
   confidence: 'High' | 'Solid';
 } {
   const code = (params.accessCode || '').toUpperCase();
@@ -249,6 +311,9 @@ export function deduceRecommendedStream(params: {
         recommendedStream: 'Science-PCM (Physics, Chemistry, Mathematics)',
         recommendedPathway: 'Engineering & Computing (B.Tech / B.E / BCA)',
         guidanceNote: `Demonstrates strong analytical thinking (${score}/15) and keen enthusiasm for technology and hardware. Direct pathway to Computer Science, Electronics, or Mechanical Engineering.`,
+        recommendedStreamHi: 'विज्ञान-PCM (भौतिकी, रसायन, गणित)',
+        recommendedPathwayHi: 'इंजीनियरिंग एवं कंप्यूटिंग (B.Tech / B.E / BCA)',
+        guidanceNoteHi: `मज़बूत तार्किक सोच (${score}/15) और तकनीक व हार्डवेयर में गहरी रुचि। कंप्यूटर विज्ञान, इलेक्ट्रॉनिक्स या मैकेनिकल इंजीनियरिंग की ओर सीधा मार्ग।`,
         confidence: 'High',
       };
     }
@@ -256,6 +321,9 @@ export function deduceRecommendedStream(params: {
       recommendedStream: 'Polytechnic Diploma or Science-PCM',
       recommendedPathway: 'Applied Technical Engineering / IT Diploma',
       guidanceNote: 'Hands-on practical orientation with strong technical inclination. Ideal for 3-Year Polytechnic Engineering or Applied Computing diploma.',
+      recommendedStreamHi: 'पॉलिटेक्निक डिप्लोमा या विज्ञान-PCM',
+      recommendedPathwayHi: 'व्यावहारिक तकनीकी इंजीनियरिंग / IT डिप्लोमा',
+      guidanceNoteHi: 'व्यावहारिक कार्य की ओर झुकाव और तकनीकी रुचि। 3-वर्षीय पॉलिटेक्निक इंजीनियरिंग या कंप्यूटिंग डिप्लोमा के लिए उपयुक्त।',
       confidence: 'Solid',
     };
   }
@@ -275,6 +343,9 @@ export function deduceRecommendedStream(params: {
         recommendedStream: 'Science-PCB (Physics, Chemistry, Biology)',
         recommendedPathway: 'Medical & Healthcare Sciences (MBBS, BDS, BAMS, B.Sc Biotech)',
         guidanceNote: `Strong academic aptitude (${score}/15) paired with deep scientific curiosity. Prime candidate for medical, veterinary, or biotechnology streams.`,
+        recommendedStreamHi: 'विज्ञान-PCB (भौतिकी, रसायन, जीव विज्ञान)',
+        recommendedPathwayHi: 'चिकित्सा एवं स्वास्थ्य विज्ञान (MBBS, BDS, BAMS, B.Sc बायोटेक)',
+        guidanceNoteHi: `अच्छी शैक्षणिक क्षमता (${score}/15) और गहरी वैज्ञानिक जिज्ञासा। चिकित्सा, पशु चिकित्सा या बायोटेक्नोलॉजी के लिए उपयुक्त।`,
         confidence: 'High',
       };
     }
@@ -282,6 +353,9 @@ export function deduceRecommendedStream(params: {
       recommendedStream: 'Science-PCB / Allied Health Sciences',
       recommendedPathway: 'Pharmacy & Paramedical Sciences (B.Pharm, DMLT, Nursing)',
       guidanceNote: 'Interest in biology and community health aligns well with professional pharmaceutical and healthcare technology pathways.',
+      recommendedStreamHi: 'विज्ञान-PCB / संबद्ध स्वास्थ्य विज्ञान',
+      recommendedPathwayHi: 'फार्मेसी एवं पैरामेडिकल (B.Pharm, DMLT, नर्सिंग)',
+      guidanceNoteHi: 'जीव विज्ञान और जन-स्वास्थ्य में रुचि फार्मेसी और स्वास्थ्य तकनीक के मार्गों से मेल खाती है।',
       confidence: 'Solid',
     };
   }
@@ -301,6 +375,9 @@ export function deduceRecommendedStream(params: {
       recommendedStream: 'Agricultural Sciences (Science-Agriculture Stream)',
       recommendedPathway: 'B.Sc Agriculture / Horticulture / Agribusiness',
       guidanceNote: 'Remarkable hands-on mastery in eco-farming and resource management. Strong foundation for state agricultural universities and modern AgTech.',
+      recommendedStreamHi: 'कृषि विज्ञान (विज्ञान-कृषि संकाय)',
+      recommendedPathwayHi: 'B.Sc कृषि / उद्यानिकी / कृषि व्यवसाय',
+      guidanceNoteHi: 'जैविक खेती और संसाधन प्रबंधन में उल्लेखनीय व्यावहारिक दक्षता। राज्य कृषि विश्वविद्यालयों और आधुनिक कृषि तकनीक के लिए मज़बूत आधार।',
       confidence: 'High',
     };
   }
@@ -318,6 +395,9 @@ export function deduceRecommendedStream(params: {
       recommendedStream: 'Humanities or Commerce with Public Administration',
       recommendedPathway: 'Civil Services (UPSC/State PSC), Defense & Law (BALLB)',
       guidanceNote: `High civic awareness and verbal communication skills (${score}/15). Excellent alignment with competitive civil services exams, defense academy, and public administration.`,
+      recommendedStreamHi: 'कला या वाणिज्य (लोक प्रशासन सहित)',
+      recommendedPathwayHi: 'सिविल सेवा (UPSC/राज्य PSC), रक्षा एवं विधि (BALLB)',
+      guidanceNoteHi: `अच्छी नागरिक जागरूकता और संवाद कौशल (${score}/15)। सिविल सेवा, रक्षा अकादमी और लोक प्रशासन के लिए उपयुक्त।`,
       confidence: 'High',
     };
   }
@@ -328,6 +408,9 @@ export function deduceRecommendedStream(params: {
       recommendedStream: 'Design & Applied Arts / Commerce with Entrepreneurship',
       recommendedPathway: 'Industrial Design, Fine Arts (BFA) or Micro-Enterprise',
       guidanceNote: 'Remarkable spatial and artistic dexterity. Combine commercial design training with small business management to elevate artisanal craft into a modern brand.',
+      recommendedStreamHi: 'डिज़ाइन एवं कला / वाणिज्य (उद्यमिता सहित)',
+      recommendedPathwayHi: 'औद्योगिक डिज़ाइन, ललित कला (BFA) या लघु उद्यम',
+      guidanceNoteHi: 'उल्लेखनीय कलात्मक कौशल। डिज़ाइन प्रशिक्षण और छोटे व्यवसाय प्रबंधन से अपने शिल्प को आधुनिक ब्रांड बना सकते हैं।',
       confidence: 'Solid',
     };
   }
@@ -337,6 +420,9 @@ export function deduceRecommendedStream(params: {
     recommendedStream: scorePct >= 80 ? 'Science-PCM / Science-PCB' : 'Commerce / Applied Vocational Stream',
     recommendedPathway: 'General Higher Secondary Stream with Career Mentorship',
     guidanceNote: `Solid cognitive baseline (${score}/15). Will benefit from stream discovery workshops and industry field visits before class 11 stream selection.`,
+    recommendedStreamHi: scorePct >= 80 ? 'विज्ञान-PCM / विज्ञान-PCB' : 'वाणिज्य / व्यावसायिक संकाय',
+    recommendedPathwayHi: 'करियर मार्गदर्शन के साथ सामान्य उच्चतर माध्यमिक',
+    guidanceNoteHi: `अच्छी बुनियादी क्षमता (${score}/15)। 11वीं में संकाय चुनने से पहले करियर कार्यशालाएं और उद्योग भ्रमण उपयोगी रहेंगे।`,
     confidence: 'Solid',
   };
 }

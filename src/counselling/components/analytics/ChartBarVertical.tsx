@@ -48,7 +48,7 @@ export function ChartBarVertical({
           <div className="flex items-center gap-2.5">
             {figureNumber && (
               <span className="px-2.5 py-0.5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 text-xs font-bold tracking-wide uppercase">
-                {figureNumber}
+                {language === 'hi' ? figureNumber.replace('Figure', 'चित्र') : figureNumber}
               </span>
             )}
             <h3 className="text-base sm:text-lg font-[var(--font-heading)] font-semibold text-[var(--color-text-primary)]">
@@ -73,7 +73,7 @@ export function ChartBarVertical({
                 : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
             }`}
           >
-            {language === 'hi' ? 'संख्या (Count)' : 'Count'}
+            {language === 'hi' ? 'संख्या' : 'Count'}
           </button>
           <button
             type="button"

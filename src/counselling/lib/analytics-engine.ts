@@ -2,6 +2,7 @@ import { questionnaireQuestions } from '@/data/counselling/questionnaire';
 import { assessmentQuestions } from '@/data/counselling/assessment';
 import { teacherFeedbackQuestions } from '@/data/counselling/teacher-feedback';
 import {
+  DREAM_HI,
   getAcademicProof,
   getStandardizedDreamCareer,
   deduceRecommendedStream,
@@ -93,6 +94,9 @@ export function computeCounsellingAnalytics(students: any[]) {
     title: string;
     category: string;
     academicDescription: string;
+    titleHi?: string;
+    categoryHi?: string;
+    academicDescriptionHi?: string;
   }> = [];
 
   // Roster with Stream Guidance
@@ -111,6 +115,10 @@ export function computeCounsellingAnalytics(students: any[]) {
     recommendedStream: string;
     recommendedPathway: string;
     guidanceNote: string;
+    recommendedStreamHi?: string;
+    recommendedPathwayHi?: string;
+    guidanceNoteHi?: string;
+    dreamCareerHi?: string;
     feedbackStatus: string;
   }> = [];
 
@@ -173,6 +181,9 @@ export function computeCounsellingAnalytics(students: any[]) {
                 title: proof.title,
                 category: proof.category,
                 academicDescription: proof.academicDescription,
+                titleHi: proof.titleHi,
+                categoryHi: proof.categoryHi,
+                academicDescriptionHi: proof.academicDescriptionHi,
               });
             }
           }
@@ -183,7 +194,8 @@ export function computeCounsellingAnalytics(students: any[]) {
         } else if (qId === 'q7') {
           const choice = typeof ans === 'object' && ans !== null && 'choice' in ans ? ans.choice : ans;
           const detail = typeof ans === 'object' && ans !== null && 'detail' in ans ? ans.detail : '';
-          studentDreamRaw = detail || choice || '';
+          // ShikshaSarthi change: only a typed dream career counts; the choice is an option code.
+          studentDreamRaw = typeof detail === 'string' ? detail : '';
         } else if (qId === 'q10' && Array.isArray(ans)) {
           ans.forEach((val: string) => {
             q10Counts[val] = (q10Counts[val] || 0) + 1;
@@ -236,7 +248,7 @@ export function computeCounsellingAnalytics(students: any[]) {
     const hasAnswered = Boolean(qRes && qRes.responses) || studentScore !== null;
     const dreamStandardized = studentDreamRaw ? getStandardizedDreamCareer(studentDreamRaw) : '';
     const streamRecommendation = !hasAnswered
-      ? { recommendedStream: '', recommendedPathway: '', guidanceNote: '' }
+      ? { recommendedStream: '', recommendedPathway: '', guidanceNote: '', recommendedStreamHi: '', recommendedPathwayHi: '', guidanceNoteHi: '' }
       : deduceRecommendedStream({
       accessCode: student.accessCode,
       score: studentScore ?? undefined,
@@ -260,6 +272,10 @@ export function computeCounsellingAnalytics(students: any[]) {
       totalQuestions: studentTotalQ,
       scorePercent: studentScorePct,
       recommendedStream: streamRecommendation.recommendedStream,
+      recommendedStreamHi: streamRecommendation.recommendedStreamHi || streamRecommendation.recommendedStream,
+      recommendedPathwayHi: streamRecommendation.recommendedPathwayHi || streamRecommendation.recommendedPathway,
+      guidanceNoteHi: streamRecommendation.guidanceNoteHi || streamRecommendation.guidanceNote,
+      dreamCareerHi: dreamStandardized ? DREAM_HI[dreamStandardized] || dreamStandardized : '',
       recommendedPathway: streamRecommendation.recommendedPathway,
       guidanceNote: streamRecommendation.guidanceNote,
       feedbackStatus: student.feedbackStatus,

@@ -13,6 +13,10 @@ export interface RosterStudentItem {
   school: string;
   topPassions: string[];
   dreamCareer: string;
+  dreamCareerHi?: string;
+  recommendedStreamHi?: string;
+  recommendedPathwayHi?: string;
+  guidanceNoteHi?: string;
   score: number | null;
   totalQuestions: number;
   scorePercent: number | null;
@@ -109,7 +113,7 @@ export function StreamRecommendationsTable({ roster }: StreamRecommendationsTabl
             </span>
             <h3 className="text-base sm:text-lg font-[var(--font-heading)] font-semibold text-[var(--color-text-primary)]">
               {language === 'hi'
-                ? 'व्यक्तिगत करियर एवं संकाय (Stream) मार्गदर्शन तालिका'
+                ? 'व्यक्तिगत करियर एवं संकाय मार्गदर्शन तालिका'
                 : 'Individualized Academic Stream & Career Counseling Matrix'}
             </h3>
           </div>
@@ -191,11 +195,11 @@ export function StreamRecommendationsTable({ roster }: StreamRecommendationsTabl
                   </div>
                 </td>
                 <td className="py-4 px-4 whitespace-nowrap text-[var(--color-text-secondary)] font-medium">
-                  Grade {student.classGrade}
+                  {language === 'hi' ? 'कक्षा' : 'Grade'} {student.classGrade}
                 </td>
                 <td className="py-4 px-4 max-w-[170px]">
                   <span className="font-medium text-[var(--color-text-primary)] italic">
-                    {student.dreamCareer}
+                    {(language === 'hi' ? student.dreamCareerHi || student.dreamCareer : student.dreamCareer) || '—'}
                   </span>
                 </td>
                 <td className="py-4 px-4 whitespace-nowrap">
@@ -203,14 +207,14 @@ export function StreamRecommendationsTable({ roster }: StreamRecommendationsTabl
                 </td>
                 <td className="py-4 px-4 min-w-[200px]">
                   <span className={`inline-block px-2.5 py-1 rounded-lg text-xs font-semibold border ${getStreamBadge(student.recommendedStream)} mb-1`}>
-                    {student.recommendedStream}
+                    {(language === 'hi' ? student.recommendedStreamHi || student.recommendedStream : student.recommendedStream) || '—'}
                   </span>
                   <div className="text-xs text-[var(--color-text-secondary)]">
-                    {student.recommendedPathway}
+                    {(language === 'hi' ? student.recommendedPathwayHi || student.recommendedPathway : student.recommendedPathway) || '—'}
                   </div>
                 </td>
                 <td className="py-4 px-4 max-w-[280px] text-xs text-[var(--color-text-secondary)] leading-relaxed">
-                  {student.guidanceNote}
+                  {(language === 'hi' ? student.guidanceNoteHi || student.guidanceNote : student.guidanceNote) || '—'}
                 </td>
                 <td className="py-4 px-4 text-right whitespace-nowrap">
                   <Link

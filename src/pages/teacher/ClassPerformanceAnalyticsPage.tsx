@@ -34,6 +34,7 @@ import {
   Legend,
 } from 'recharts';
 import {
+  BarChart3,
   ArrowLeft,
   Award,
   BookOpen,
@@ -67,6 +68,8 @@ import {
 } from 'lucide-react';
 import axios from 'axios';
 import { getStaffScope, classListQuery } from '@/lib/session';
+import { tr } from '@/lib/tr';
+import { useLanguage } from '@/hooks/useLanguage';
 
 interface SchoolClass {
   classId: string;
@@ -236,6 +239,7 @@ interface Mission100 {
 
 interface AvailableExamItem {
   examId: string;
+  academicYear?: string;
   examName: string;
   month: string;
   examType: string;
@@ -273,6 +277,7 @@ interface AnalyticsData {
     examId: string;
     examName: string;
     month: string;
+    academicYear?: string;
     maxMarksPerSubject?: number;
     totalMaxMarks?: number;
     classAveragePercentage: number;
@@ -311,6 +316,7 @@ const isLowAttendance = (rate: number | null | undefined) =>
   rate !== null && rate !== undefined && rate < 75;
 
 const ClassPerformanceAnalyticsPage: React.FC = () => {
+  useLanguage(); // re-render tr() text when the language is switched
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { classId: routeClassId } = useParams<{ classId?: string }>();
@@ -403,8 +409,13 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
       }
     } catch (err: any) {
       console.error('Failed to load academic analytics:', err);
+      // 404 = this class has no exams yet; the page shows an empty state instead.
+      if (err.response?.status === 404) {
+        setData(null);
+        return;
+      }
       toast({
-        title: 'Error loading analytics',
+        title: tr("Error loading analytics"),
         description: err.response?.data?.message || err.message,
         variant: 'destructive',
       });
@@ -490,8 +501,8 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
     const list = sub.weakStudentsList || [];
     if (list.length === 0) {
       toast({
-        title: 'All Students Proficient',
-        description: `All students met or exceeded benchmark in ${sub.name}!`,
+        title: tr("All Students Proficient"),
+        description: `All students met or exceeded benchmark in ${tr(sub.name || '')}!`,
       });
       return;
     }
@@ -516,7 +527,7 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
       s.rollNo,
       `"${s.studentName}"`,
       s.stream,
-      `"${sub.name}"`,
+      `"${tr(sub.name || '')}"`,
       s.marks,
       s.maxMarks,
       `${s.percentage}%`,
@@ -543,8 +554,8 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
     document.body.removeChild(link);
 
     toast({
-      title: 'CSV Exported',
-      description: `Downloaded ${sub.name} support roster (${list.length} students).`,
+      title: tr("CSV Exported"),
+      description: `Downloaded ${tr(sub.name || '')} support roster (${list.length} students).`,
     });
   };
 
@@ -560,15 +571,63 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
 
   if (loading && !data) {
     return (
-      <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+      <div className="glass-page-bg flex flex-col min-h-screen text-slate-900">
         <Header />
         <main className="flex-1 flex items-center justify-center p-6">
           <div className="text-center space-y-3 bg-white p-8 rounded-2xl border border-slate-200 shadow-sm max-w-md w-full">
             <Activity className="h-10 w-10 text-blue-600 animate-spin mx-auto" />
-            <h3 className="font-semibold text-slate-800 text-base">Loading Academic Analytics</h3>
+            <h3 className="font-semibold text-slate-800 text-base">{tr("Loading Academic Analytics")}</h3>
             <p className="text-xs text-slate-500">
-              Aggregating attendance records, spider radar baselines, and assessment metrics...
-            </p>
+              {tr("Aggregating attendance records, spider radar baselines, and assessment metrics...")}</p>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  // No exam recorded for this class yet (or it failed to load): explain and offer next steps
+  // instead of rendering nothing.
+  if (!data) {
+    return (
+      <div className="glass-page-bg flex flex-col min-h-screen">
+        <Header />
+        <main className="flex-1 py-6 md:py-8">
+          <div className="edu-container">
+            <Card className="glass-card border-0 max-w-xl mx-auto text-center">
+              <CardHeader>
+                <BarChart3 className="h-10 w-10 text-edu-blue mx-auto mb-2" />
+                <CardTitle className="text-xl">{tr("No Exam Records Found")}</CardTitle>
+                <CardDescription>{tr("Enter marks for this class in the marksheet to see its analytics here.")}</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {availableClasses.length > 0 && (
+                  <select
+                    value={selectedClassId}
+                    onChange={(e) => {
+                      setSelectedClassId(e.target.value);
+                      setSearchParams({ classId: e.target.value });
+                    }}
+                    aria-label={tr("Choose Class")}
+                    className="w-full h-10 rounded-md border border-input bg-white px-3 text-sm"
+                  >
+                    {availableClasses.map((c) => (
+                      <option key={c.classId} value={c.classId}>
+                        {tr("Class")} {c.className}{c.section ? `-${c.section}` : ''} {c.subject ? `· ${c.subject}` : ''}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <div className="flex flex-col sm:flex-row gap-2 justify-center">
+                  <Button onClick={() => navigate(`/teacher/exam-results${selectedClassId ? `?classId=${selectedClassId}` : ''}`)} className="bg-edu-blue hover:bg-blue-700">
+                    {tr("Open Marksheet Manager")}
+                  </Button>
+                  <Button variant="outline" onClick={() => navigate(localStorage.getItem('userRole') === 'schooladmin' ? '/schooladmin' : '/teacher')}>
+                    {tr("Return to Teacher Dashboard")}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
           </div>
         </main>
         <Footer />
@@ -579,10 +638,10 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
   const { summaryMetrics } = data;
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+    <div className="glass-page-bg flex flex-col min-h-screen text-slate-900">
       <Header />
 
-      <main className="flex-1 w-full max-w-[1536px] mx-auto px-3 sm:px-6 py-6">
+      <main className="flex-1 w-full edu-container py-6 md:py-8">
         {/* Navigation & Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
           <div className="flex items-center gap-3">
@@ -591,22 +650,19 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
               size="icon"
               onClick={() => navigate('/teacher')}
               className="h-10 w-10 shrink-0 rounded-xl border-slate-200 bg-white hover:bg-slate-100 shadow-xs"
-              title="Return to Teacher Dashboard"
+              title={tr("Return to Teacher Dashboard")}
             >
               <ArrowLeft className="h-5 w-5 text-slate-700" />
             </Button>
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
-                  {data?.className ? `Class ${data.className}-${data.section}` : selectedClassId}: Academic Performance & Attendance Analytics
-                </h1>
-                <Badge variant="outline" className="border-indigo-300 text-indigo-700 bg-indigo-50 font-mono text-xs">
-                  {data.totalStudents} Students Enrolled
-                </Badge>
+                  {data?.className ? `${tr('Class')} ${data.className}${data.section ? `-${data.section}` : ''}` : selectedClassId}{tr(": Academic Performance & Attendance Analytics")}</h1>
+                <Badge variant="outline" className="border-blue-300 text-blue-700 bg-blue-50 font-mono text-xs">
+                  {data.totalStudents} {tr(" Students Enrolled")}</Badge>
               </div>
               <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
-                Multi-term longitudinal progress comparisons, subject mastery radar charts, and student performance rosters.
-              </p>
+                {tr("Multi-term longitudinal progress comparisons, subject mastery radar charts, and student performance rosters.")}</p>
             </div>
           </div>
 
@@ -617,8 +673,7 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
               className="gap-2 border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 rounded-xl text-sm font-semibold shadow-xs h-10 px-4"
             >
               <FileSpreadsheet className="h-4 w-4 text-emerald-700" />
-              Open Marksheet Manager
-            </Button>
+              {tr("Open Marksheet Manager")}</Button>
 
             <Button
               variant="outline"
@@ -626,8 +681,7 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
               className="gap-2 rounded-xl text-sm font-semibold border-slate-300 bg-white text-slate-700 hover:bg-slate-100 shadow-xs h-10 px-4"
             >
               <Printer className="h-4 w-4 text-slate-600" />
-              Print Report
-            </Button>
+              {tr("Print Report")}</Button>
           </div>
         </div>
 
@@ -639,26 +693,24 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="font-bold text-slate-900 text-sm">Active Evaluation Benchmark</h3>
+                <h3 className="font-bold text-slate-900 text-sm">{tr("Active Evaluation Benchmark")}</h3>
                 {data.activeExam && (
-                  <Badge className="bg-indigo-600 text-white font-semibold text-xs py-0.5">
-                    {data.activeExam.month} 2026 • Max: {data.activeExam.totalMaxMarks} Marks
-                  </Badge>
+                  <Badge className="bg-blue-600 text-white font-semibold text-xs py-0.5">
+                    {tr(data.activeExam.month || '')} {data.activeExam.academicYear || ''} • {tr("Max:")} {data.activeExam.totalMaxMarks} {tr("marks")}</Badge>
                 )}
                 {isRefreshing && (
                   <Activity className="h-3.5 w-3.5 text-blue-600 animate-spin" />
                 )}
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                Switch assessment terms to recompute class statistics, student mastery polygons, and subject insights
-              </p>
+                {tr("Switch assessment terms to recompute class statistics, student mastery polygons, and subject insights")}</p>
             </div>
           </div>
 
           <div className="flex items-center flex-wrap gap-2.5">
             {/* Class Selector */}
             <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1">
-              <School className="h-4 w-4 text-indigo-600 shrink-0" />
+              <School className="h-4 w-4 text-blue-600 shrink-0" />
               <select
                 value={selectedClassId}
                 onChange={(e) => {
@@ -670,13 +722,12 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
               >
                 {availableClasses.map((c) => (
                   <option key={c.classId} value={c.classId}>
-                    Class {c.className}{c.section ? `-${c.section}` : ''} {c.subject ? `· ${c.subject}` : ''} • {c.students?.length || 0} St.
-                  </option>
+                    {tr("Class ")}{c.className}{c.section ? `-${c.section}` : ''} {c.subject ? `· ${c.subject}` : ''} • {c.students?.length || 0} {tr(" St.")}</option>
                 ))}
               </select>
             </div>
 
-            <span className="text-xs font-semibold text-slate-600 hidden sm:inline">Assessment:</span>
+            <span className="text-xs font-semibold text-slate-600 hidden sm:inline">{tr("Assessment:")}</span>
             <Select
               value={selectedExamId || data.activeExam?.examId || ''}
               onValueChange={(val) => {
@@ -685,12 +736,12 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
               }}
             >
               <SelectTrigger className="w-full sm:w-64 h-10 rounded-xl text-xs sm:text-sm font-semibold border-slate-300 bg-slate-50 shadow-xs">
-                <SelectValue placeholder="Select Assessment Term" />
+                <SelectValue placeholder={tr("Select Assessment Term")} />
               </SelectTrigger>
               <SelectContent>
                 {(data.availableExams || []).map((ex) => (
                   <SelectItem key={ex.examId} value={ex.examId} className="text-xs sm:text-sm font-medium">
-                    {ex.isMultiSubject ? '🏫 ' : '📝 '} {ex.examName} ({ex.month}) • Max: {ex.totalMaxMarks}
+                    {ex.isMultiSubject ? '🏫 ' : '📝 '} {ex.examName} ({tr(ex.month || '')}{tr(") • Max: ")}{ex.totalMaxMarks}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -703,80 +754,70 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
           <Card className="bg-white border-slate-200 shadow-xs rounded-xl hover:border-slate-300 transition-all">
             <CardContent className="p-4 sm:p-5">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block">
-                Class Academic Avg
-              </span>
+                {tr("Class Academic Avg")}</span>
               <p className="text-3xl font-extrabold font-mono text-blue-700 mt-1.5 tracking-tight">
                 {summaryMetrics.averageAcademicScore}%
               </p>
-              <span className="text-xs text-slate-500 font-medium block mt-1">{data.activeExam?.month || 'Term'} Benchmark</span>
+              <span className="text-xs text-slate-500 font-medium block mt-1">{data.activeExam?.month ? tr(data.activeExam.month) : tr("Term")} {tr(" Benchmark")}</span>
             </CardContent>
           </Card>
 
           <Card className="bg-white border-slate-200 shadow-xs rounded-xl hover:border-slate-300 transition-all">
             <CardContent className="p-4 sm:p-5">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block">
-                Average Attendance
-              </span>
+                {tr("Average Attendance")}</span>
               <p className="text-3xl font-extrabold font-mono text-emerald-700 mt-1.5 tracking-tight">
                 {fmtAttendance(summaryMetrics.averageAttendance)}
               </p>
-              <span className="text-xs text-slate-500 font-medium block mt-1">{data.studentProfiles?.[0]?.attendance?.totalDays ? `${data.studentProfiles[0].attendance.totalDays} School Working Days` : 'No attendance recorded'}</span>
+              <span className="text-xs text-slate-500 font-medium block mt-1">{data.studentProfiles?.[0]?.attendance?.totalDays ? `${data.studentProfiles[0].attendance.totalDays} ${tr('School Working Days')}` : tr('No attendance recorded')}</span>
             </CardContent>
           </Card>
 
           <Card className="bg-white border-slate-200 shadow-xs rounded-xl hover:border-slate-300 transition-all">
             <CardContent className="p-4 sm:p-5">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block">
-                Benchmark Cleared
-              </span>
+                {tr("Benchmark Cleared")}</span>
               <p className="text-3xl font-extrabold font-mono text-emerald-700 mt-1.5 tracking-tight">
                 {data.totalStudents - summaryMetrics.atRiskStudentsCount} <span className="text-sm font-normal text-slate-400">/ {data.totalStudents}</span>
               </p>
               <span className="text-xs text-emerald-700 font-semibold block mt-1">
-                {Math.round(((data.totalStudents - summaryMetrics.atRiskStudentsCount) / data.totalStudents) * 100)}% passing rate
-              </span>
+                {Math.round(((data.totalStudents - summaryMetrics.atRiskStudentsCount) / data.totalStudents) * 100)}{tr("% passing rate")}</span>
             </CardContent>
           </Card>
 
           <Card className="bg-white border-slate-200 shadow-xs rounded-xl hover:border-slate-300 transition-all">
             <CardContent className="p-4 sm:p-5">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block">
-                Action Needed
-              </span>
+                {tr("Action Needed")}</span>
               <p className="text-3xl font-extrabold font-mono text-amber-600 mt-1.5 tracking-tight">
                 {summaryMetrics.atRiskStudentsCount}
               </p>
               <span className="text-xs text-amber-700 font-semibold block mt-1">
-                Below 33% benchmark
-              </span>
+                {tr("Below 33% benchmark")}</span>
             </CardContent>
           </Card>
 
           <Card className="bg-white border-slate-200 shadow-xs rounded-xl hover:border-slate-300 transition-all">
             <CardContent className="p-4 sm:p-5">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block">
-                Attendance &lt;75%
-              </span>
+                {tr("Attendance <75%")}</span>
               <p className="text-3xl font-extrabold font-mono text-rose-600 mt-1.5 tracking-tight">
                 {summaryMetrics.criticalAttendanceCount}
               </p>
               <span className="text-xs text-rose-600 font-semibold block mt-1">
-                State Board Threshold
-              </span>
+                {tr("State Board Threshold")}</span>
             </CardContent>
           </Card>
 
           <Card className="bg-white border-slate-200 shadow-xs rounded-xl hover:border-slate-300 transition-all">
             <CardContent className="p-4 sm:p-5">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block">
-                1st Division (≥60%)
-              </span>
-              <p className="text-3xl font-extrabold font-mono text-indigo-700 mt-1.5 tracking-tight">
+                {tr("1st Division (≥60%)")}</span>
+              <p className="text-3xl font-extrabold font-mono text-blue-700 mt-1.5 tracking-tight">
                 {summaryMetrics.distinctionCount}
               </p>
               <span className="text-xs text-slate-500 font-medium block mt-1">
-                {Math.round((summaryMetrics.distinctionCount / data.totalStudents) * 100)}% of total cohort
-              </span>
+                {Math.round((summaryMetrics.distinctionCount / data.totalStudents) * 100)}{tr("% of total cohort")}</span>
             </CardContent>
           </Card>
         </div>
@@ -789,25 +830,22 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
               <div>
                 <CardTitle className="text-lg font-bold flex items-center gap-2 text-slate-900">
                   <Compass className="h-5 w-5 text-blue-700" />
-                  {data?.className ? `Class ${data.className}-${data.section}` : selectedClassId} Mastery Spider (Whole Class)
-                </CardTitle>
+                  {data?.className ? `${tr('Class')} ${data.className}${data.section ? `-${data.section}` : ''}` : selectedClassId} {tr(" Mastery Spider (Whole Class)")}</CardTitle>
                 <CardDescription className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                  Equiangular competency polygon across all {data.classAverageSpider?.length || 5} evaluated subjects
-                </CardDescription>
+                  {tr("Equiangular competency polygon across all ")}{data.classAverageSpider?.length || 5} {tr(" evaluated subjects")}</CardDescription>
               </div>
               <Badge variant="outline" className="text-xs font-mono border-slate-300 text-slate-700 bg-slate-50 font-semibold px-2.5 py-0.5">
-                N = {data.totalStudents || data.studentProfiles?.length || 0} Students
-              </Badge>
+                N = {data.totalStudents || data.studentProfiles?.length || 0} {tr(" Students")}</Badge>
             </div>
 
             <div className="h-80 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <RadarChart data={data.classAverageSpider}>
                   <PolarGrid stroke="#cbd5e1" strokeDasharray="3 3" />
-                  <PolarAngleAxis dataKey="subject" tick={{ fill: '#334155', fontSize: 12, fontWeight: 700 }} />
+                  <PolarAngleAxis dataKey="subject" tickFormatter={(v: string) => tr(v)} tick={{ fill: '#334155', fontSize: 12, fontWeight: 700 }} />
                   <PolarRadiusAxis angle={30} domain={[0, 100]} tick={{ fill: '#64748b', fontSize: 11 }} />
                   <Radar
-                    name="Class Average %"
+                    name={tr("Class Average %")}
                     dataKey="classAverage"
                     stroke="#1e40af"
                     strokeWidth={2.5}
@@ -831,21 +869,21 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
               return (
                 <div className="grid grid-cols-3 gap-2.5 mt-3 pt-3 border-t border-slate-100 text-xs sm:text-sm">
                   <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-center">
-                    <span className="text-xs text-slate-600 font-bold block uppercase tracking-wider">Strongest Subject</span>
-                    <span className="font-bold text-emerald-800 text-sm mt-0.5 block truncate" title={strongestSpider?.subject}>
-                      {strongestSpider ? `${strongestSpider.subject} (${strongestSpider.classAverage}%)` : '—'}
+                    <span className="text-xs text-slate-600 font-bold block uppercase tracking-wider">{tr("Strongest Subject")}</span>
+                    <span className="font-bold text-emerald-800 text-sm mt-0.5 block truncate" title={tr(strongestSpider?.subject || '')}>
+                      {strongestSpider ? `${tr(strongestSpider.subject || '')} (${strongestSpider.classAverage}%)` : '—'}
                     </span>
                   </div>
                   <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-center">
-                    <span className="text-xs text-slate-600 font-bold block uppercase tracking-wider">Median Subject</span>
-                    <span className="font-bold text-blue-800 text-sm mt-0.5 block truncate" title={medianSpider?.subject}>
-                      {medianSpider ? `${medianSpider.subject} (${medianSpider.classAverage}%)` : '—'}
+                    <span className="text-xs text-slate-600 font-bold block uppercase tracking-wider">{tr("Median Subject")}</span>
+                    <span className="font-bold text-blue-800 text-sm mt-0.5 block truncate" title={tr(medianSpider?.subject || '')}>
+                      {medianSpider ? `${tr(medianSpider.subject || '')} (${medianSpider.classAverage}%)` : '—'}
                     </span>
                   </div>
                   <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-center">
-                    <span className="text-xs text-slate-600 font-bold block uppercase tracking-wider">Lowest Average Subject</span>
-                    <span className="font-bold text-rose-800 text-sm mt-0.5 block truncate" title={weakestSpider?.subject}>
-                      {weakestSpider ? `${weakestSpider.subject} (${weakestSpider.classAverage}%)` : '—'}
+                    <span className="text-xs text-slate-600 font-bold block uppercase tracking-wider">{tr("Lowest Average Subject")}</span>
+                    <span className="font-bold text-rose-800 text-sm mt-0.5 block truncate" title={tr(weakestSpider?.subject || '')}>
+                      {weakestSpider ? `${tr(weakestSpider.subject || '')} (${weakestSpider.classAverage}%)` : '—'}
                     </span>
                   </div>
                 </div>
@@ -859,17 +897,15 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
               <div>
                 <CardTitle className="text-lg font-bold flex items-center gap-2 text-slate-900">
                   <Zap className="h-5 w-5 text-amber-600" />
-                  Student Mastery Spider vs Class Benchmark
-                </CardTitle>
+                  {tr("Student Mastery Spider vs Class Benchmark")}</CardTitle>
                 <CardDescription className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                  Select student to overlay their polygon against class baseline
-                </CardDescription>
+                  {tr("Select student to overlay their polygon against class baseline")}</CardDescription>
               </div>
 
               {/* Student Dropdown Selector */}
               <Select value={selectedRollNo} onValueChange={setSelectedRollNo}>
                 <SelectTrigger className="w-64 h-10 rounded-xl text-xs sm:text-sm font-semibold border-slate-300 bg-white shadow-sm">
-                  <SelectValue placeholder="Select Student" />
+                  <SelectValue placeholder={tr("Select Student")} />
                 </SelectTrigger>
                 <SelectContent className="max-h-64">
                   {data.studentProfiles.map((s) => (
@@ -887,10 +923,10 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                   <ResponsiveContainer width="100%" height="100%">
                     <RadarChart data={selectedStudent.spiderChartData}>
                       <PolarGrid stroke="#cbd5e1" strokeDasharray="3 3" />
-                      <PolarAngleAxis dataKey="subject" tick={{ fill: '#334155', fontSize: 12, fontWeight: 700 }} />
+                      <PolarAngleAxis dataKey="subject" tickFormatter={(v: string) => tr(v)} tick={{ fill: '#334155', fontSize: 12, fontWeight: 700 }} />
                       <PolarRadiusAxis angle={30} domain={[0, 100]} tick={{ fill: '#64748b', fontSize: 11 }} />
                       <Radar
-                        name="Student Mastery %"
+                        name={tr("Student Mastery %")}
                         dataKey="studentScore"
                         stroke="#2563eb"
                         strokeWidth={2.5}
@@ -899,7 +935,7 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                         isAnimationActive={false}
                       />
                       <Radar
-                        name="Class Average %"
+                        name={tr("Class Average %")}
                         dataKey="classAverage"
                         stroke="#64748b"
                         strokeWidth={1.5}
@@ -925,7 +961,7 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                         {selectedStudent.studentName}
                       </span>
                       <Badge variant="outline" className="font-mono text-xs font-bold border-slate-300 px-2 py-0.5">
-                        Roll: {selectedStudent.rollNo}
+                        {tr("Roll: ")}{selectedStudent.rollNo}
                       </Badge>
                       <Badge
                         className={`text-xs font-bold px-2.5 py-0.5 border-0 ${
@@ -939,7 +975,7 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <span className="text-slate-600 font-medium">{selectedStudent?.attendance?.totalDays ? `${selectedStudent.attendance.totalDays}-Day ` : ''}Attendance:</span>
+                      <span className="text-slate-600 font-medium">{tr("Attendance:")}{selectedStudent?.attendance?.totalDays ? ` (${selectedStudent.attendance.totalDays} ${tr('days')})` : ''}</span>
                       <span
                         className={`font-bold font-mono text-sm ${
                           isLowAttendance(selectedStudent?.attendance?.attendanceRate)
@@ -950,8 +986,7 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                         {fmtAttendance(selectedStudent?.attendance?.attendanceRate)}
                       </span>
                       <span className="text-xs text-slate-500 font-medium">
-                        ({selectedStudent?.attendance?.absentDays ?? 0} days absent)
-                      </span>
+                        ({selectedStudent?.attendance?.absentDays ?? 0} {tr(" days absent)")}</span>
                     </div>
                   </div>
 
@@ -961,16 +996,15 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                       <Target className="h-5 w-5 text-slate-700 flex-shrink-0" />
                       <div>
                         <span className="text-xs font-bold text-slate-600 uppercase tracking-wider block">
-                          Lowest Scoring Subject
-                        </span>
+                          {tr("Lowest Scoring Subject")}</span>
                         <span className="font-bold text-slate-900 text-sm sm:text-base mt-0.5 block">
-                          {selectedStudent.weakestSubject?.name || 'All Subjects'}: {selectedStudent.weakestSubject?.marks ?? 0} / {selectedStudent.weakestSubject?.max || data.activeExam?.maxMarksPerSubject || 50} ({selectedStudent.weakestSubject?.pct ?? 0}%)
+                          {selectedStudent.weakestSubject?.name || tr("All Subjects")}: {selectedStudent.weakestSubject?.marks ?? 0} / {selectedStudent.weakestSubject?.max || data.activeExam?.maxMarksPerSubject || 50} ({selectedStudent.weakestSubject?.pct ?? 0}%)
                         </span>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
                       <Badge variant="outline" className={`font-mono text-xs font-bold px-2.5 py-0.5 ${(selectedStudent.weakestSubject?.pct ?? 100) < 33 ? 'border-amber-400 text-amber-800 bg-amber-50' : 'border-slate-300 text-slate-700 bg-white'}`}>
-                        {(selectedStudent.weakestSubject?.pct ?? 100) < 33 ? 'Score < 33%' : 'Score ≥ 33%'}
+                        {(selectedStudent.weakestSubject?.pct ?? 100) < 33 ? 'Score < 33%' : tr("Score ≥ 33%")}
                       </Badge>
                     </div>
                   </div>
@@ -986,26 +1020,21 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <TrendingUp className="h-5 w-5 text-indigo-700" />
+                  <TrendingUp className="h-5 w-5 text-blue-700" />
                   <CardTitle className="text-lg font-bold text-slate-900">
-                    Longitudinal Multi-Term Academic Progression (July → Aug → Sept Quarterly)
-                  </CardTitle>
-                  <Badge className="bg-indigo-100 text-indigo-800 border-indigo-200 text-xs font-semibold">
-                    Excel Longitudinal Cohort
-                  </Badge>
+                    {tr("Longitudinal Multi-Term Academic Progression (July → Aug → Sept Quarterly)")}</CardTitle>
+                  <Badge className="bg-blue-100 text-blue-800 border-blue-200 text-xs font-semibold">
+                    {tr("Excel Longitudinal Cohort")}</Badge>
                 </div>
                 <CardDescription className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                  Term-over-term comparative trajectory across this class's recorded examinations
-                </CardDescription>
+                  {tr("Term-over-term comparative trajectory across this class's recorded examinations")}</CardDescription>
               </div>
 
               <div className="flex items-center gap-4 text-xs font-semibold">
                 <span className="flex items-center gap-1.5 text-slate-700">
-                  <span className="h-3 w-3 rounded-sm bg-blue-600 inline-block" /> Class Academic Avg (%)
-                </span>
+                  <span className="h-3 w-3 rounded-sm bg-blue-600 inline-block" /> {tr(" Class Academic Avg (%)")}</span>
                 <span className="flex items-center gap-1.5 text-slate-700">
-                  <span className="h-3 w-3 rounded-full bg-emerald-600 inline-block" /> Board Pass Rate (%)
-                </span>
+                  <span className="h-3 w-3 rounded-full bg-emerald-600 inline-block" /> {tr(" Board Pass Rate (%)")}</span>
               </div>
             </div>
 
@@ -1016,36 +1045,36 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                   key={term.examId}
                   className={`p-4 rounded-xl border transition-all ${
                     term.examId === selectedExamId
-                      ? 'bg-indigo-50/70 border-indigo-400 ring-2 ring-indigo-500/20 shadow-sm'
+                      ? 'bg-blue-50/70 border-blue-400 ring-2 ring-blue-500/20 shadow-sm'
                       : 'bg-slate-50/60 border-slate-200 hover:bg-slate-50'
                   }`}
                 >
                   <div className="flex items-center justify-between mb-2">
                     <span className="font-bold text-sm text-slate-900">
-                      {idx === 0 ? '🏁 Milestone 1' : idx === 1 ? '📈 Milestone 2' : '🎯 Milestone 3'}: {term.month} 2026
+                      {idx === 0 ? tr("🏁 Milestone 1") : idx === 1 ? tr("📈 Milestone 2") : tr("🎯 Milestone 3")}: {tr(term.month || '')} {term.academicYear || ''}
                     </span>
                     <Badge variant="outline" className="font-mono text-xs font-bold border-slate-300">
-                      Max: {term.totalMaxMarks} M
+                      {tr("Max: ")}{term.totalMaxMarks} M
                     </Badge>
                   </div>
                   <div className="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-slate-200/80 text-xs">
                     <div>
-                      <span className="text-slate-500 block">Class Average</span>
+                      <span className="text-slate-500 block">{tr("Class Average")}</span>
                       <span className="font-bold font-mono text-base text-blue-700">
                         {term.classAveragePercentage}%
                       </span>
                     </div>
                     <div>
-                      <span className="text-slate-500 block">Board Pass Rate</span>
+                      <span className="text-slate-500 block">{tr("Board Pass Rate")}</span>
                       <span className={`font-bold font-mono text-base ${term.passRate >= 70 ? 'text-emerald-700' : 'text-amber-600'}`}>
                         {term.passRate}%
                       </span>
                     </div>
                   </div>
                   <div className="mt-2.5 text-[11px] text-slate-600 flex items-center justify-between font-medium">
-                    <span>Passed: <b className="text-emerald-700">{term.passed}</b></span>
-                    <span>Action Needed: <b className="text-amber-700">{term.failed}</b></span>
-                    <span className="text-slate-400">Total: {term.enrolled}</span>
+                    <span>{tr("Passed: ")}<b className="text-emerald-700">{term.passed}</b></span>
+                    <span>{tr("Action Needed: ")}<b className="text-amber-700">{term.failed}</b></span>
+                    <span className="text-slate-400">{tr("Total: ")}{term.enrolled}</span>
                   </div>
                 </div>
               ))}
@@ -1097,11 +1126,9 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
             <div>
               <h2 className="text-xl font-bold flex items-center gap-2 text-slate-900">
                 <BookOpen className="h-5 w-5 text-blue-700" />
-                Subject Performance & Student Support Roster
-              </h2>
+                {tr("Subject Performance & Student Support Roster")}</h2>
               <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                Select any subject to view students needing reinforcement or targeted learning support
-              </p>
+                {tr("Select any subject to view students needing reinforcement or targeted learning support")}</p>
             </div>
           </div>
 
@@ -1126,7 +1153,7 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="font-bold text-sm text-slate-900 truncate">{sub.name}</span>
+                    <span className="font-bold text-sm text-slate-900 truncate">{tr(sub.name || '')}</span>
                     <Badge
                       className={`text-xs px-2 py-0.5 font-bold font-mono ${
                         sub.passRate >= 85
@@ -1140,17 +1167,16 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                     </Badge>
                   </div>
                   <div className="text-xs text-slate-600 font-mono">
-                    Avg: <b className="text-slate-900">{sub.avgScore}</b> / {sub.maxMarks}
+                    {tr("Avg: ")}<b className="text-slate-900">{sub.avgScore}</b> / {sub.maxMarks}
                   </div>
                   <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between">
-                    <span className="text-xs text-slate-500 font-medium">Focus List:</span>
+                    <span className="text-xs text-slate-500 font-medium">{tr("Focus List:")}</span>
                     <span
                       className={`text-xs font-bold font-mono px-2 py-0.5 rounded-md ${
                         weakCount > 0 ? 'bg-amber-100 text-amber-900 border border-amber-200' : 'bg-emerald-100 text-emerald-800'
                       }`}
                     >
-                      {weakCount} students
-                    </span>
+                      {weakCount} {tr(" students")}</span>
                   </div>
                 </button>
               );
@@ -1166,14 +1192,12 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                     <div className="flex items-center gap-2.5">
                       <h3 className="font-bold text-slate-900 text-lg flex items-center gap-2">
                         <Sparkles className="h-5 w-5 text-amber-600" />
-                        {activeSubjectInsight.name} — Student Support & Growth Roster ({filteredWeakStudents.length} Students)
-                      </h3>
+                        {tr(activeSubjectInsight.name || '')} {tr(" — Student Support & Growth Roster (")}{filteredWeakStudents.length} {tr(" Students)")}</h3>
                       <Badge variant="outline" className="text-xs font-mono font-semibold border-slate-300 px-2.5 py-0.5">
-                        Passing: {activeSubjectInsight.passMarks} / {activeSubjectInsight.maxMarks} marks
-                      </Badge>
+                        {tr("Passing: ")}{activeSubjectInsight.passMarks} / {activeSubjectInsight.maxMarks} {tr(" marks")}</Badge>
                     </div>
                     <p className="text-xs sm:text-sm text-slate-600 mt-1">
-                      Teacher: <b>{activeSubjectInsight.teacher || 'Assigned Faculty'}</b> • Class Average: <b>{activeSubjectInsight.avgScore}/{activeSubjectInsight.maxMarks} ({activeSubjectInsight.avgPercentage}%)</b>
+                      {tr("Teacher: ")}<b>{activeSubjectInsight.teacher || tr("Assigned Faculty")}</b> {tr(" • Class Average: ")}<b>{activeSubjectInsight.avgScore}/{activeSubjectInsight.maxMarks} ({activeSubjectInsight.avgPercentage}%)</b>
                     </p>
                   </div>
 
@@ -1189,7 +1213,7 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                             : 'text-slate-600 hover:text-slate-900'
                         }`}
                       >
-                        All Support Needed ({activeSubjectInsight.weakStudentsList?.length || 0})
+                        {tr("All Support Needed (")}{activeSubjectInsight.weakStudentsList?.length || 0})
                       </button>
                       <button
                         type="button"
@@ -1200,7 +1224,7 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                             : 'text-slate-600 hover:text-slate-900'
                         }`}
                       >
-                        Action Needed ({activeSubjectInsight.failedStudentList?.length || 0})
+                        {tr("Action Needed (")}{activeSubjectInsight.failedStudentList?.length || 0})
                       </button>
                     </div>
 
@@ -1208,7 +1232,7 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                     <div className="relative w-48">
                       <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                       <Input
-                        placeholder="Search student..."
+                        placeholder={tr("Search student...")}
                         value={subjectSearchQuery}
                         onChange={(e) => setSubjectSearchQuery(e.target.value)}
                         className="pl-9 h-9 rounded-lg text-xs sm:text-sm border-slate-300 shadow-sm"
@@ -1223,8 +1247,7 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                       className="h-9 gap-2 text-xs font-semibold rounded-lg border-slate-300 text-slate-700 hover:bg-slate-100 shadow-sm px-3.5"
                     >
                       <Download className="h-4 w-4 text-blue-600" />
-                      Export CSV
-                    </Button>
+                      {tr("Export CSV")}</Button>
                   </div>
                 </div>
               </CardHeader>
@@ -1233,11 +1256,10 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                 <div className="p-10 text-center text-slate-500 space-y-2.5">
                   <CheckCircle2 className="h-9 w-9 text-emerald-600 mx-auto" />
                   <p className="font-bold text-base text-slate-800">
-                    No weak students found in {activeSubjectInsight.name}!
+                    {tr("No weak students found in ")}{tr(activeSubjectInsight.name || '')}!
                   </p>
                   <p className="text-xs sm:text-sm text-slate-500">
-                    All students scored above passing and foundational competency thresholds in this subject.
-                  </p>
+                    {tr("All students scored above passing and foundational competency thresholds in this subject.")}</p>
                 </div>
               ) : (
                 <div className="overflow-x-auto max-h-[520px] rounded-b-2xl border-t border-slate-200 relative">
@@ -1245,32 +1267,24 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                     <thead className="sticky top-0 z-20 shadow-sm">
                       <tr>
                         <th className="sticky top-0 z-20 bg-slate-100 text-slate-800 font-bold uppercase tracking-wider text-xs py-3 px-3 border-b-2 border-slate-300 w-20 text-center">
-                          Roll No
-                        </th>
+                          {tr("Roll No")}</th>
                         <th className="sticky top-0 z-20 bg-slate-100 text-slate-800 font-bold uppercase tracking-wider text-xs py-3 px-3 border-b-2 border-slate-300 min-w-[140px]">
-                          Student Name
-                        </th>
+                          {tr("Student Name")}</th>
                         <th className="sticky top-0 z-20 bg-slate-100 text-slate-800 font-bold uppercase tracking-wider text-xs py-3 px-2 border-b-2 border-slate-300 text-center w-20">
-                          Stream
-                        </th>
+                          {tr("Stream")}</th>
                         <th className="sticky top-0 z-20 bg-slate-100 text-slate-800 font-bold uppercase tracking-wider text-xs py-3 px-2 border-b-2 border-slate-300 text-center w-24">
-                          Score / Max
-                        </th>
+                          {tr("Score / Max")}</th>
                         <th className="sticky top-0 z-20 bg-slate-100 text-slate-800 font-bold uppercase tracking-wider text-xs py-3 px-2 border-b-2 border-slate-300 text-center w-24">
-                          Status
-                        </th>
+                          {tr("Status")}</th>
                         <th className="sticky top-0 z-20 bg-slate-100 text-slate-800 font-bold uppercase tracking-wider text-xs py-3 px-2 border-b-2 border-slate-300 text-center w-28">
-                          Deficit to Pass
+                          {tr("Deficit to Pass")}</th>
+                        <th className="sticky top-0 z-20 bg-slate-100 text-slate-800 font-bold uppercase tracking-wider text-xs py-3 px-2 border-b-2 border-slate-300 text-center w-20">
+                          {tr("vs Class Avg")}</th>
+                        <th className="sticky top-0 z-20 bg-slate-100 text-slate-800 font-bold uppercase tracking-wider text-xs py-3 px-2 border-b-2 border-slate-300 text-center w-28">
+                          {tr("Attendance (")}{data.studentProfiles?.[0]?.attendance?.totalDays || 186}D)
                         </th>
                         <th className="sticky top-0 z-20 bg-slate-100 text-slate-800 font-bold uppercase tracking-wider text-xs py-3 px-2 border-b-2 border-slate-300 text-center w-20">
-                          vs Class Avg
-                        </th>
-                        <th className="sticky top-0 z-20 bg-slate-100 text-slate-800 font-bold uppercase tracking-wider text-xs py-3 px-2 border-b-2 border-slate-300 text-center w-28">
-                          Attendance ({data.studentProfiles?.[0]?.attendance?.totalDays || 186}D)
-                        </th>
-                        <th className="sticky top-0 z-20 bg-slate-100 text-slate-800 font-bold uppercase tracking-wider text-xs py-3 px-2 border-b-2 border-slate-300 text-center w-20">
-                          Actions
-                        </th>
+                          {tr("Actions")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 font-medium bg-white">
@@ -1292,7 +1306,7 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                             </td>
                             <td className="py-2.5 px-2 text-center border-b border-slate-100">
                               <span className="text-[11px] px-2 py-0.5 rounded bg-slate-100 font-semibold text-slate-700">
-                                {st.stream || 'General'}
+                                {st.stream || tr("General")}
                               </span>
                             </td>
                             <td className="py-2.5 px-2 text-center border-b border-slate-100 font-mono">
@@ -1315,16 +1329,15 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                                     : 'bg-slate-700 text-white'
                                 }`}
                               >
-                                {st.isFailing ? 'Action Needed' : 'Growth Area'}
+                                {st.isFailing ? tr("Action Needed") : tr("Growth Area")}
                               </Badge>
                             </td>
                             <td className="py-2.5 px-2 text-center font-mono border-b border-slate-100">
                               {st.gapFromPass > 0 ? (
                                 <span className="text-amber-700 font-bold text-xs">
-                                  +{st.gapFromPass} to pass
-                                </span>
+                                  +{st.gapFromPass} {tr(" to pass")}</span>
                               ) : (
-                                <span className="text-emerald-700 text-xs font-semibold">Proficient</span>
+                                <span className="text-emerald-700 text-xs font-semibold">{tr("Proficient")}</span>
                               )}
                             </td>
                             <td className="py-2.5 px-2 text-center font-mono font-bold text-xs border-b border-slate-100">
@@ -1341,8 +1354,7 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                                 {fmtAttendance(st.attendanceRate)}
                               </span>
                               <span className="text-[10px] text-slate-500 block">
-                                {st.absentDays} days abs.
-                              </span>
+                                {st.absentDays} {tr(" days abs.")}</span>
                             </td>
                             <td className="py-2.5 px-2 text-center border-b border-slate-100">
                               <Button
@@ -1350,10 +1362,9 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                                 variant="outline"
                                 onClick={() => scrollToRadar(st.rollNo)}
                                 className="h-7 px-2.5 text-blue-700 hover:text-blue-800 hover:bg-blue-50 text-xs font-semibold rounded-lg"
-                                title="Inspect student spider radar"
+                                title={tr("Inspect student spider radar")}
                               >
-                                View Radar
-                              </Button>
+                                {tr("View Radar")}</Button>
                             </td>
                           </tr>
                         );
@@ -1373,11 +1384,9 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
               <div>
                 <CardTitle className="text-xl font-bold flex items-center gap-2 text-slate-900">
                   <Users className="h-5 w-5 text-blue-700" />
-                  Student Academic & Attendance Register ({filteredStudents.length} Students)
-                </CardTitle>
+                  {tr("Student Academic & Attendance Register (")}{filteredStudents.length} {tr(" Students)")}</CardTitle>
                 <CardDescription className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                  Individual student attendance records, overall exam scores, and primary focus areas
-                </CardDescription>
+                  {tr("Individual student attendance records, overall exam scores, and primary focus areas")}</CardDescription>
               </div>
 
               {/* Filters */}
@@ -1385,7 +1394,7 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                 <div className="relative w-52">
                   <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                   <Input
-                    placeholder="Search name/roll..."
+                    placeholder={tr("Search name/roll...")}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="pl-9 h-9 rounded-xl text-xs sm:text-sm border-slate-300 shadow-xs"
@@ -1394,24 +1403,24 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
 
                 <Select value={streamFilter} onValueChange={setStreamFilter}>
                   <SelectTrigger className="w-36 h-9 rounded-xl text-xs sm:text-sm font-semibold border-slate-300 shadow-xs">
-                    <SelectValue placeholder="Stream" />
+                    <SelectValue placeholder={tr("Stream")} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All Streams</SelectItem>
-                    <SelectItem value="Maths">PCM (Maths)</SelectItem>
-                    <SelectItem value="Biology">PCB (Biology)</SelectItem>
+                    <SelectItem value="all">{tr("All Streams")}</SelectItem>
+                    <SelectItem value="Maths">{tr("PCM (Maths)")}</SelectItem>
+                    <SelectItem value="Biology">{tr("PCB (Biology)")}</SelectItem>
                   </SelectContent>
                 </Select>
 
                 <Select value={riskFilter} onValueChange={setRiskFilter}>
                   <SelectTrigger className="w-40 h-9 rounded-xl text-xs sm:text-sm font-semibold border-slate-300 shadow-xs">
-                    <SelectValue placeholder="Risk Filter" />
+                    <SelectValue placeholder={tr("Risk Filter")} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All Tiers</SelectItem>
-                    <SelectItem value="critical">Action Needed Only</SelectItem>
-                    <SelectItem value="attendance">Attendance &lt;75%</SelectItem>
-                    <SelectItem value="distinction">1st Div Only</SelectItem>
+                    <SelectItem value="all">{tr("All Tiers")}</SelectItem>
+                    <SelectItem value="critical">{tr("Action Needed Only")}</SelectItem>
+                    <SelectItem value="attendance">{tr("Attendance <75%")}</SelectItem>
+                    <SelectItem value="distinction">{tr("1st Div Only")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -1423,32 +1432,23 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
               <thead className="sticky top-0 z-20 shadow-xs">
                 <tr>
                   <th className="sticky top-0 z-20 bg-slate-100 text-slate-800 font-bold uppercase tracking-wider text-xs py-3 px-2 border-b-2 border-slate-300 w-16 text-center">
-                    Roll No
-                  </th>
+                    {tr("Roll No")}</th>
                   <th className="sticky top-0 z-20 bg-slate-100 text-slate-800 font-bold uppercase tracking-wider text-xs py-3 px-3 border-b-2 border-slate-300 min-w-[140px]">
-                    Student Name
-                  </th>
+                    {tr("Student Name")}</th>
                   <th className="sticky top-0 z-20 bg-slate-100 text-slate-800 font-bold uppercase tracking-wider text-xs py-3 px-2 border-b-2 border-slate-300 text-center w-20">
-                    Stream
-                  </th>
+                    {tr("Stream")}</th>
                   <th className="sticky top-0 z-20 bg-slate-100 text-slate-800 font-bold uppercase tracking-wider text-xs py-3 px-3 border-b-2 border-slate-300 text-center w-36">
-                    Attendance ({data.studentProfiles?.[0]?.attendance?.totalDays || 186} Days)
-                  </th>
+                    {tr("Attendance (")}{data.studentProfiles?.[0]?.attendance?.totalDays || 186} {tr(" Days)")}</th>
                   <th className="sticky top-0 z-20 bg-slate-100 text-slate-800 font-bold uppercase tracking-wider text-xs py-3 px-2 border-b-2 border-slate-300 text-center w-20">
-                    Score (%)
-                  </th>
+                    {tr("Score (%)")}</th>
                   <th className="sticky top-0 z-20 bg-slate-100 text-slate-800 font-bold uppercase tracking-wider text-xs py-3 px-2 border-b-2 border-slate-300 text-center w-24">
-                    Result
-                  </th>
+                    {tr("Result")}</th>
                   <th className="sticky top-0 z-20 bg-slate-100 text-slate-800 font-bold uppercase tracking-wider text-xs py-3 px-3 border-b-2 border-slate-300 min-w-[170px]">
-                    Priority Focus Subject
-                  </th>
+                    {tr("Priority Focus Subject")}</th>
                   <th className="sticky top-0 z-20 bg-slate-100 text-slate-800 font-bold uppercase tracking-wider text-xs py-3 px-2 border-b-2 border-slate-300 text-center w-28">
-                    Pass Deficit
-                  </th>
+                    {tr("Pass Deficit")}</th>
                   <th className="sticky top-0 z-20 bg-slate-100 text-slate-800 font-bold uppercase tracking-wider text-xs py-3 px-2 border-b-2 border-slate-300 text-center w-20">
-                    Actions
-                  </th>
+                    {tr("Actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-medium bg-white">
@@ -1476,7 +1476,7 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                       </td>
                       <td className="py-2.5 px-2 text-center border-b border-slate-100">
                         <span className="text-[11px] px-2 py-0.5 rounded bg-slate-100 font-semibold text-slate-700">
-                          {st.stream || 'General'}
+                          {st.stream || tr("General")}
                         </span>
                       </td>
 
@@ -1509,7 +1509,7 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                               : 'bg-amber-600 text-white'
                           }`}
                         >
-                          {st.currentPerformance.result === 'PASS' ? 'Passed' : 'Action Needed'}
+                          {st.currentPerformance.result === 'PASS' ? tr("Passed") : tr("Action Needed")}
                         </Badge>
                       </td>
 
@@ -1517,7 +1517,7 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                       <td className="py-2.5 px-3 border-b border-slate-100">
                         <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900">
                           <AlertOctagon className="h-3.5 w-3.5 text-amber-600 shrink-0" />
-                          <span className="font-bold text-xs">{st.weakestSubject?.name}</span>
+                          <span className="font-bold text-xs">{tr(st.weakestSubject?.name || '')}</span>
                           <span className="font-mono text-[11px] font-semibold text-amber-800">
                             {st.weakestSubject ? `${st.weakestSubject.marks}/${st.weakestSubject.max} (${st.weakestSubject.pct}%)` : '—'}
                           </span>
@@ -1528,12 +1528,10 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                       <td className="py-2.5 px-2 text-center border-b border-slate-100">
                         {deficit > 0 ? (
                           <span className="text-amber-700 font-bold font-mono text-xs">
-                            +{deficit} to pass
-                          </span>
+                            +{deficit} {tr(" to pass")}</span>
                         ) : (
                           <span className="text-emerald-700 font-semibold font-mono text-xs">
-                            Benchmark Cleared
-                          </span>
+                            {tr("Benchmark Cleared")}</span>
                         )}
                       </td>
 
@@ -1545,8 +1543,7 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                           onClick={() => scrollToRadar(st.rollNo)}
                           className="h-7 px-2.5 text-blue-700 hover:text-blue-800 hover:bg-blue-50 text-xs font-semibold rounded-lg"
                         >
-                          View Radar
-                        </Button>
+                          {tr("View Radar")}</Button>
                       </td>
                     </tr>
                   );

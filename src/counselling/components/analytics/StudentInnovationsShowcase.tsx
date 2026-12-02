@@ -11,6 +11,9 @@ export interface StudentInnovationItem {
   classGrade: string;
   rawProof: string;
   title: string;
+  titleHi?: string;
+  categoryHi?: string;
+  academicDescriptionHi?: string;
   category: string;
   academicDescription: string;
 }
@@ -105,7 +108,7 @@ export function StudentInnovationsShowcase({ innovations }: StudentInnovationsSh
                   : 'bg-[var(--color-surface-soft)] text-[var(--color-text-secondary)] border-[var(--color-border-subtle)] hover:text-[var(--color-text-primary)]'
               }`}
             >
-              {cat === 'All' ? (language === 'hi' ? 'सभी श्रेणियां' : 'All Domains') : cat}
+              {cat === 'All' ? (language === 'hi' ? 'सभी श्रेणियां' : 'All Domains') : language === 'hi' ? innovations.find((i) => i.category === cat)?.categoryHi || cat : cat}
             </button>
           ))}
         </div>
@@ -137,7 +140,7 @@ export function StudentInnovationsShowcase({ innovations }: StudentInnovationsSh
                     item.category
                   )}`}
                 >
-                  {item.category}
+                  {language === 'hi' ? item.categoryHi || item.category : item.category}
                 </span>
 
                 <Link
@@ -152,10 +155,10 @@ export function StudentInnovationsShowcase({ innovations }: StudentInnovationsSh
               {/* Title & Student */}
               <div>
                 <h4 className="text-sm font-semibold text-[var(--color-text-primary)] font-[var(--font-heading)] leading-snug">
-                  {item.title}
+                  {language === 'hi' ? item.titleHi || item.title : item.title}
                 </h4>
                 <p className="text-xs text-[var(--color-text-secondary)] font-medium mt-0.5">
-                  {item.studentName} • Grade {item.classGrade} ({item.accessCode})
+                  {item.studentName} • {language === 'hi' ? 'कक्षा' : 'Grade'} {item.classGrade} ({item.accessCode})
                 </p>
               </div>
 
@@ -174,7 +177,7 @@ export function StudentInnovationsShowcase({ innovations }: StudentInnovationsSh
                 <strong className="text-[var(--color-text-primary)] font-semibold">
                   {language === 'hi' ? 'अकादमिक विश्लेषण:' : 'Academic Evaluation:'}
                 </strong>{' '}
-                {item.academicDescription}
+                {language === 'hi' ? item.academicDescriptionHi || item.academicDescription : item.academicDescription}
               </p>
             </div>
           </div>

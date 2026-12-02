@@ -52,7 +52,7 @@ export function ScoreDistributionChart({
         <div>
           <div className="flex items-center gap-2.5">
             <span className="px-2.5 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-bold tracking-wide uppercase">
-              Figure 6
+              {language === 'hi' ? 'चित्र 6' : 'Figure 6'}
             </span>
             <h3 className="text-base sm:text-lg font-[var(--font-heading)] font-semibold text-[var(--color-text-primary)]">
               {language === 'hi'
@@ -164,7 +164,7 @@ export function ScoreDistributionChart({
                       {item.score} / 15 ({Math.round((item.score / 15) * 100)}%)
                     </span>
                     <span className="text-xs text-[var(--color-text-muted)] font-normal hidden sm:inline">
-                      • {item.tier}
+                      • {language === 'hi' ? item.tier.replace('Flawless', 'पूर्ण अंक').replace('Near Perfect', 'लगभग पूर्ण') : item.tier}
                     </span>
                   </div>
 

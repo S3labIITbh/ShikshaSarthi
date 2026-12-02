@@ -595,7 +595,7 @@ export function RoadmapOverviewDiagram({ onSelectItem }: RoadmapOverviewDiagramP
                   </p>
                   <p className="mt-1">
                     {isHindi
-                      ? '• बी.एससी संबद्ध स्वास्थ्य विज्ञान (Allied Health) में आगे की पढ़ाई'
+                      ? '• बी.एससी संबद्ध स्वास्थ्य विज्ञान में आगे की पढ़ाई'
                       : '• Progression to B.Sc Allied Health Sciences & Overseas Practice'}
                   </p>
                 </div>

@@ -49,7 +49,7 @@ export function ChartBarHorizontal({
           <div className="flex items-center gap-2.5">
             {figureNumber && (
               <span className="px-2.5 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-bold tracking-wide uppercase">
-                {figureNumber}
+                {language === 'hi' ? figureNumber.replace('Figure', 'चित्र') : figureNumber}
               </span>
             )}
             <h3 className="text-base sm:text-lg font-[var(--font-heading)] font-semibold text-[var(--color-text-primary)]">
@@ -101,11 +101,6 @@ export function ChartBarHorizontal({
                   <span className="font-semibold text-[var(--color-text-primary)] truncate text-xs sm:text-sm">
                     {language === 'hi' && item.labelHi ? item.labelHi : item.label}
                   </span>
-                  {language === 'hi' && item.labelHi && item.label && (
-                    <span className="hidden md:inline text-xs text-[var(--color-text-muted)] truncate">
-                      ({item.label})
-                    </span>
-                  )}
                 </div>
 
                 <div className="flex items-center gap-2.5 shrink-0">

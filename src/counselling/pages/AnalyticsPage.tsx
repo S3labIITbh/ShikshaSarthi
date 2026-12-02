@@ -74,8 +74,10 @@ export default function CohortAnalyticsPage() {
   const roster = analyticsData?.roster || [];
 
   // Extract top items for executive tiles
-  const topPassion = charts.subjectPassions?.[0]?.label || '—';
-  const topCareer = charts.careerTrajectories?.[0]?.label || '—';
+  const pickLabel = (x?: { label?: string; labelHi?: string }) =>
+    (language === 'hi' ? x?.labelHi || x?.label : x?.label) || '—';
+  const topPassion = pickLabel(charts.subjectPassions?.[0]);
+  const topCareer = pickLabel(charts.careerTrajectories?.[0]);
 
   const classFilterOptions = [
     { label: language === 'hi' ? 'सभी कक्षाएं' : 'All Classes', value: '' },
@@ -172,7 +174,7 @@ export default function CohortAnalyticsPage() {
 
           <p className="text-xs sm:text-sm text-[var(--color-text-secondary)] max-w-3xl leading-relaxed">
             {language === 'hi'
-              ? 'सभी 7 मुख्य विज़ुअलाइज़ेशन चार्ट्स, संज्ञानात्मक स्कोर वितरण, व्यावहारिक नवाचार और 11वीं संकाय (Stream) मार्गदर्शन का लाइव इंटरैक्टिव विश्लेषण।'
+              ? 'सभी 7 मुख्य विज़ुअलाइज़ेशन चार्ट्स, संज्ञानात्मक स्कोर वितरण, व्यावहारिक नवाचार और 11वीं संकाय मार्गदर्शन का लाइव इंटरैक्टिव विश्लेषण।'
               : 'Interactive real-time visualization of academic curiosities, cognitive assessment distributions, student empirical project proofs, and recommended senior secondary streams.'}
           </p>
         </div>
@@ -367,11 +369,11 @@ export default function CohortAnalyticsPage() {
                     <div>
                       <div className="flex items-center gap-2.5 pb-4 border-b border-[var(--color-border-subtle)]">
                         <span className="px-2.5 py-0.5 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 text-xs font-bold tracking-wide uppercase">
-                          Educator Ratings
+                          {language === 'hi' ? 'शिक्षक रेटिंग' : 'Educator Ratings'}
                         </span>
                         <h3 className="text-base sm:text-lg font-[var(--font-heading)] font-semibold text-[var(--color-text-primary)]">
                           {language === 'hi'
-                            ? 'शिक्षक मूल्यांकन एवं दक्षता रेटिंग (Part III)'
+                            ? 'शिक्षक मूल्यांकन एवं दक्षता रेटिंग (भाग 3)'
                             : 'Educator Evaluation Competency Ratings (Part III)'}
                         </h3>
                       </div>

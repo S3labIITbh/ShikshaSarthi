@@ -25,6 +25,8 @@ import {
   Award
 } from 'lucide-react';
 import SubjectIcon from '@/components/SubjectIcon';
+import { tr } from '@/lib/tr';
+import { useLanguage } from '@/hooks/useLanguage';
 
 interface TeacherStudent {
   _id?: string;
@@ -67,6 +69,7 @@ const unwrapTeacherSession = (raw: string | undefined | null): TeacherSession | 
 };
 
 const TeacherDashboard: React.FC = () => {
+  useLanguage(); // re-render tr() text when the language is switched
   const { user } = useAuth();
   const [teacherQuizzes, setTeacherQuizzes] = useState<TeacherQuiz[]>([]);
   const [loading, setLoading] = useState(true);
@@ -169,29 +172,29 @@ const TeacherDashboard: React.FC = () => {
 
   const statsData = [
     {
-      title: "Total Students",
+      title: tr("Total Students"),
       value: studentLoading ? "..." : enrolledStudents.length.toString(),
       icon: <Users className="h-8 w-8 text-edu-blue" />,
-      description: "Enrolled in your classes",
+      description: tr("Enrolled in your classes"),
       onClick: () => setShowStudentList((value) => !value),
     },
     {
-      title: "Total Quizzes",
+      title: tr("Total Quizzes"),
       value: loading ? "..." : teacherQuizzes.length.toString(),
       icon: <ListChecks className="h-8 w-8 text-edu-green" />,
-      description: "Created by you",
+      description: tr("Created by you"),
     },
     {
-      title: "Quiz Attempts",
+      title: tr("Quiz Attempts"),
       value: loading ? "..." : totalAttempts.toString(),
       icon: <BookOpen className="h-8 w-8 text-edu-yellow" />,
-      description: "By your students",
+      description: tr("By your students"),
     },
     {
-      title: "Avg. Score",
+      title: tr("Avg. Score"),
       value: averageScoreLoading ? "..." : averageScore !== null ? `${averageScore}%` : "N/A",
       icon: <BarChart className="h-8 w-8 text-edu-purple" />,
-      description: averageScore !== null ? "Across all submitted quizzes" : "No submissions yet",
+      description: averageScore !== null ? tr("Across all submitted quizzes") : tr("No submissions yet"),
     },
   ];
 
@@ -211,7 +214,7 @@ const TeacherDashboard: React.FC = () => {
         <div className="edu-container">
           <div className="mb-8">
             <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
-              Welcome, {teacherName || user?.name || 'Teacher'}!
+              {tr("Welcome, ")}{teacherName || user?.name || tr("Teacher")}!
             </h1>
           </div>
 
@@ -243,24 +246,23 @@ const TeacherDashboard: React.FC = () => {
           {showStudentList && (
             <Card className="glass-card mb-12 border-0">
               <CardHeader>
-                <CardTitle>Enrolled Students</CardTitle>
-                <CardDescription>Students grouped by class for your assigned classes</CardDescription>
+                <CardTitle>{tr("Enrolled Students")}</CardTitle>
+                <CardDescription>{tr("Students grouped by class for your assigned classes")}</CardDescription>
               </CardHeader>
               <CardContent>
                 {studentLoading ? (
-                  <p className="text-muted-foreground">Loading students...</p>
+                  <p className="text-muted-foreground">{tr("Loading students...")}</p>
                 ) : Object.keys(studentsByClass).length === 0 ? (
-                  <p className="text-muted-foreground">No enrolled students found for your classes.</p>
+                  <p className="text-muted-foreground">{tr("No enrolled students found for your classes.")}</p>
                 ) : (
                   <div className="space-y-5">
                     {Object.keys(studentsByClass).sort().map((className) => (
                       <div key={className}>
                         <div className="flex items-center gap-2 border-b pb-2 mb-3">
                           <Layers className="h-4 w-4 text-edu-blue" />
-                          <h3 className="font-semibold">Class {className}</h3>
+                          <h3 className="font-semibold">{tr("Class ")}{className}</h3>
                           <span className="text-sm text-muted-foreground">
-                            ({studentsByClass[className].length} students)
-                          </span>
+                            ({studentsByClass[className].length} {tr(" students)")}</span>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                           {studentsByClass[className].map((student) => (
@@ -268,11 +270,11 @@ const TeacherDashboard: React.FC = () => {
                               key={student.studentId || student._id}
                               className="rounded-md border bg-white p-3"
                             >
-                              <p className="font-medium text-gray-900">{student.name || 'Unnamed student'}</p>
+                              <p className="font-medium text-gray-900">{student.name || tr("Unnamed student")}</p>
                               <div className="mt-2 grid gap-1 text-sm text-gray-600">
                                 <span className="flex items-center gap-2">
                                   <IdCard className="h-4 w-4" />
-                                  {student.studentId || 'No ID'}
+                                  {student.studentId || tr("No ID")}
                                 </span>
                                 <span className="flex items-center gap-2">
                                   <Phone className="h-4 w-4" />
@@ -297,22 +299,20 @@ const TeacherDashboard: React.FC = () => {
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div>
-                    <CardTitle className="text-xl mb-1">Unit Test & Exam Marksheets</CardTitle>
-                    <CardDescription>Unit tests, term exams and class tests for your classes</CardDescription>
+                    <CardTitle className="text-xl mb-1">{tr("Unit Test & Exam Marksheets")}</CardTitle>
+                    <CardDescription>{tr("Unit tests, term exams and class tests for your classes")}</CardDescription>
                   </div>
                   <FileSpreadsheet className="h-8 w-8 text-emerald-600 shrink-0" />
                 </div>
               </CardHeader>
               <CardContent className="flex-1">
                 <p className="text-sm text-gray-500">
-                  Enter, edit, and analyze Unit Test and Quarterly marks directly on the platform without manual spreadsheets. Live calculation, action-needed diagnostics, division tracking, and official export.
-                </p>
+                  {tr("Enter, edit, and analyze Unit Test and Quarterly marks directly on the platform without manual spreadsheets. Live calculation, action-needed diagnostics, division tracking, and official export.")}</p>
               </CardContent>
               <CardFooter>
                 <Link to="/teacher/exam-results" className="w-full">
                   <Button variant="outline" className="w-full border-emerald-600 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/20">
-                    Open Marksheet Manager
-                  </Button>
+                    {tr("Open Marksheet Manager")}</Button>
                 </Link>
               </CardFooter>
             </Card>
@@ -321,22 +321,20 @@ const TeacherDashboard: React.FC = () => {
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div>
-                    <CardTitle className="text-xl mb-1">Class Performance Analytics</CardTitle>
-                    <CardDescription>Subject mastery radar & student support roster</CardDescription>
+                    <CardTitle className="text-xl mb-1">{tr("Class Performance Analytics")}</CardTitle>
+                    <CardDescription>{tr("Subject mastery radar & student support roster")}</CardDescription>
                   </div>
                   <TrendingUp className="h-8 w-8 text-indigo-600 shrink-0" />
                 </div>
               </CardHeader>
               <CardContent className="flex-1">
                 <p className="text-sm text-gray-500">
-                  Subject mastery spider radar charts, longitudinal multi-term progression, subject benchmarks, and detailed student support rosters.
-                </p>
+                  {tr("Subject mastery spider radar charts, longitudinal multi-term progression, subject benchmarks, and detailed student support rosters.")}</p>
               </CardContent>
               <CardFooter>
                 <Link to="/teacher/class-analytics" className="w-full">
                   <Button variant="outline" className="w-full border-indigo-600 text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/20">
-                    Open Performance Analytics
-                  </Button>
+                    {tr("Open Performance Analytics")}</Button>
                 </Link>
               </CardFooter>
             </Card>
@@ -345,22 +343,20 @@ const TeacherDashboard: React.FC = () => {
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div>
-                    <CardTitle className="text-xl mb-1">Manage Classes</CardTitle>
-                    <CardDescription>Create classes and manage students</CardDescription>
+                    <CardTitle className="text-xl mb-1">{tr("Manage Classes")}</CardTitle>
+                    <CardDescription>{tr("Create classes and manage students")}</CardDescription>
                   </div>
                   <Layers className="h-8 w-8 text-edu-green shrink-0" />
                 </div>
               </CardHeader>
               <CardContent className="flex-1">
                 <p className="text-sm text-gray-500">
-                  Create and manage your classes by subject. Add or remove students from each class.
-                </p>
+                  {tr("Create and manage your classes by subject. Add or remove students from each class.")}</p>
               </CardContent>
               <CardFooter>
                 <Link to="/teacher/manage-classes" className="w-full">
                   <Button variant="outline" className="w-full border-edu-green text-edu-green hover:bg-edu-green/10">
-                    Manage Classes
-                  </Button>
+                    {tr("Manage Classes")}</Button>
                 </Link>
               </CardFooter>
             </Card>
@@ -369,22 +365,20 @@ const TeacherDashboard: React.FC = () => {
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div>
-                    <CardTitle className="text-xl mb-1">Quiz Analytics</CardTitle>
-                    <CardDescription>View performance reports and statistics</CardDescription>
+                    <CardTitle className="text-xl mb-1">{tr("Quiz Analytics")}</CardTitle>
+                    <CardDescription>{tr("View performance reports and statistics")}</CardDescription>
                   </div>
                   <BarChart className="h-8 w-8 text-edu-purple shrink-0" />
                 </div>
               </CardHeader>
               <CardContent className="flex-1">
                 <p className="text-sm text-gray-500">
-                  See detailed analytics on student performance, question difficulty, and more for each quiz you've created.
-                </p>
+                  {tr("See detailed analytics on student performance, question difficulty, and more for each quiz you've created.")}</p>
               </CardContent>
               <CardFooter>
                 <Link to="/teacher/analytics" className="w-full">
                   <Button variant="outline" className="w-full border-edu-purple text-edu-purple hover:bg-edu-purple/10">
-                    View Analytics
-                  </Button>
+                    {tr("View Analytics")}</Button>
                 </Link>
               </CardFooter>
             </Card>
@@ -393,22 +387,20 @@ const TeacherDashboard: React.FC = () => {
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div>
-                    <CardTitle className="text-xl mb-1">Give Feedback</CardTitle>
-                    <CardDescription>Provide feedback on school forms</CardDescription>
+                    <CardTitle className="text-xl mb-1">{tr("Give Feedback")}</CardTitle>
+                    <CardDescription>{tr("Provide feedback on school forms")}</CardDescription>
                   </div>
                   <MessageSquare className="h-8 w-8 text-orange-600 shrink-0" />
                 </div>
               </CardHeader>
               <CardContent className="flex-1">
                 <p className="text-sm text-gray-500">
-                  View and submit feedback forms created by your school administration.
-                </p>
+                  {tr("View and submit feedback forms created by your school administration.")}</p>
               </CardContent>
               <CardFooter>
                 <Link to="/teacher/give-feedback" className="w-full">
                   <Button variant="outline" className="w-full border-orange-600 text-orange-600 hover:bg-orange-50">
-                    Give Feedback
-                  </Button>
+                    {tr("Give Feedback")}</Button>
                 </Link>
               </CardFooter>
             </Card>
@@ -417,22 +409,20 @@ const TeacherDashboard: React.FC = () => {
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div>
-                    <CardTitle className="text-xl mb-1">Question Bank</CardTitle>
-                    <CardDescription>Browse all questions in the database</CardDescription>
+                    <CardTitle className="text-xl mb-1">{tr("Question Bank")}</CardTitle>
+                    <CardDescription>{tr("Browse all questions in the database")}</CardDescription>
                   </div>
                   <Database className="h-8 w-8 text-teal-600 shrink-0" />
                 </div>
               </CardHeader>
               <CardContent className="flex-1">
                 <p className="text-sm text-gray-500">
-                  View all questions stored in the database along with their options and correct answers.
-                </p>
+                  {tr("View all questions stored in the database along with their options and correct answers.")}</p>
               </CardContent>
               <CardFooter>
                 <Link to="/teacher/all-questions" className="w-full">
                   <Button variant="outline" className="w-full border-teal-600 text-teal-600 hover:bg-teal-50">
-                    View Questions
-                  </Button>
+                    {tr("View Questions")}</Button>
                 </Link>
               </CardFooter>
             </Card>
@@ -441,22 +431,20 @@ const TeacherDashboard: React.FC = () => {
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div>
-                    <CardTitle className="text-xl mb-1">Career Counselling</CardTitle>
-                    <CardDescription>Student discovery & teacher evaluations</CardDescription>
+                    <CardTitle className="text-xl mb-1">{tr("Career Counselling")}</CardTitle>
+                    <CardDescription>{tr("Student discovery & teacher evaluations")}</CardDescription>
                   </div>
                   <Compass className="h-8 w-8 text-indigo-600 shrink-0" />
                 </div>
               </CardHeader>
               <CardContent className="flex-1">
                 <p className="text-sm text-gray-500">
-                  Review student self-discovery & aptitude progress, submit 12-item behavioral evaluations, and recommend stream pathways.
-                </p>
+                  {tr("Review student self-discovery & aptitude progress, submit 12-item behavioral evaluations, and recommend stream pathways.")}</p>
               </CardContent>
               <CardFooter>
                 <Link to="/teacher/counselling" className="w-full">
                   <Button variant="outline" className="w-full border-indigo-600 text-indigo-600 hover:bg-indigo-50">
-                    Open Counselling Roster
-                  </Button>
+                    {tr("Open Counselling Roster")}</Button>
                 </Link>
               </CardFooter>
             </Card>
@@ -465,9 +453,8 @@ const TeacherDashboard: React.FC = () => {
           {/* Enhanced Quiz System - New Features */}
           <div className="mb-6">
             <h2 className="text-2xl font-bold mb-4 flex items-center gap-2">
-              <span className="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-3 py-1 rounded-full text-sm">NEW</span>
-              Enhanced Quiz System
-            </h2>
+              <span className="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-3 py-1 rounded-full text-sm">{tr("NEW")}</span>
+              {tr("Enhanced Quiz System")}</h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
@@ -477,9 +464,8 @@ const TeacherDashboard: React.FC = () => {
                   <div>
                     <CardTitle className="text-xl mb-1 flex items-center gap-2">
                       <PlusCircle className="h-6 w-6 text-blue-600" />
-                      Quiz Creator
-                    </CardTitle>
-                    <CardDescription>Comprehensive quizzes with multiple question types</CardDescription>
+                      {tr("Quiz Creator")}</CardTitle>
+                    <CardDescription>{tr("Comprehensive quizzes with multiple question types")}</CardDescription>
                   </div>
                 </div>
               </CardHeader>
@@ -487,23 +473,19 @@ const TeacherDashboard: React.FC = () => {
                 <ul className="text-sm text-gray-600 space-y-2">
                   <li className="flex items-center gap-2">
                     <span className="text-green-500 font-bold">✓</span>
-                    Access 1000s of bank questions
-                  </li>
+                    {tr("Access 1000s of bank questions")}</li>
                   <li className="flex items-center gap-2">
                     <span className="text-green-500 font-bold">✓</span>
-                    Contest-style with start/end times
-                  </li>
+                    {tr("Contest-style with start/end times")}</li>
                   <li className="flex items-center gap-2">
                     <span className="text-green-500 font-bold">✓</span>
-                    Mix MCQ, Audio, Video, Puzzle questions
-                  </li>
+                    {tr("Mix MCQ, Audio, Video, Puzzle questions")}</li>
                 </ul>
               </CardContent>
               <CardFooter>
                 <Link to="/teacher/create-quiz-new" className="w-full">
                   <Button className="w-full bg-blue-600 hover:bg-blue-700">
-                    Create Quiz
-                  </Button>
+                    {tr("Create Quiz")}</Button>
                 </Link>
               </CardFooter>
             </Card>
@@ -514,9 +496,8 @@ const TeacherDashboard: React.FC = () => {
                   <div>
                     <CardTitle className="text-xl mb-1 flex items-center gap-2">
                       <BarChart className="h-6 w-6 text-purple-600" />
-                      Comprehensive Analytics
-                    </CardTitle>
-                    <CardDescription>Detailed student performance analysis</CardDescription>
+                      {tr("Comprehensive Analytics")}</CardTitle>
+                    <CardDescription>{tr("Detailed student performance analysis")}</CardDescription>
                   </div>
                 </div>
               </CardHeader>
@@ -524,27 +505,22 @@ const TeacherDashboard: React.FC = () => {
                 <ul className="text-sm text-gray-600 space-y-2">
                   <li className="flex items-center gap-2">
                     <span className="text-green-500">✓</span>
-                    Student-wise performance metrics
-                  </li>
+                    {tr("Student-wise performance metrics")}</li>
                   <li className="flex items-center gap-2">
                     <span className="text-green-500">✓</span>
-                    Comparative analysis & rankings
-                  </li>
+                    {tr("Comparative analysis & rankings")}</li>
                   <li className="flex items-center gap-2">
                     <span className="text-green-500">✓</span>
-                    Performance distribution charts
-                  </li>
+                    {tr("Performance distribution charts")}</li>
                   <li className="flex items-center gap-2">
                     <span className="text-green-500">✓</span>
-                    Time taken & submission stats
-                  </li>
+                    {tr("Time taken & submission stats")}</li>
                 </ul>
               </CardContent>
               <CardFooter>
                 <Link to="/teacher/quiz-analytics" className="w-full">
                   <Button variant="outline" className="w-full border-purple-600 text-purple-600 hover:bg-purple-50">
-                    View Analytics
-                  </Button>
+                    {tr("View Analytics")}</Button>
                 </Link>
               </CardFooter>
             </Card>
@@ -588,12 +564,11 @@ const TeacherDashboard: React.FC = () => {
           {/* Recent Quizzes */}
           <div>
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-              <h2 className="text-2xl font-bold">Your Quizzes</h2>
+              <h2 className="text-2xl font-bold">{tr("Your Quizzes")}</h2>
               <Link to="/teacher/create-quiz-new">
                 <Button size="sm">
                   <PlusCircle className="h-4 w-4 mr-2" />
-                  New Quiz
-                </Button>
+                  {tr("New Quiz")}</Button>
               </Link>
             </div>
 
@@ -602,7 +577,7 @@ const TeacherDashboard: React.FC = () => {
                 <CardContent className="py-12">
                   <div className="text-center">
                     <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-edu-blue mx-auto mb-4"></div>
-                    <p className="text-muted-foreground">Loading your quizzes...</p>
+                    <p className="text-muted-foreground">{tr("Loading your quizzes...")}</p>
                   </div>
                 </CardContent>
               </Card>
@@ -612,14 +587,12 @@ const TeacherDashboard: React.FC = () => {
                   <div className="text-center">
                     <div className="text-red-500 mb-4">⚠️</div>
                     <h3 className="text-xl font-medium text-gray-900 mb-2">
-                      Error Loading Quizzes
-                    </h3>
+                      {tr("Error Loading Quizzes")}</h3>
                     <p className="text-muted-foreground mb-6">
                       {error}
                     </p>
                     <Button onClick={() => window.location.reload()}>
-                      Try Again
-                    </Button>
+                      {tr("Try Again")}</Button>
                   </div>
                 </CardContent>
               </Card>
@@ -630,11 +603,11 @@ const TeacherDashboard: React.FC = () => {
                     <CardHeader className="pb-3">
                       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
-                          <SubjectIcon subject={quiz.subject || 'general'} size={20} />
-                          <CardTitle className="text-lg truncate">{quiz.title || quiz.quizId || 'Untitled Quiz'}</CardTitle>
+                          <SubjectIcon subject={quiz.subject || tr("general")} size={20} />
+                          <CardTitle className="text-lg truncate">{quiz.title || quiz.quizId || tr("Untitled Quiz")}</CardTitle>
                         </div>
                         <div className="bg-primary/10 text-primary text-xs py-1 px-2 rounded">
-                          ID: {quiz.quizId || quiz.id || quiz._id || 'N/A'}
+                          {tr("ID: ")}{quiz.quizId || quiz.id || quiz._id || 'N/A'}
                         </div>
                       </div>
                     </CardHeader>
@@ -642,10 +615,10 @@ const TeacherDashboard: React.FC = () => {
                       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm">
                         <div className="flex items-center gap-2">
                           <Layers className="h-4 w-4 text-muted-foreground" />
-                          <span>{quiz.questions?.length || quiz.questionCount || 0} questions</span>
+                          <span>{quiz.questions?.length || quiz.questionCount || 0} {tr(" questions")}</span>
                         </div>
                         <div>
-                          <span className="text-muted-foreground">{quiz.attemptedBy?.length} attempts</span>
+                          <span className="text-muted-foreground">{quiz.attemptedBy?.length} {tr(" attempts")}</span>
                         </div>
                       </div>
                     </CardContent>
@@ -654,12 +627,11 @@ const TeacherDashboard: React.FC = () => {
                         <Link to={`/teacher/quiz-analytics/${quiz.quizId}`}>
                           <Button variant="outline" size="sm" className="w-full sm:w-auto">
                             <BarChart className="h-4 w-4 mr-2" />
-                            Analytics
-                          </Button>
+                            {tr("Analytics")}</Button>
                         </Link>
 
                         <Link to={`/teacher/quiz-details/${quiz.quizId || quiz.id || quiz._id}`}>
-                          <Button size="sm" className="w-full sm:w-auto">View Details</Button>
+                          <Button size="sm" className="w-full sm:w-auto">{tr("View Details")}</Button>
                         </Link>
                       </div>
                     </CardFooter>
@@ -672,13 +644,11 @@ const TeacherDashboard: React.FC = () => {
                   <div className="text-center">
                     <ListChecks className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                     <h3 className="text-xl font-medium text-gray-900 mb-2">
-                      No quizzes yet
-                    </h3>
+                      {tr("No quizzes yet")}</h3>
                     <p className="text-muted-foreground mb-6">
-                      Create your first quiz to get started
-                    </p>
+                      {tr("Create your first quiz to get started")}</p>
                     <Link to="/teacher/create-quiz-new">
-                      <Button>Create Your First Quiz</Button>
+                      <Button>{tr("Create Your First Quiz")}</Button>
                     </Link>
                   </div>
                 </CardContent>

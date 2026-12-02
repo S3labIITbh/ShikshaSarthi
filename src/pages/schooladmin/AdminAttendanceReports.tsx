@@ -37,6 +37,8 @@ import {
   Clock,
   Building,
 } from "lucide-react";
+import { tr } from '@/lib/tr';
+import { useLanguage } from '@/hooks/useLanguage';
 
 const API_URL = import.meta.env.VITE_API_URL || "";
 
@@ -59,6 +61,7 @@ interface StudentSummaryItem {
 }
 
 const AdminAttendanceReports: React.FC = () => {
+  useLanguage(); // re-render tr() text when the language is switched
   const navigate = useNavigate();
   const now = new Date();
 
@@ -329,12 +332,12 @@ const AdminAttendanceReports: React.FC = () => {
                   </label>
                   <Select value={selectedClassId} onValueChange={setSelectedClassId}>
                     <SelectTrigger className="bg-white/80 border-slate-300">
-                      <SelectValue placeholder="Choose Class" />
+                      <SelectValue placeholder={tr("Choose Class")} />
                     </SelectTrigger>
                     <SelectContent>
                       {classesList.map((c) => (
                         <SelectItem key={c.classId || c._id} value={c.classId || c._id}>
-                          Class {c.className} - {c.subject || "All Subjects"} (
+                          {tr("Class ")}{c.className} - {c.subject || tr("All Subjects")} (
                           {c.students?.length || 0} {isHindi ? "छात्र" : "students"})
                         </SelectItem>
                       ))}
@@ -385,7 +388,7 @@ const AdminAttendanceReports: React.FC = () => {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="2025">2025</SelectItem>
-                      <SelectItem value="2026">2026 (Demo Cohort)</SelectItem>
+                      <SelectItem value="2026">{tr("2026 (Demo Cohort)")}</SelectItem>
                       <SelectItem value="2027">2027</SelectItem>
                     </SelectContent>
                   </Select>
@@ -576,7 +579,7 @@ const AdminAttendanceReports: React.FC = () => {
                             <td className="py-3.5 px-4">
                               <p className="font-semibold text-slate-900">{s.name}</p>
                               <p className="font-mono text-xs text-slate-500">
-                                {s.studentId} | Class {s.class}
+                                {s.studentId} {tr(" | Class ")}{s.class}
                               </p>
                             </td>
 
@@ -606,7 +609,7 @@ const AdminAttendanceReports: React.FC = () => {
                                   </div>
                                 </div>
                               ) : (
-                                <span className="text-xs text-slate-400">No logs</span>
+                                <span className="text-xs text-slate-400">{isHindi ? "रिकॉर्ड नहीं" : "No logs"}</span>
                               )}
                             </td>
 
@@ -644,7 +647,7 @@ const AdminAttendanceReports: React.FC = () => {
                                   </div>
                                 </div>
                               ) : (
-                                <span className="text-xs text-slate-400">No quizzes taken</span>
+                                <span className="text-xs text-slate-400">{isHindi ? "कोई क्विज़ नहीं दी" : "No quizzes taken"}</span>
                               )}
                             </td>
 

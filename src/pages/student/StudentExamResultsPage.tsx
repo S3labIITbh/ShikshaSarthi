@@ -26,6 +26,8 @@ import {
 } from 'lucide-react';
 import axios from 'axios';
 import Cookies from 'js-cookie';
+import { tr } from '@/lib/tr';
+import { useLanguage } from '@/hooks/useLanguage';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
 
@@ -73,6 +75,7 @@ interface ExamReportItem {
 }
 
 const StudentExamResultsPage: React.FC = () => {
+  useLanguage(); // re-render tr() text when the language is switched
   const navigate = useNavigate();
   const [reports, setReports] = useState<ExamReportItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -128,8 +131,8 @@ const StudentExamResultsPage: React.FC = () => {
       } catch (err: any) {
         console.error('Failed to load student exam results:', err);
         toast({
-          title: 'Notice',
-          description: 'Could not load exam report card. Please try again.',
+          title: tr("Notice"),
+          description: tr("Could not load exam report card. Please try again."),
           variant: 'destructive',
         });
       } finally {
@@ -176,10 +179,10 @@ const StudentExamResultsPage: React.FC = () => {
   }, [reports]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950">
+    <div className="glass-page-bg flex flex-col min-h-screen">
       <Header />
 
-      <main className="flex-1 container max-w-5xl mx-auto px-4 py-8">
+      <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 md:py-8">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
           <div className="flex items-center gap-3">
@@ -194,13 +197,11 @@ const StudentExamResultsPage: React.FC = () => {
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-                  Academic Performance & Report Card
-                </h1>
-                {studentInfo?.className && <Badge className="bg-indigo-600 text-white font-medium">Class {studentInfo.className}</Badge>}
+                  {tr("Academic Performance & Report Card")}</h1>
+                {studentInfo?.className && <Badge className="bg-blue-600 text-white font-medium">{tr("Class ")}{studentInfo.className}</Badge>}
               </div>
               <p className="text-sm text-slate-500">
-                Official Continuous Comprehensive Evaluation (CCE) • Unit Tests & Subject Assessments
-              </p>
+                {tr("Official Continuous Comprehensive Evaluation (CCE) • Unit Tests & Subject Assessments")}</p>
             </div>
           </div>
 
@@ -210,28 +211,27 @@ const StudentExamResultsPage: React.FC = () => {
             className="gap-2 rounded-xl text-xs font-semibold print:hidden shadow-xs hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             <Printer className="h-4 w-4" />
-            Print Report Card
-          </Button>
+            {tr("Print Report Card")}</Button>
         </div>
 
         {/* Student Profile Overview Card */}
         {studentInfo && (
-          <Card className="bg-gradient-to-r from-indigo-900 via-indigo-800 to-slate-900 text-white border-0 shadow-lg rounded-2xl mb-8 p-6">
+          <Card className="bg-gradient-to-r from-blue-900 via-blue-800 to-slate-900 text-white border-0 shadow-lg rounded-2xl mb-8 p-6">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
               <div className="flex items-center gap-4">
                 <div className="h-16 w-16 rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center text-white border border-white/20 shadow-inner shrink-0">
-                  <GraduationCap className="h-8 w-8 text-indigo-200" />
+                  <GraduationCap className="h-8 w-8 text-blue-200" />
                 </div>
                 <div>
                   <h2 className="text-xl font-bold tracking-tight">{studentInfo.name}</h2>
-                  <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-indigo-200">
+                  <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-blue-200">
                     <span className="font-mono bg-white/10 px-2 py-0.5 rounded font-bold">
-                      Roll No: {studentInfo.rollNo}
+                      {tr("Roll No: ")}{studentInfo.rollNo}
                     </span>
                     {studentInfo.className && (
                       <>
                         <span>•</span>
-                        <span>Class {studentInfo.className}</span>
+                        <span>{tr("Class ")}{studentInfo.className}</span>
                       </>
                     )}
                   </div>
@@ -241,27 +241,23 @@ const StudentExamResultsPage: React.FC = () => {
               {/* Progress Summary Metrics */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 w-full sm:w-auto">
                 <div className="bg-white/10 backdrop-blur-sm px-3.5 py-2 rounded-xl text-center border border-white/10">
-                  <span className="text-[10px] uppercase font-semibold text-indigo-200 block">
-                    Total Tests
-                  </span>
+                  <span className="text-[10px] uppercase font-semibold text-blue-200 block">
+                    {tr("Total Tests")}</span>
                   <span className="text-xl font-bold font-mono">{summaryStats.totalExams}</span>
                 </div>
                 <div className="bg-white/10 backdrop-blur-sm px-3.5 py-2 rounded-xl text-center border border-white/10">
-                  <span className="text-[10px] uppercase font-semibold text-indigo-200 block">
-                    Average %
-                  </span>
+                  <span className="text-[10px] uppercase font-semibold text-blue-200 block">
+                    {tr("Average %")}</span>
                   <span className="text-xl font-bold font-mono">{summaryStats.avgPercentage}%</span>
                 </div>
                 <div className="bg-white/10 backdrop-blur-sm px-3.5 py-2 rounded-xl text-center border border-white/10">
-                  <span className="text-[10px] uppercase font-semibold text-indigo-200 block">
-                    Highest %
-                  </span>
+                  <span className="text-[10px] uppercase font-semibold text-blue-200 block">
+                    {tr("Highest %")}</span>
                   <span className="text-xl font-bold font-mono text-emerald-300">{summaryStats.highestPercentage}%</span>
                 </div>
                 <div className="bg-white/10 backdrop-blur-sm px-3.5 py-2 rounded-xl text-center border border-white/10">
-                  <span className="text-[10px] uppercase font-semibold text-indigo-200 block">
-                    Action Needed
-                  </span>
+                  <span className="text-[10px] uppercase font-semibold text-blue-200 block">
+                    {tr("Action Needed")}</span>
                   <span className="text-xl font-bold font-mono text-amber-300">{summaryStats.actionNeededCount}</span>
                 </div>
               </div>
@@ -278,13 +274,13 @@ const StudentExamResultsPage: React.FC = () => {
           >
             <TabsList className="bg-slate-200/70 dark:bg-slate-800 p-1 rounded-xl h-auto">
               <TabsTrigger value="all" className="rounded-lg text-xs font-semibold px-3 py-1.5">
-                All Assessments ({reports.length})
+                {tr("All Assessments (")}{reports.length})
               </TabsTrigger>
               <TabsTrigger value="term" className="rounded-lg text-xs font-semibold px-3 py-1.5">
-                🏫 Term Exams ({reports.filter((r) => r.examType !== 'class_test' && r.subjectScope !== 'single_subject').length})
+                {tr("🏫 Term Exams (")}{reports.filter((r) => r.examType !== 'class_test' && r.subjectScope !== 'single_subject').length})
               </TabsTrigger>
               <TabsTrigger value="class_test" className="rounded-lg text-xs font-semibold px-3 py-1.5">
-                📝 Class Tests ({reports.filter((r) => r.examType === 'class_test' || r.subjectScope === 'single_subject').length})
+                {tr("📝 Class Tests (")}{reports.filter((r) => r.examType === 'class_test' || r.subjectScope === 'single_subject').length})
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -293,10 +289,10 @@ const StudentExamResultsPage: React.FC = () => {
             <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
-              placeholder="Filter assessments..."
+              placeholder={tr("Filter assessments...")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
         </div>
@@ -325,10 +321,9 @@ const StudentExamResultsPage: React.FC = () => {
           <div className="py-16 text-center bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 p-8 shadow-xs">
             <Award className="h-12 w-12 text-slate-300 mx-auto mb-3" />
             <h3 className="text-base font-semibold text-slate-800 dark:text-slate-200">
-              No Exam Records Found
-            </h3>
+              {tr("No Exam Records Found")}</h3>
             <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-              No assessments match the selected category filter for roll number {studentInfo?.rollNo}.
+              {tr("No assessments match the selected category filter for roll number ")}{studentInfo?.rollNo}.
             </p>
           </div>
         ) : (
@@ -389,9 +384,9 @@ const StudentExamResultsPage: React.FC = () => {
                           </CardTitle>
                           <Badge
                             variant="outline"
-                            className="text-xs px-2 py-0.5 font-semibold border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300"
+                            className="text-xs px-2 py-0.5 font-semibold border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300"
                           >
-                            {isClassTest ? '📝 Single-Subject Class Test' : '🏫 School Term Exam'}
+                            {isClassTest ? tr("📝 Single-Subject Class Test") : tr("🏫 School Term Exam")}
                           </Badge>
                           <Badge
                             className={
@@ -400,17 +395,16 @@ const StudentExamResultsPage: React.FC = () => {
                                 : 'bg-amber-600 hover:bg-amber-600 text-white font-semibold text-xs px-2.5 py-1 rounded-md shadow-xs flex items-center gap-1'
                             }
                           >
-                            {isPass ? 'Proficient / Passed' : 'Action Needed'}
+                            {isPass ? tr("Proficient / Passed") : tr("Action Needed")}
                           </Badge>
                         </div>
                         <CardDescription className="text-xs text-slate-500 mt-1">
                           {isClassTest ? (
                             <>
-                              Subject Test • Month: {report.month || 'Current'} {report.academicYear} • Max Marks: {report.totalMaxMarks} • Minimum Proficiency Benchmark: {Math.ceil(report.totalMaxMarks * 0.33)} marks
-                            </>
+                              {tr("Subject Test • Month: ")}{report.month || tr("Current")} {report.academicYear} {tr(" • Max Marks: ")}{report.totalMaxMarks} {tr(" • Minimum Proficiency Benchmark: ")}{Math.ceil(report.totalMaxMarks * 0.33)} {tr(" marks")}</>
                           ) : (
                             <>
-                              Chhattisgarh State Board Standard • Month: {report.month} {report.academicYear} • Max Marks per subject: {report.maxMarksPerSubject} • Aggregate: {report.totalMaxMarks}
+                              {tr("Chhattisgarh State Board Standard • Month: ")}{tr(report.month || '')} {report.academicYear} {tr(" • Max Marks per subject: ")}{report.maxMarksPerSubject} {tr(" • Aggregate: ")}{report.totalMaxMarks}
                             </>
                           )}
                         </CardDescription>
@@ -419,27 +413,27 @@ const StudentExamResultsPage: React.FC = () => {
                       {/* Score Summary Pills */}
                       <div className="flex items-center gap-2">
                         <div className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-center">
-                          <span className="text-[10px] text-slate-400 block font-semibold">Total</span>
+                          <span className="text-[10px] text-slate-400 block font-semibold">{tr("Total")}</span>
                           <span className="text-sm font-bold font-mono text-slate-800 dark:text-slate-200">
                             {sc.totalMarks} / {report.totalMaxMarks}
                           </span>
                         </div>
-                        <div className="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-center text-indigo-700 dark:text-indigo-300">
-                          <span className="text-[10px] block font-semibold">Percentage</span>
+                        <div className="px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-center text-blue-700 dark:text-blue-300">
+                          <span className="text-[10px] block font-semibold">{tr("Percentage")}</span>
                           <span className="text-sm font-bold font-mono">{sc.percentage}%</span>
                         </div>
                         <div className="px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-center text-amber-700 dark:text-amber-300">
-                          <span className="text-[10px] block font-semibold">{isClassTest ? 'Benchmark' : 'Division'}</span>
+                          <span className="text-[10px] block font-semibold">{isClassTest ? tr("Benchmark") : tr("Division")}</span>
                           <span className="text-sm font-bold font-mono">
                             {isClassTest
                               ? isPass
-                                ? 'Cleared'
-                                : 'Support'
+                                ? tr("Cleared")
+                                : tr("Support")
                               : sc.division === 'F'
-                              ? 'Action Needed'
+                              ? tr("Action Needed")
                               : sc.division
-                              ? `Div ${sc.division}`
-                              : 'Action Needed'}
+                              ? `${tr('Division')} ${sc.division}`
+                              : tr("Action Needed")}
                           </span>
                         </div>
                       </div>
@@ -466,17 +460,16 @@ const StudentExamResultsPage: React.FC = () => {
                             >
                               <div className="space-y-1">
                                 <div className="flex items-center gap-2">
-                                  <BookOpen className="h-4 w-4 text-indigo-600" />
+                                  <BookOpen className="h-4 w-4 text-blue-600" />
                                   <span className="font-bold text-base text-slate-900 dark:text-slate-100">
-                                    {sub.name}
+                                    {tr(sub.name)}
                                   </span>
                                   <span className="text-xs text-slate-500">
                                     ({sub.teacher})
                                   </span>
                                 </div>
                                 <p className="text-xs text-slate-500">
-                                  Minimum passing benchmark: {sub.passMarks} of {sub.maxMarks} marks (33%)
-                                </p>
+                                  {tr("Minimum passing benchmark: ")}{sub.passMarks} {tr(" of ")}{sub.maxMarks} {tr(" marks (33%)")}</p>
                               </div>
 
                               <div className="flex items-center gap-6">
@@ -486,10 +479,10 @@ const StudentExamResultsPage: React.FC = () => {
                                       isSubPass ? 'text-slate-900 dark:text-slate-100' : 'text-amber-600 dark:text-amber-400'
                                     }`}
                                   >
-                                    {sub.absent ? 'AB' : sub.marks}
+                                    {sub.absent ? tr("AB") : sub.marks}
                                   </span>
                                   <span className="text-xs text-slate-400 font-mono"> / {sub.maxMarks}</span>
-                                  <span className="text-xs text-indigo-600 block font-mono font-semibold">
+                                  <span className="text-xs text-blue-600 block font-mono font-semibold">
                                     {pct}%
                                   </span>
                                 </div>
@@ -501,7 +494,7 @@ const StudentExamResultsPage: React.FC = () => {
                                       : 'bg-amber-600 text-white'
                                   }`}
                                 >
-                                  {isSubPass ? 'Cleared' : 'Needs Support'}
+                                  {isSubPass ? tr("Cleared") : tr("Needs Support")}
                                 </Badge>
                               </div>
                             </div>
@@ -517,7 +510,7 @@ const StudentExamResultsPage: React.FC = () => {
 
                           return (
                             <div
-                              key={sub.name}
+                              key={tr(sub.name)}
                               className={`p-3 rounded-xl border transition-all ${
                                 isSubPass
                                   ? 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800'
@@ -525,7 +518,7 @@ const StudentExamResultsPage: React.FC = () => {
                               }`}
                             >
                               <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 truncate">
-                                {sub.name}
+                                {tr(sub.name)}
                               </p>
                               <div className="flex items-baseline justify-between mt-1">
                                 <span
@@ -533,7 +526,7 @@ const StudentExamResultsPage: React.FC = () => {
                                     isSubPass ? 'text-slate-900 dark:text-slate-100' : 'text-amber-600 dark:text-amber-400'
                                   }`}
                                 >
-                                  {sub.absent ? 'AB' : sub.marks}
+                                  {sub.absent ? tr("AB") : sub.marks}
                                 </span>
                                 <span className="text-[10px] text-slate-400 font-mono">
                                   /{sub.maxMarks}
@@ -546,8 +539,7 @@ const StudentExamResultsPage: React.FC = () => {
                                 </p>
                                 {!isSubPass && (
                                   <span className="text-[9px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-950 px-1 py-0.2 rounded">
-                                    Support
-                                  </span>
+                                    {tr("Support")}</span>
                                 )}
                               </div>
                             </div>
@@ -561,20 +553,18 @@ const StudentExamResultsPage: React.FC = () => {
                       <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 flex items-start gap-3">
                         <Sparkles className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
                         <div className="text-xs text-amber-900 dark:text-amber-200">
-                          <p className="font-bold text-sm">Personalized Growth & Support Plan Active</p>
+                          <p className="font-bold text-sm">{tr("Personalized Growth & Support Plan Active")}</p>
                           <p className="mt-0.5 text-amber-800/90 dark:text-amber-300/80 leading-relaxed">
-                            Every assessment is a learning milestone. Dedicated zero-period reinforcement clinics, formula revision drills, and peer study partners are available to help you reach complete subject mastery.
-                          </p>
+                            {tr("Every assessment is a learning milestone. Dedicated zero-period reinforcement clinics, formula revision drills, and peer study partners are available to help you reach complete subject mastery.")}</p>
                         </div>
                       </div>
                     ) : (
                       <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 flex items-start gap-3">
                         <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
                         <div className="text-xs text-emerald-900 dark:text-emerald-200">
-                          <p className="font-bold text-sm">Solid Subject Proficiency Demonstrated</p>
+                          <p className="font-bold text-sm">{tr("Solid Subject Proficiency Demonstrated")}</p>
                           <p className="mt-0.5 text-emerald-800/90 dark:text-emerald-300/80 leading-relaxed">
-                            Excellent performance! Continue regular revision of high-yield board question patterns to maintain your momentum towards 1st Division and Board distinctions.
-                          </p>
+                            {tr("Excellent performance! Continue regular revision of high-yield board question patterns to maintain your momentum towards 1st Division and Board distinctions.")}</p>
                         </div>
                       </div>
                     )}

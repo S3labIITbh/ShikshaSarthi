@@ -1,3 +1,5 @@
+import { getTeacherAreaLabels } from '@/counselling/lib/utils/profile-formatter';
+import { questionnaireQuestions } from '@/data/counselling/questionnaire';
 
 import React from 'react';
 import {
@@ -80,8 +82,8 @@ export function StudentSummaryCard({ student }: StudentSummaryProps) {
 
   // Teacher feedback summary
   const feedback = student.teacherFeedback;
-  const teacherStrongest = feedback?.strongestAreas || [];
-  const teacherInterested = feedback?.interestedAreas || [];
+  const teacherStrongest = getTeacherAreaLabels('tf8', feedback?.strongestAreas, isHindi ? 'hi' : 'en');
+  const teacherInterested = getTeacherAreaLabels('tf9', feedback?.interestedAreas, isHindi ? 'hi' : 'en');
   const workingStyle = feedback?.workingStyle || '';
   const comment = feedback?.comment || '';
 
@@ -99,9 +101,20 @@ export function StudentSummaryCard({ student }: StudentSummaryProps) {
     return item?.answer;
   };
 
-  const favoriteSubjects = Array.isArray(getQAnswer('q1')) ? (getQAnswer('q1') as string[]) : [];
-  const activities = Array.isArray(getQAnswer('q2')) ? (getQAnswer('q2') as string[]) : [];
-  const strengths = Array.isArray(getQAnswer('q3')) ? (getQAnswer('q3') as string[]) : [];
+  // Stored answers are option codes (e.g. 'building_repairing'); show their labels.
+  const optionLabels = (qId: string): string[] => {
+    const raw = getQAnswer(qId);
+    if (!Array.isArray(raw)) return [];
+    const q = questionnaireQuestions.find((x) => x.id === qId);
+    return (raw as string[]).map((v) => {
+      const opts = (q && 'options' in q ? q.options : []) as Array<{ value: string; label: string; labelHi?: string }>;
+      const opt = opts.find((o) => o.value === v);
+      return opt ? (isHindi && opt.labelHi ? opt.labelHi : opt.label) : String(v).replace(/_/g, ' ');
+    });
+  };
+  const favoriteSubjects = optionLabels('q1');
+  const activities = optionLabels('q2');
+  const strengths = optionLabels('q3');
 
   // Stream recommendations inference
   const streamSuggestions: { title: string; desc: string; icon: typeof TrendingUp }[] = [];
@@ -112,7 +125,7 @@ export function StudentSummaryCard({ student }: StudentSummaryProps) {
 
   if (scorePercent >= 60 || hasMathScience) {
     streamSuggestions.push({
-      title: isHindi ? 'विज्ञान एवं तकनीकी संकाय (Science - PCM/PCB)' : 'Science & Technology (PCM/PCB)',
+      title: isHindi ? 'विज्ञान एवं तकनीकी संकाय (PCM/PCB)' : 'Science & Technology (PCM/PCB)',
       desc: isHindi
         ? 'तार्किक क्षमता और विज्ञान में रुचि इंजीनियरिंग, चिकित्सा, कृषि विज्ञान और तकनीकी नवाचार के लिए उपयुक्त है।'
         : 'Strong logical foundation and curiosity suitable for Engineering, Medicine, Agricultural Tech, and Applied Sciences.',
@@ -122,7 +135,7 @@ export function StudentSummaryCard({ student }: StudentSummaryProps) {
 
   if (hasCommerceBusiness || scorePercent >= 45) {
     streamSuggestions.push({
-      title: isHindi ? 'वाणिज्य एवं वित्तीय प्रबंधन (Commerce / Business)' : 'Commerce & Financial Management',
+      title: isHindi ? 'वाणिज्य एवं वित्तीय प्रबंधन' : 'Commerce & Financial Management',
       desc: isHindi
         ? 'व्यावहारिक समझ और संगठनात्मक कौशल लेखांकन, बैंकिंग, उद्यमिता और प्रबंधन के लिए अनुकूल हैं।'
         : 'Practical orientation and organizational strengths fit for Banking, Accounting, Entrepreneurship, and Analytics.',
@@ -132,7 +145,7 @@ export function StudentSummaryCard({ student }: StudentSummaryProps) {
 
   if (hasCreativity || streamSuggestions.length < 2) {
     streamSuggestions.push({
-      title: isHindi ? 'कला, मानविकी एवं डिजाइन (Humanities / Creative Arts)' : 'Humanities, Design & Civil Services',
+      title: isHindi ? 'कला, मानविकी एवं डिजाइन' : 'Humanities, Design & Civil Services',
       desc: isHindi
         ? 'रचनात्मक अभिव्यक्ति, सामाजिक समझ और जनसंपर्क सिविल सेवा, पत्रकारिता, डिजाइन और शिक्षण के अवसर खोलते हैं।'
         : 'Creative expression and communication well-aligned with Civil Services, Media, Design, and Social Sciences.',
@@ -154,7 +167,7 @@ export function StudentSummaryCard({ student }: StudentSummaryProps) {
           </div>
           <div>
             <h2 className="text-lg sm:text-xl font-bold font-[var(--font-heading)] text-[var(--color-text-primary)]">
-              {isHindi ? 'विद्यार्थी समग्र सारांश (Executive Summary)' : 'Student Comprehensive Summary'}
+              {isHindi ? 'विद्यार्थी समग्र सारांश' : 'Student Comprehensive Summary'}
             </h2>
             <p className="text-xs text-[var(--color-text-secondary)]">
               {isHindi ? 'खोज यात्रा, चिंतन क्षमता एवं शिक्षक टिप्पणियों का एकीकृत विश्लेषण' : 'Integrated synthesis of student discovery, cognitive metrics & educator inputs'}
@@ -330,7 +343,7 @@ export function StudentSummaryCard({ student }: StudentSummaryProps) {
       <div className="space-y-3">
         <div className="flex items-center gap-2 text-xs font-bold text-[var(--color-text-secondary)] uppercase tracking-wider">
           <GraduationCap className="w-4 h-4 text-[var(--color-primary)]" />
-          <span>{isHindi ? 'करियर एवं संकाय मार्गदर्शन (Career & Stream Pathways)' : 'Recommended Career & Stream Pathways'}</span>
+          <span>{isHindi ? 'करियर एवं संकाय मार्गदर्शन' : 'Recommended Career & Stream Pathways'}</span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

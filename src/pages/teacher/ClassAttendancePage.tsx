@@ -35,6 +35,7 @@ import { getCurrentUser, getStaffScope, classListQuery } from "@/lib/session";
 const API_URL = import.meta.env.VITE_API_URL || "";
 
 import { useLanguage } from "@/hooks/useLanguage";
+import { tr } from '@/lib/tr';
 
 interface StudentAttendanceRow {
   studentId: string;
@@ -274,7 +275,7 @@ const ClassAttendancePage: React.FC = () => {
               {isHindi ? "कक्षा प्रबंधन पर वापस जाएं" : "Back to Classes"}
             </Link>
             <Badge className="bg-edu-blue text-white">
-              {classInfo ? `Class ${classInfo.className} • ${classInfo.subject}` : "Class Attendance"}
+              {classInfo ? `Class ${classInfo.className} • ${classInfo.subject}` : tr("Class Attendance")}
             </Badge>
           </div>
 
@@ -286,7 +287,7 @@ const ClassAttendancePage: React.FC = () => {
                   {isHindi ? "दैनिक उपस्थिति एवं मासिक प्रगति ट्रैकर" : "Daily Attendance & Monthly Progress"}
                 </span>
                 <h1 className="text-2xl sm:text-3xl font-extrabold mt-1">
-                  Class {classInfo?.className} ({classInfo?.subject})
+                  {tr("Class ")}{classInfo?.className} ({classInfo?.subject})
                 </h1>
                 <p className="text-xs sm:text-sm text-blue-100 mt-1 max-w-2xl">
                   {isHindi
@@ -388,8 +389,8 @@ const ClassAttendancePage: React.FC = () => {
                     <thead>
                       <tr className="bg-gray-50/90 border-b border-gray-200 text-gray-600 uppercase text-[11px] font-bold">
                         <th className="py-3.5 px-4">{isHindi ? "विद्यार्थी" : "Student"}</th>
-                        <th className="py-3.5 px-4 text-center">{isHindi ? "स्थिति (Status)" : "Status"}</th>
-                        <th className="py-3.5 px-4">{isHindi ? "टिप्पणी (Remarks)" : "Remarks"}</th>
+                        <th className="py-3.5 px-4 text-center">{isHindi ? "स्थिति" : "Status"}</th>
+                        <th className="py-3.5 px-4">{isHindi ? "टिप्पणी" : "Remarks"}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100 bg-white">
@@ -397,7 +398,7 @@ const ClassAttendancePage: React.FC = () => {
                         <tr key={row.studentId} className="hover:bg-blue-50/40 transition-colors">
                           <td className="py-3 px-4">
                             <div className="font-bold text-gray-900">{row.name}</div>
-                            <div className="text-[11px] text-gray-500">ID: {row.studentId}</div>
+                            <div className="text-[11px] text-gray-500">{tr("ID: ")}{row.studentId}</div>
                           </td>
                           <td className="py-3 px-4">
                             <div className="flex items-center justify-center gap-1.5">
@@ -610,7 +611,7 @@ const ClassAttendancePage: React.FC = () => {
                           <tr key={s.studentId} className="hover:bg-gray-50/70 transition-colors">
                             <td className="py-3 px-4">
                               <div className="font-bold text-gray-900">{s.name}</div>
-                              <div className="text-[11px] text-gray-500">ID: {s.studentId}</div>
+                              <div className="text-[11px] text-gray-500">{tr("ID: ")}{s.studentId}</div>
                             </td>
                             <td className="py-3 px-4 text-center">
                               {aPercent !== null ? (

@@ -16,10 +16,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { tr } from '@/lib/tr';
+import { useLanguage } from '@/hooks/useLanguage';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
 const SchoolAdminDashboard: React.FC = () => {
+  useLanguage(); // re-render tr() text when the language is switched
   const navigate = useNavigate();
   const { toast } = useToast();
   const [stats, setStats] = useState({
@@ -65,12 +68,12 @@ const SchoolAdminDashboard: React.FC = () => {
 
       setTempPassword(response.data.tempPassword);
       toast({
-        title: "Success",
-        description: "Temporary password generated successfully.",
+        title: tr("Success"),
+        description: tr("Temporary password generated successfully."),
       });
     } catch (error: any) {
       toast({
-        title: "Error",
+        title: tr("Error"),
         description: error?.response?.data?.error || "Failed to reset password",
         variant: "destructive",
       });
@@ -181,11 +184,11 @@ const SchoolAdminDashboard: React.FC = () => {
 
     try {
       await axios.delete(`${API_URL}/schooladmin/${username}/teachers/${teacher.teacherId}`);
-      toast({ title: "Teacher deleted", description: `${label} has been removed.` });
+      toast({ title: tr("Teacher deleted"), description: `${label} has been removed.` });
       refreshSchoolData();
     } catch (error: any) {
       toast({
-        title: "Delete failed",
+        title: tr("Delete failed"),
         description: error?.response?.data?.error || error?.response?.data?.message || "Could not delete teacher",
         variant: "destructive",
       });
@@ -199,11 +202,11 @@ const SchoolAdminDashboard: React.FC = () => {
 
     try {
       await axios.delete(`${API_URL}/schooladmin/${username}/students/${student.studentId}`);
-      toast({ title: "Student deleted", description: `${label} has been removed.` });
+      toast({ title: tr("Student deleted"), description: `${label} has been removed.` });
       refreshSchoolData();
     } catch (error: any) {
       toast({
-        title: "Delete failed",
+        title: tr("Delete failed"),
         description: error?.response?.data?.error || error?.response?.data?.message || "Could not delete student",
         variant: "destructive",
       });
@@ -212,16 +215,16 @@ const SchoolAdminDashboard: React.FC = () => {
 
   const statsData = [
     {
-      title: "Total Teachers",
+      title: tr("Total Teachers"),
       value: stats.teachers,
       icon: <GraduationCap className="h-8 w-8 text-edu-green" />,
-      description: "In your school",
+      description: tr("In your school"),
     },
     {
-      title: "Total Students",
+      title: tr("Total Students"),
       value: stats.students,
       icon: <Users className="h-8 w-8 text-edu-blue" />,
-      description: "Enrolled students",
+      description: tr("Enrolled students"),
     },
   ];
 
@@ -260,8 +263,8 @@ const SchoolAdminDashboard: React.FC = () => {
       <main className="flex-1 py-6 md:py-8 bg-gray-50">
         <div className="edu-container">
           <div className="mb-8">
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">School Admin Dashboard</h1>
-            <p className="text-gray-600">School ID: {stats.schoolId}</p>
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">{tr("School Admin Dashboard")}</h1>
+            <p className="text-gray-600">{tr("School ID: ")}{stats.schoolId}</p>
           </div>
 
           <Card className="mb-8 border-2 border-edu-blue/20 bg-white">
@@ -270,14 +273,12 @@ const SchoolAdminDashboard: React.FC = () => {
                 <div>
                   <CardTitle className="text-xl flex items-center gap-2">
                     <Wifi className="h-5 w-5 text-edu-blue" />
-                    Local Server Connectivity
-                  </CardTitle>
-                  <CardDescription>LAN access, local database, AWS updates, and sync-agent status</CardDescription>
+                    {tr("Local Server Connectivity")}</CardTitle>
+                  <CardDescription>{tr("LAN access, local database, AWS updates, and sync-agent status")}</CardDescription>
                 </div>
                 <Button size="sm" variant="outline" onClick={fetchConnectivity} disabled={connectivityBusy}>
                   <RefreshCw className="h-4 w-4 mr-2" />
-                  Refresh
-                </Button>
+                  {tr("Refresh")}</Button>
               </div>
             </CardHeader>
             <CardContent>
@@ -285,55 +286,50 @@ const SchoolAdminDashboard: React.FC = () => {
                 <div className="rounded-lg border bg-gray-50 p-4">
                   <div className="flex items-center gap-2 text-xs uppercase text-gray-500 font-medium">
                     <Server className="h-4 w-4" />
-                    Student LAN URL
-                  </div>
+                    {tr("Student LAN URL")}</div>
                   <p className="mt-2 font-mono text-sm font-bold text-gray-900 break-all">{lanEndpoint}</p>
                   <p className="text-xs text-gray-500 mt-1">
-                    Students use this same host and port from the local network.
-                  </p>
+                    {tr("Students use this same host and port from the local network.")}</p>
                 </div>
                 <div className="rounded-lg border bg-gray-50 p-4">
                   <div className="flex items-center gap-2 text-xs uppercase text-gray-500 font-medium">
                     <Activity className="h-4 w-4" />
-                    Local Database
-                  </div>
+                    {tr("Local Database")}</div>
                   <p className={`mt-2 text-lg font-bold ${systemStatus?.database?.connected ? 'text-green-600' : 'text-amber-600'}`}>
-                    {systemStatus?.database?.connected ? 'Connected' : 'Checking'}
+                    {systemStatus?.database?.connected ? tr("Connected") : tr("Checking")}
                   </p>
-                  <p className="text-xs text-gray-500">Local MongoDB keeps login and quizzes working offline.</p>
+                  <p className="text-xs text-gray-500">{tr("Local MongoDB keeps login and quizzes working offline.")}</p>
                 </div>
                 <div className="rounded-lg border bg-gray-50 p-4">
                   <div className="flex items-center gap-2 text-xs uppercase text-gray-500 font-medium">
                     <Cloud className="h-4 w-4" />
-                    AWS Control
-                  </div>
+                    {tr("AWS Control")}</div>
                   <p className={`mt-2 text-lg font-bold ${mergedAwsStatus.reachable ? 'text-green-600' : 'text-amber-600'}`}>
-                    {mergedAwsStatus.reachable ? 'Online' : mergedAwsStatus.enabled ? 'Configured' : 'Offline-ready'}
+                    {mergedAwsStatus.reachable ? tr("Online") : mergedAwsStatus.enabled ? tr("Configured") : tr("Offline-ready")}
                   </p>
-                  <p className="text-xs text-gray-500">Updates and sync resume whenever internet is available.</p>
+                  <p className="text-xs text-gray-500">{tr("Updates and sync resume whenever internet is available.")}</p>
                 </div>
                 <div className="rounded-lg border bg-gray-50 p-4">
                   <div className="flex items-center gap-2 text-xs uppercase text-gray-500 font-medium">
                     <RefreshCw className="h-4 w-4" />
-                    Sync Agent
-                  </div>
+                    {tr("Sync Agent")}</div>
                   <p className={`mt-2 text-lg font-bold ${mergedSyncStatus.enabled ? 'text-green-600' : 'text-amber-600'}`}>
-                    {mergedSyncStatus.inProgress ? 'Syncing...' : mergedSyncStatus.enabled ? 'Enabled' : 'Disabled'}
+                    {mergedSyncStatus.inProgress ? tr("Syncing...") : mergedSyncStatus.enabled ? tr("Enabled") : tr("Disabled")}
                   </p>
                   <p className="text-xs text-gray-500">
-                    Last success: {mergedSyncStatus.lastSuccessAt ? new Date(mergedSyncStatus.lastSuccessAt).toLocaleString() : 'Waiting'}
+                    {tr("Last success: ")}{mergedSyncStatus.lastSuccessAt ? new Date(mergedSyncStatus.lastSuccessAt).toLocaleString() : tr("Waiting")}
                   </p>
                 </div>
               </div>
               <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
                 <div className="rounded-md bg-blue-50 p-3">
-                  School ID: <strong>{mergedAwsStatus.schoolId || mergedSyncStatus.schoolId || stats.schoolId || 'Not bound'}</strong>
+                  {tr("School ID: ")}<strong>{mergedAwsStatus.schoolId || mergedSyncStatus.schoolId || stats.schoolId || tr("Not bound")}</strong>
                 </div>
                 <div className="rounded-md bg-blue-50 p-3">
-                  Node ID: <strong>{mergedAwsStatus.nodeId || mergedSyncStatus.nodeId || 'Not configured'}</strong>
+                  {tr("Node ID: ")}<strong>{mergedAwsStatus.nodeId || mergedSyncStatus.nodeId || tr("Not configured")}</strong>
                 </div>
                 <div className="rounded-md bg-blue-50 p-3">
-                  Version: <strong>{systemStatus?.version || '1.0.0'}</strong>
+                  {tr("Version: ")}<strong>{systemStatus?.version || '1.0.0'}</strong>
                 </div>
               </div>
             </CardContent>
@@ -365,15 +361,15 @@ const SchoolAdminDashboard: React.FC = () => {
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div>
-                    <CardTitle className="text-xl mb-1">Register New Users</CardTitle>
-                    <CardDescription>Add teachers or students to your school</CardDescription>
+                    <CardTitle className="text-xl mb-1">{tr("Register New Users")}</CardTitle>
+                    <CardDescription>{tr("Add teachers or students to your school")}</CardDescription>
                   </div>
                   <PlusCircle className="h-8 w-8 text-edu-blue shrink-0" />
                 </div>
               </CardHeader>
               <CardContent>
                 <Link to="/register">
-                  <Button className="w-full">Register</Button>
+                  <Button className="w-full">{tr("Register")}</Button>
                 </Link>
               </CardContent>
             </Card>
@@ -382,15 +378,15 @@ const SchoolAdminDashboard: React.FC = () => {
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div>
-                    <CardTitle className="text-xl mb-1">DO Office Progress Reports</CardTitle>
-                    <CardDescription>Monthly attendance & quiz performance dossiers</CardDescription>
+                    <CardTitle className="text-xl mb-1">{tr("DO Office Progress Reports")}</CardTitle>
+                    <CardDescription>{tr("Monthly attendance & quiz performance dossiers")}</CardDescription>
                   </div>
                   <FileSpreadsheet className="h-8 w-8 text-emerald-600 shrink-0" />
                 </div>
               </CardHeader>
               <CardContent>
                 <Link to="/schooladmin/attendance-reports">
-                  <Button className="w-full bg-emerald-600 hover:bg-emerald-700 text-white">View DO Reports</Button>
+                  <Button className="w-full bg-emerald-600 hover:bg-emerald-700 text-white">{tr("View DO Reports")}</Button>
                 </Link>
               </CardContent>
             </Card>
@@ -399,15 +395,15 @@ const SchoolAdminDashboard: React.FC = () => {
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div>
-                    <CardTitle className="text-xl mb-1">Career Counselling</CardTitle>
-                    <CardDescription>Student questionnaires & stream guidance</CardDescription>
+                    <CardTitle className="text-xl mb-1">{tr("Career Counselling")}</CardTitle>
+                    <CardDescription>{tr("Student questionnaires & stream guidance")}</CardDescription>
                   </div>
                   <Compass className="h-8 w-8 text-indigo-600 shrink-0" />
                 </div>
               </CardHeader>
               <CardContent>
                 <Link to="/schooladmin/counselling/analytics">
-                  <Button className="w-full bg-indigo-600 hover:bg-indigo-700 text-white">View Counselling</Button>
+                  <Button className="w-full bg-indigo-600 hover:bg-indigo-700 text-white">{tr("View Counselling")}</Button>
                 </Link>
               </CardContent>
             </Card>
@@ -416,15 +412,15 @@ const SchoolAdminDashboard: React.FC = () => {
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div>
-                    <CardTitle className="text-xl mb-1">Unit Test & Exam Marksheets</CardTitle>
-                    <CardDescription>Direct marks entry, class tests & Board compliance</CardDescription>
+                    <CardTitle className="text-xl mb-1">{tr("Unit Test & Exam Marksheets")}</CardTitle>
+                    <CardDescription>{tr("Direct marks entry, class tests & Board compliance")}</CardDescription>
                   </div>
                   <FileSpreadsheet className="h-8 w-8 text-teal-600 shrink-0" />
                 </div>
               </CardHeader>
               <CardContent>
                 <Link to="/schooladmin/exam-results">
-                  <Button className="w-full bg-teal-600 hover:bg-teal-700 text-white">Open Marksheet Manager</Button>
+                  <Button className="w-full bg-teal-600 hover:bg-teal-700 text-white">{tr("Open Marksheet Manager")}</Button>
                 </Link>
               </CardContent>
             </Card>
@@ -433,15 +429,15 @@ const SchoolAdminDashboard: React.FC = () => {
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div>
-                    <CardTitle className="text-xl mb-1">Academic Performance Analytics</CardTitle>
-                    <CardDescription>Subject mastery radar & class progression</CardDescription>
+                    <CardTitle className="text-xl mb-1">{tr("Academic Performance Analytics")}</CardTitle>
+                    <CardDescription>{tr("Subject mastery radar & class progression")}</CardDescription>
                   </div>
                   <TrendingUp className="h-8 w-8 text-purple-600 shrink-0" />
                 </div>
               </CardHeader>
               <CardContent>
                 <Link to="/schooladmin/class-analytics">
-                  <Button className="w-full bg-purple-600 hover:bg-purple-700 text-white">Open Analytics & Progression</Button>
+                  <Button className="w-full bg-purple-600 hover:bg-purple-700 text-white">{tr("Open Analytics & Progression")}</Button>
                 </Link>
               </CardContent>
             </Card>
@@ -450,15 +446,15 @@ const SchoolAdminDashboard: React.FC = () => {
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div>
-                    <CardTitle className="text-xl mb-1">Feedback Management</CardTitle>
-                    <CardDescription>Create and manage feedback forms</CardDescription>
+                    <CardTitle className="text-xl mb-1">{tr("Feedback Management")}</CardTitle>
+                    <CardDescription>{tr("Create and manage feedback forms")}</CardDescription>
                   </div>
                   <MessageSquare className="h-8 w-8 text-green-600 shrink-0" />
                 </div>
               </CardHeader>
               <CardContent>
                 <Link to="/schooladmin/feedback-management">
-                  <Button className="w-full bg-green-600 hover:bg-green-700">Manage Feedback</Button>
+                  <Button className="w-full bg-green-600 hover:bg-green-700">{tr("Manage Feedback")}</Button>
                 </Link>
               </CardContent>
             </Card>
@@ -467,13 +463,13 @@ const SchoolAdminDashboard: React.FC = () => {
           {/* Teachers List */}
           <Card className="mb-6">
             <CardHeader>
-              <CardTitle>Teachers ({teachers.length})</CardTitle>
-              <CardDescription>Teachers in your school</CardDescription>
+              <CardTitle>{tr("Teachers (")}{teachers.length})</CardTitle>
+              <CardDescription>{tr("Teachers in your school")}</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
                 {teachers.length === 0 ? (
-                  <p className="text-gray-500">No teachers found</p>
+                  <p className="text-gray-500">{tr("No teachers found")}</p>
                 ) : (
                   teachers.map((teacher) => (
                     <div
@@ -485,9 +481,9 @@ const SchoolAdminDashboard: React.FC = () => {
                         <div>
                           <p className="font-medium text-gray-900 group-hover:text-edu-blue transition-colors">{teacher.name}</p>
                           <p className="text-sm text-gray-600">
-                            ID: {teacher.teacherId}
+                            {tr("ID: ")}{teacher.teacherId}
                             <span className="hidden sm:inline"> | </span>
-                            <span className="block sm:inline">Phone: {teacher.phone || 'N/A'}</span>
+                            <span className="block sm:inline">{tr("Phone: ")}{teacher.phone || 'N/A'}</span>
                           </p>
                         </div>
                         <div className="flex items-center gap-2">
@@ -499,7 +495,7 @@ const SchoolAdminDashboard: React.FC = () => {
                               e.stopPropagation();
                               handleDeleteTeacher(teacher);
                             }}
-                            title="Delete Teacher"
+                            title={tr("Delete Teacher")}
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
@@ -516,24 +512,23 @@ const SchoolAdminDashboard: React.FC = () => {
           {/* Students by Class */}
           <Card>
             <CardHeader>
-              <CardTitle>Students by Class</CardTitle>
-              <CardDescription>View students organized by class</CardDescription>
+              <CardTitle>{tr("Students by Class")}</CardTitle>
+              <CardDescription>{tr("View students organized by class")}</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
                 {/* Class Filter */}
                 <div>
-                  <label className="block text-sm font-medium mb-2">Filter by Batch</label>
+                  <label className="block text-sm font-medium mb-2">{tr("Filter by Batch")}</label>
                   <Select value={selectedClass} onValueChange={setSelectedClass}>
                     <SelectTrigger className="w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">All Batches ({students.length} students)</SelectItem>
+                      <SelectItem value="all">{tr("All Batches (")}{students.length} {tr(" students)")}</SelectItem>
                       {availableClasses.map((className) => (
                         <SelectItem key={className} value={className}>
-                          {className} Batch ({students.filter((s: any) => (s.batch || s.class) === className).length} students)
-                        </SelectItem>
+                          {className} {tr(" Batch (")}{students.filter((s: any) => (s.batch || s.class) === className).length} {tr(" students)")}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -542,7 +537,7 @@ const SchoolAdminDashboard: React.FC = () => {
                 {/* Students List */}
                 <div className="space-y-3 max-h-96 overflow-y-auto">
                   {sortedClasses.length === 0 ? (
-                    <p className="text-gray-500">No students found</p>
+                    <p className="text-gray-500">{tr("No students found")}</p>
                   ) : (
                     sortedClasses.map((className) => (
                       <div key={className} className="space-y-2">
@@ -550,11 +545,9 @@ const SchoolAdminDashboard: React.FC = () => {
                         <div className="flex items-center gap-2 py-2 border-b border-gray-200">
                           <GraduationCap className="h-5 w-5 text-edu-blue" />
                           <h3 className="font-semibold text-gray-900">
-                            {className} Batch
-                          </h3>
+                            {className} {tr(" Batch")}</h3>
                           <span className="text-sm text-gray-500">
-                            ({studentsByClass[className].length} students)
-                          </span>
+                            ({studentsByClass[className].length} {tr(" students)")}</span>
                         </div>
 
                         {/* Students in this class */}
@@ -569,9 +562,9 @@ const SchoolAdminDashboard: React.FC = () => {
                                   {student.name}
                                 </p>
                                 <p className="text-sm text-gray-600">
-                                  ID: {student.studentId}
+                                  {tr("ID: ")}{student.studentId}
                                   <span className="hidden sm:inline"> | </span>
-                                  <span className="block sm:inline">Phone: {student.phone || 'N/A'}</span>
+                                  <span className="block sm:inline">{tr("Phone: ")}{student.phone || 'N/A'}</span>
                                 </p>
                               </div>
                               <div className="flex items-center gap-3">
@@ -583,7 +576,7 @@ const SchoolAdminDashboard: React.FC = () => {
                                     e.stopPropagation();
                                     handleResetPassword(student);
                                   }}
-                                  title="Reset Password"
+                                  title={tr("Reset Password")}
                                 >
                                   <Key className="h-4 w-4" />
                                 </Button>
@@ -595,7 +588,7 @@ const SchoolAdminDashboard: React.FC = () => {
                                     e.stopPropagation();
                                     handleDeleteStudent(student);
                                   }}
-                                  title="Delete Student"
+                                  title={tr("Delete Student")}
                                 >
                                   <Trash2 className="h-4 w-4" />
                                 </Button>
@@ -620,16 +613,16 @@ const SchoolAdminDashboard: React.FC = () => {
       <Dialog open={resetDialogOpen} onOpenChange={setResetDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Reset Student Password</DialogTitle>
+            <DialogTitle>{tr("Reset Student Password")}</DialogTitle>
             <DialogDescription>
-              Generate a temporary password for <strong>{selectedStudent?.name}</strong> (ID: {selectedStudent?.studentId}).
+              {tr("Generate a temporary password for ")}<strong>{selectedStudent?.name}</strong> {tr(" (ID: ")}{selectedStudent?.studentId}).
             </DialogDescription>
           </DialogHeader>
 
           {tempPassword ? (
             <div className="space-y-4 py-4">
               <div className="p-4 bg-amber-50 border border-amber-200 rounded-md">
-                <p className="text-sm text-amber-800 font-medium mb-1">Temporary Password:</p>
+                <p className="text-sm text-amber-800 font-medium mb-1">{tr("Temporary Password:")}</p>
                 <div className="flex items-center justify-between bg-white border border-amber-300 p-2 rounded text-lg font-mono tracking-wider">
                   <span>{tempPassword}</span>
                   <Button variant="ghost" size="sm" onClick={copyToClipboard}>
@@ -637,16 +630,14 @@ const SchoolAdminDashboard: React.FC = () => {
                   </Button>
                 </div>
                 <p className="text-xs text-amber-700 mt-2">
-                  Please share this password with the student. They will be required to change it upon their next login.
-                </p>
+                  {tr("Please share this password with the student. They will be required to change it upon their next login.")}</p>
               </div>
             </div>
           ) : (
             <div className="py-6 flex flex-col items-center justify-center text-center space-y-3">
               <Key className="h-12 w-12 text-amber-500 opacity-20" />
               <p className="text-sm text-gray-600">
-                Are you sure you want to reset the password for this student?
-              </p>
+                {tr("Are you sure you want to reset the password for this student?")}</p>
             </div>
           )}
 
@@ -656,8 +647,7 @@ const SchoolAdminDashboard: React.FC = () => {
               variant="secondary"
               onClick={() => setResetDialogOpen(false)}
             >
-              Close
-            </Button>
+              {tr("Close")}</Button>
             {!tempPassword && (
               <Button
                 type="button"
@@ -665,7 +655,7 @@ const SchoolAdminDashboard: React.FC = () => {
                 onClick={confirmReset}
                 disabled={isResetting}
               >
-                {isResetting ? "Generating..." : "Generate Password"}
+                {isResetting ? tr("Generating...") : tr("Generate Password")}
               </Button>
             )}
           </DialogFooter>
