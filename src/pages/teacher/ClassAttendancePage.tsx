@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import axios from "axios";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -30,7 +30,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUser, getStaffScope, classListQuery } from "@/lib/session";
 
 const API_URL = import.meta.env.VITE_API_URL || "";
 
@@ -61,13 +61,35 @@ interface MonthlySummaryStudent {
 
 const ClassAttendancePage: React.FC = () => {
   const { classId: rawClassId } = useParams<{ classId: string }>();
-  const classId = rawClassId || "CLS-12B";
+  const classId = rawClassId || "";
+  const navigate = useNavigate();
+  const [noClassMessage, setNoClassMessage] = useState("");
+
+  // Opened without a class (/teacher/attendance): go to the teacher's first class.
+  useEffect(() => {
+    if (rawClassId) return;
+    const scope = getStaffScope();
+    if (!scope) {
+      navigate("/login");
+      return;
+    }
+    axios
+      .get(`${API_URL}/api/classes?${classListQuery(scope)}`)
+      .then((res) => {
+        const list = Array.isArray(res.data) ? res.data : [];
+        if (list.length > 0) navigate(`/teacher/class/${list[0].classId}/attendance`, { replace: true });
+        else setNoClassMessage("You have no classes yet. Create a class in Manage Classes first.");
+      })
+      .catch(() => setNoClassMessage("Could not load your classes."));
+  }, [rawClassId]);
 
   // Tabs: 'daily' | 'monthly'
   const [activeTab, setActiveTab] = useState<"daily" | "monthly">("daily");
 
   // Daily marking states
-  const todayStr = new Date().toISOString().split("T")[0];
+  // Local calendar date (toISOString() is UTC and gives yesterday before 5:30 AM IST).
+  const localNow = new Date();
+  const todayStr = `${localNow.getFullYear()}-${String(localNow.getMonth() + 1).padStart(2, "0")}-${String(localNow.getDate()).padStart(2, "0")}`;
   const [selectedDate, setSelectedDate] = useState(todayStr);
   const [classInfo, setClassInfo] = useState<any>(null);
   const [studentRows, setStudentRows] = useState<StudentAttendanceRow[]>([]);
@@ -174,7 +196,7 @@ const ClassAttendancePage: React.FC = () => {
     setSaving(true);
     try {
       const currentUser = getCurrentUser();
-      const teacherId = currentUser?.teacherId || currentUser?.id || currentUser?._id || "teacher1";
+      const teacherId = currentUser?.teacherId || undefined;
 
       await axios.post(`${API_URL}/api/attendance/bulk`, {
         classId,
@@ -189,9 +211,15 @@ const ClassAttendancePage: React.FC = () => {
 
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
-    } catch (err) {
+    } catch (err: any) {
       console.error("Failed to save attendance:", err);
-      alert(isHindi ? "उपस्थिति सुरक्षित करने में विफल।" : "Failed to save attendance.");
+      const details: string[] = err?.response?.data?.details || [];
+      const msg = err?.response?.data?.error;
+      alert(
+        isHindi
+          ? "उपस्थिति सुरक्षित करने में विफल।"
+          : [msg || "Failed to save attendance.", ...details.slice(0, 5)].join("\n")
+      );
     } finally {
       setSaving(false);
     }
@@ -230,6 +258,9 @@ const ClassAttendancePage: React.FC = () => {
   return (
     <div className="glass-page-bg flex flex-col min-h-screen">
       <Header />
+      {noClassMessage && (
+        <div className="edu-container py-10 text-center text-slate-600">{noClassMessage}</div>
+      )}
 
       <main className="flex-1 py-6 md:py-10">
         <div className="edu-container max-w-6xl">
@@ -312,6 +343,7 @@ const ClassAttendancePage: React.FC = () => {
                   <input
                     type="date"
                     value={selectedDate}
+                    max={todayStr}
                     onChange={(e) => setSelectedDate(e.target.value)}
                     className="px-3 py-1.5 rounded-lg border border-gray-300 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />

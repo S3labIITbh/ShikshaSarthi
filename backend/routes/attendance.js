@@ -12,13 +12,33 @@ const toDateString = (dateObj) => {
   return d.toISOString().split("T")[0];
 };
 
+const STATUSES = ["present", "absent", "late", "excused"];
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function isValidDateString(ds) {
+  if (typeof ds !== "string" || !DATE_RE.test(ds)) return false;
+  const d = new Date(`${ds}T00:00:00.000Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === ds;
+}
+
+// "Today" in the school's timezone (India), so early-morning marking isn't rejected.
+function todayInIndia() {
+  return new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
 // 1. Bulk mark attendance for a class on a given date
 router.post("/bulk", async (req, res) => {
   try {
-    const { classId, teacherId, dateString, records } = req.body;
+    const { classId, teacherId, dateString, records } = req.body || {};
 
-    if (!classId || !dateString || !Array.isArray(records)) {
-      return res.status(400).json({ error: "classId, dateString and records array are required" });
+    if (!classId || !dateString || !Array.isArray(records) || records.length === 0) {
+      return res.status(400).json({ error: "classId, dateString and a non-empty records array are required" });
+    }
+    if (!isValidDateString(dateString)) {
+      return res.status(400).json({ error: "dateString must be a valid date in YYYY-MM-DD format" });
+    }
+    if (dateString > todayInIndia()) {
+      return res.status(400).json({ error: "Attendance cannot be marked for a future date" });
     }
 
     const classDoc = await ClassModel.findOne({ classId }).lean();
@@ -26,37 +46,49 @@ router.post("/bulk", async (req, res) => {
       return res.status(404).json({ error: "Class not found" });
     }
 
-    const attendanceDate = new Date(`${dateString}T00:00:00.000Z`);
-    const schoolId = classDoc.schoolId;
-    const className = classDoc.className;
+    const enrolled = new Set((classDoc.students || []).map(String));
+    const problems = [];
+    const seen = new Set();
+    records.forEach((rec, i) => {
+      const sid = rec && typeof rec.studentId === "string" ? rec.studentId.trim() : "";
+      const status = rec?.status || "present";
+      if (!sid) problems.push(`Record ${i + 1}: studentId is required`);
+      else if (!enrolled.has(sid)) problems.push(`${sid} is not enrolled in this class`);
+      else if (seen.has(sid)) problems.push(`${sid} appears more than once`);
+      if (!STATUSES.includes(status)) problems.push(`${sid || `Record ${i + 1}`}: status must be one of ${STATUSES.join(", ")}`);
+      seen.add(sid);
+    });
+    if (problems.length) {
+      return res.status(400).json({ error: "Invalid attendance records", details: problems });
+    }
 
+    const attendanceDate = new Date(`${dateString}T00:00:00.000Z`);
+    const now = new Date();
     const operations = records.map((rec) => ({
       updateOne: {
-        filter: {
-          studentId: rec.studentId,
-          classId,
-          dateString,
-        },
+        filter: { studentId: rec.studentId.trim(), classId, dateString },
         update: {
           $set: {
-            studentId: rec.studentId,
+            studentId: rec.studentId.trim(),
             classId,
-            className,
-            schoolId,
+            className: classDoc.className,
+            schoolId: classDoc.schoolId,
             teacherId: teacherId || classDoc.teacherId,
             date: attendanceDate,
             dateString,
             status: rec.status || "present",
-            remarks: rec.remarks || "",
+            remarks: typeof rec.remarks === "string" ? rec.remarks : "",
+            // bulkWrite skips the sync plugin's hooks: flag the change for cloud sync here.
+            updatedAt: now,
+            synced: false,
+            isDeleted: false,
           },
         },
         upsert: true,
       },
     }));
 
-    if (operations.length > 0) {
-      await Attendance.bulkWrite(operations);
-    }
+    await Attendance.bulkWrite(operations);
 
     res.json({
       ok: true,
@@ -174,7 +206,7 @@ router.get("/student/:studentId/monthly", async (req, res) => {
     const totalDays = records.length;
     const presentDays = records.filter((r) => r.status === "present" || r.status === "late").length;
     const absentDays = records.filter((r) => r.status === "absent").length;
-    const percentage = totalDays > 0 ? Math.round((presentDays / totalDays) * 100) : 100;
+    const percentage = totalDays > 0 ? Math.round((presentDays / totalDays) * 100) : null;
 
     res.json({
       studentId,
