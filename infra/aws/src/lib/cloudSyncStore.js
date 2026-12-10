@@ -3,6 +3,19 @@
 // and unit-verified without the SDK or a live S3 (see scripts/verifyCloudSync.js).
 const { sanitizeSchoolId } = require("./response");
 
+const SCHOOL_ACADEMIC_COLLECTIONS = [
+  "counsellingQuestionnaires", "counsellingAssessments", "counsellingFeedbacks", "attendances", "examResults",
+];
+
+function isSchoolAcademicCollection(collection) {
+  return SCHOOL_ACADEMIC_COLLECTIONS.includes(collection);
+}
+
+function isCollectionAllowed(collection, scope, schoolId) {
+  return DEFAULT_COLLECTIONS.includes(collection) ||
+    (isSchoolAcademicCollection(collection) && scope === `school-${schoolId}`);
+}
+
 const DEFAULT_COLLECTIONS = [
   "questions",
   "quizzes",
@@ -222,6 +235,9 @@ function filterDelta(records, { since, limit }) {
 
 module.exports = {
   DEFAULT_COLLECTIONS,
+  SCHOOL_ACADEMIC_COLLECTIONS,
+  isCollectionAllowed,
+  isSchoolAcademicCollection,
   filterDelta,
   deltaTimestamp,
   mergeRecords,

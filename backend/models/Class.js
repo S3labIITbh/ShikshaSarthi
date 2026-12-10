@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 const classSchema = new mongoose.Schema({
   classId: { type: String, required: true, unique: true }, // Auto-generated unique ID
   className: { type: String, required: true }, // Class number: "1" to "12"
+  section: { type: String, default: "" },
   subject: { type: String, required: true }, // e.g., "Mathematics", "Science"
   teacherId: { type: String, ref: "Teacher", required: true },
   schoolId: { type: String, ref: "School", required: true },

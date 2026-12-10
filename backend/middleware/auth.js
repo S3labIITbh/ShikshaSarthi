@@ -100,4 +100,14 @@ function readAuthToken(req) {
   }
 }
 
-module.exports = { requireAuth, signAuthToken, readAuthToken };
+function requireSession(...roles) {
+  return (req, res, next) => {
+    const auth = readAuthToken(req);
+    if (!auth?.identifier) return res.status(401).json({ error: "Sign in to continue" });
+    if (!roles.includes(auth.role)) return res.status(403).json({ error: "Access denied" });
+    req.auth = auth;
+    next();
+  };
+}
+
+module.exports = { requireAuth, requireSession, signAuthToken, readAuthToken };

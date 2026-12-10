@@ -3,7 +3,7 @@ const router = express.Router();
 const ExamResult = require("../models/ExamResult");
 const Attendance = require("../models/Attendance");
 const Student = require("../models/Student");
-const Class = require("../models/Class");
+const { academicStaff, requireStaffClass } = require("../middleware/academicAccess");
 
 // State-board attendance eligibility threshold.
 const ATTENDANCE_THRESHOLD = 75;
@@ -83,17 +83,17 @@ function correlation(points) {
 }
 
 // GET /api/academic-analytics/class/:classId: Deep multi-dimensional analytics
-router.get("/class/:classId", async (req, res) => {
+router.get("/class/:classId", academicStaff, requireStaffClass, async (req, res) => {
   try {
     const { classId } = req.params;
 
-    const exams = await ExamResult.find({ classId }).sort({ createdAt: 1 }).lean();
+    const exams = await ExamResult.find({ classId, schoolId: req.auth.schoolId }).sort({ createdAt: 1 }).lean();
     if (exams.length === 0) {
       return res.status(404).json({ success: false, message: `No exam records found for class ${classId}` });
     }
 
     // Students of this class only (never "every student with the same class number").
-    const cls = await Class.findOne({ classId }).lean();
+    const cls = req.schoolClass;
     const schoolId = cls?.schoolId || exams[0].schoolId;
     const students = await Student.find({
       schoolId,
@@ -101,7 +101,7 @@ router.get("/class/:classId", async (req, res) => {
     }).lean();
 
     // Attendance per student for this class.
-    const attendanceRecords = await Attendance.find({ classId }).lean();
+    const attendanceRecords = await Attendance.find({ classId, schoolId }).lean();
     const attendanceByStudent = {};
     for (const att of attendanceRecords) {
       const a = (attendanceByStudent[att.studentId] ||= { totalDays: 0, presentDays: 0, lateDays: 0, absentDays: 0, excusedDays: 0 });
@@ -538,6 +538,7 @@ router.get("/class/:classId", async (req, res) => {
       month: ex.month,
       academicYear: ex.academicYear,
       examType: ex.examType,
+      status: ex.status,
       subjectScope: ex.subjectScope || "all_subjects",
       totalMaxMarks: ex.totalMaxMarks,
       maxMarksPerSubject: ex.maxMarksPerSubject,

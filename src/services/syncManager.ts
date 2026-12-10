@@ -1,4 +1,4 @@
-const LOCAL_API_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/$/, "");
+const LOCAL_API_URL = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 const SYNC_ENABLED = String(import.meta.env.VITE_SYNC_ENABLED || "true").toLowerCase() !== "false";
 const SYNC_INTERVAL_MS = 60_000;
 
@@ -77,7 +77,8 @@ export async function runDeltaSync() {
     return;
   }
 
-  if (!getUserKey()) {
+  const token = window.localStorage.getItem("authToken");
+  if (!token || window.localStorage.getItem("userRole") !== "superadmin" || !getUserKey()) {
     return;
   }
 
@@ -90,6 +91,7 @@ export async function runDeltaSync() {
   try {
     const response = await requestJson<SyncRunResponse>(`${LOCAL_API_URL}/sync/run`, {
       method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
       body: JSON.stringify({
         trigger: "frontend-online",
         forceBootstrap: shouldForceBootstrap(),

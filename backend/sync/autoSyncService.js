@@ -1,6 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const fetch = require("node-fetch");
+const { syncRequestHeaders } = require("../middleware/syncAccess");
 const { MongoClient } = require("mongodb");
 const {
   fetchPendingChanges,
@@ -136,8 +137,10 @@ async function fetchJsonWithTimeout(url, options = {}, timeoutMs = REMOTE_TIMEOU
     const response = await fetch(url, {
       ...options,
       signal: controller.signal,
+      redirect: "error",
       headers: {
         "Content-Type": "application/json",
+        ...syncRequestHeaders(),
         ...(options.headers || {}),
       },
     });

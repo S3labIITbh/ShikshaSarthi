@@ -1,6 +1,9 @@
 const { dynamo, PutCommand } = require("../lib/aws");
 const {
   DEFAULT_COLLECTIONS,
+  SCHOOL_ACADEMIC_COLLECTIONS,
+  isCollectionAllowed,
+  isSchoolAcademicCollection,
   deltaTimestamp,
   filterDelta,
   readCollectionState,
@@ -8,19 +11,19 @@ const {
 } = require("../lib/cloudSyncStore");
 const { json, nowIso, readJsonBody, requireApiKey, sanitizeSchoolId } = require("../lib/response");
 
-function resolveCollections(input) {
+function resolveCollections(input, scope, schoolId) {
   if (Array.isArray(input)) {
-    return input.filter((name) => DEFAULT_COLLECTIONS.includes(name));
+    return input.filter((name) => isCollectionAllowed(name, scope, schoolId));
   }
 
   if (typeof input === "string") {
     return input
       .split(",")
       .map((name) => name.trim())
-      .filter((name) => DEFAULT_COLLECTIONS.includes(name));
+      .filter((name) => isCollectionAllowed(name, scope, schoolId));
   }
 
-  return DEFAULT_COLLECTIONS;
+  return [...DEFAULT_COLLECTIONS, ...SCHOOL_ACADEMIC_COLLECTIONS].filter((name) => isCollectionAllowed(name, scope, schoolId));
 }
 
 exports.handler = async (event) => {
@@ -33,7 +36,7 @@ exports.handler = async (event) => {
   const nodeId = String(body.nodeId || query.nodeId || `${schoolId}-node`);
   const scope = sanitizeScope(body.scope || query.scope || "global", schoolId);
   const since = body.since || query.since || null;
-  const selectedCollections = resolveCollections(body.collections || query.collections);
+  const selectedCollections = resolveCollections(body.collections || query.collections, scope, schoolId);
   const requestedLimit = Number(body.limit || query.limit || 500);
   // Older school servers request every collection in one pull with limit=500.
   // After large question-bank seeds, that response can exceed Lambda/API
@@ -56,7 +59,10 @@ exports.handler = async (event) => {
       scope,
       collectionName,
     });
-    const records = filterDelta(current.records, { since, limit });
+    const scopedRecords = isSchoolAcademicCollection(collectionName)
+      ? current.records.filter((record) => record.schoolId === schoolId)
+      : current.records;
+    const records = filterDelta(scopedRecords, { since, limit });
     for (const record of records) {
       const recordCursor = deltaTimestamp(record);
       if (!cursorTime || recordCursor.getTime() > cursorTime.getTime()) {
@@ -66,7 +72,7 @@ exports.handler = async (event) => {
     collections[collectionName] = records;
     collectionStats[collectionName] = {
       key: current.key,
-      totalCloudRecords: current.records.length,
+      totalCloudRecords: scopedRecords.length,
       returnedRecords: records.length,
       updatedAt: current.updatedAt,
     };

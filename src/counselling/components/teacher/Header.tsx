@@ -26,7 +26,7 @@ export function Header({ schoolName }: HeaderProps) {
       href: base,
       label: isHi ? 'विद्यार्थी' : 'Students',
       icon: Users,
-      active: pathname === base || pathname.startsWith('/teacher/counselling/students'),
+      active: pathname === base || pathname.startsWith(`${base}/students`),
     },
     {
       href: `${base}/analytics`,
@@ -35,10 +35,10 @@ export function Header({ schoolName }: HeaderProps) {
       active: pathname.endsWith('/counselling/analytics'),
     },
     {
-      href: '/teacher/counselling/roadmap',
+      href: `${base}/roadmap`,
       label: isHi ? 'करियर रोडमैप' : 'Career Roadmap',
       icon: GitFork,
-      active: pathname === '/teacher/counselling/roadmap',
+      active: pathname === `${base}/roadmap`,
     },
   ];
 

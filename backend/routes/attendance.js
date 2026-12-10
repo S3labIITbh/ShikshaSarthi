@@ -1,10 +1,14 @@
 const express = require("express");
 const mongoose = require("mongoose");
+const { stableRecordId } = require("../utils/recordIdentity");
 const router = express.Router();
 const Attendance = require("../models/Attendance");
-const ClassModel = require("../models/Class");
+const CounsellingQuestionnaire = require("../models/CounsellingQuestionnaire");
+const CounsellingAssessment = require("../models/CounsellingAssessment");
+const CounsellingFeedback = require("../models/CounsellingFeedback");
+const { counsellingRecordScope } = require("../utils/counsellingRecordScope");
+const { academicStaff, academicStudent, requireAcademicSession, requireOwnAcademicRecord, requireStaffClass } = require("../middleware/academicAccess");
 const Student = require("../models/Student");
-const Quiz = require("../models/Quiz");
 
 // Helper to get formatted date string "YYYY-MM-DD"
 const toDateString = (dateObj) => {
@@ -27,9 +31,9 @@ function todayInIndia() {
 }
 
 // 1. Bulk mark attendance for a class on a given date
-router.post("/bulk", async (req, res) => {
+router.post("/bulk", requireAcademicSession("teacher"), requireStaffClass, async (req, res) => {
   try {
-    const { classId, teacherId, dateString, records } = req.body || {};
+    const { classId, dateString, records } = req.body || {};
 
     if (!classId || !dateString || !Array.isArray(records) || records.length === 0) {
       return res.status(400).json({ error: "classId, dateString and a non-empty records array are required" });
@@ -41,10 +45,7 @@ router.post("/bulk", async (req, res) => {
       return res.status(400).json({ error: "Attendance cannot be marked for a future date" });
     }
 
-    const classDoc = await ClassModel.findOne({ classId }).lean();
-    if (!classDoc) {
-      return res.status(404).json({ error: "Class not found" });
-    }
+    const classDoc = req.schoolClass;
 
     const enrolled = new Set((classDoc.students || []).map(String));
     const problems = [];
@@ -68,12 +69,13 @@ router.post("/bulk", async (req, res) => {
       updateOne: {
         filter: { studentId: rec.studentId.trim(), classId, dateString },
         update: {
+          $setOnInsert: { _id: stableRecordId("Attendance", classDoc.schoolId, classId, rec.studentId.trim(), dateString) },
           $set: {
             studentId: rec.studentId.trim(),
             classId,
             className: classDoc.className,
             schoolId: classDoc.schoolId,
-            teacherId: teacherId || classDoc.teacherId,
+            teacherId: req.auth.identifier,
             date: attendanceDate,
             dateString,
             status: rec.status || "present",
@@ -103,12 +105,12 @@ router.post("/bulk", async (req, res) => {
 });
 
 // 2. Get attendance for a class on a specific date
-router.get("/class/:classId", async (req, res) => {
+router.get("/class/:classId", academicStaff, requireStaffClass, async (req, res) => {
   try {
     const { classId } = req.params;
     const dateString = req.query.dateString || toDateString(new Date());
 
-    const records = await Attendance.find({ classId, dateString }).lean();
+    const records = await Attendance.find({ classId, schoolId: req.auth.schoolId, dateString }).lean();
     res.json({
       classId,
       dateString,
@@ -121,7 +123,7 @@ router.get("/class/:classId", async (req, res) => {
 });
 
 // 3. Get monthly attendance matrix for a class
-router.get("/monthly/:classId", async (req, res) => {
+router.get("/monthly/:classId", academicStaff, requireStaffClass, async (req, res) => {
   try {
     const { classId } = req.params;
     const now = new Date();
@@ -132,6 +134,7 @@ router.get("/monthly/:classId", async (req, res) => {
 
     const records = await Attendance.find({
       classId,
+      schoolId: req.auth.schoolId,
       dateString: { $regex: `^${monthPrefix}` },
     }).lean();
 
@@ -189,7 +192,7 @@ router.get("/monthly/:classId", async (req, res) => {
 });
 
 // 4. Get individual student monthly attendance overview
-router.get("/student/:studentId/monthly", async (req, res) => {
+router.get("/student/:studentId/monthly", academicStudent, requireOwnAcademicRecord, async (req, res) => {
   try {
     const { studentId } = req.params;
     const now = new Date();
@@ -200,6 +203,7 @@ router.get("/student/:studentId/monthly", async (req, res) => {
 
     const records = await Attendance.find({
       studentId,
+      schoolId: req.auth.schoolId,
       dateString: { $regex: `^${monthPrefix}` },
     }).lean();
 
@@ -226,7 +230,7 @@ router.get("/student/:studentId/monthly", async (req, res) => {
 
 // 5. MASTER REPORT for School Teachers & DO Office:
 // Combines Monthly Attendance % + Monthly Quiz Average Marks per student
-router.get("/class/:classId/monthly-summary", async (req, res) => {
+router.get("/class/:classId/monthly-summary", academicStaff, requireStaffClass, async (req, res) => {
   try {
     const { classId } = req.params;
     const now = new Date();
@@ -237,10 +241,7 @@ router.get("/class/:classId/monthly-summary", async (req, res) => {
     const startOfMonth = new Date(year, month - 1, 1);
     const endOfMonth = new Date(year, month, 0, 23, 59, 59);
 
-    const classDoc = await ClassModel.findOne({ classId }).lean();
-    if (!classDoc) {
-      return res.status(404).json({ error: "Class not found" });
-    }
+    const classDoc = req.schoolClass;
 
     // Find all enrolled students
     const studentIds = Array.isArray(classDoc.students) ? classDoc.students : [];
@@ -250,6 +251,7 @@ router.get("/class/:classId/monthly-summary", async (req, res) => {
       studentQueryOr.push({ _id: { $in: validStudentObjectIds } });
     }
     const students = await Student.find({
+      schoolId: req.auth.schoolId,
       $or: studentQueryOr,
     })
       .select("studentId name class batch schoolId profilePhoto quizAttempted")
@@ -258,6 +260,7 @@ router.get("/class/:classId/monthly-summary", async (req, res) => {
     // Fetch all attendance records for this month
     const attendanceRecords = await Attendance.find({
       classId,
+      schoolId: req.auth.schoolId,
       dateString: { $regex: `^${monthPrefix}` },
     }).lean();
 
@@ -271,6 +274,17 @@ router.get("/class/:classId/monthly-summary", async (req, res) => {
         attendanceMap[rec.studentId].present += 1;
       }
     });
+
+    const counsellingFilter = {
+      ...counsellingRecordScope(req.auth.schoolId),
+      studentId: { $in: students.map((student) => student.studentId) },
+    };
+    const counsellingStages = await Promise.all(
+      [CounsellingQuestionnaire, CounsellingAssessment, CounsellingFeedback].map(async (model) => {
+        const records = await model.find(counsellingFilter).sort({ updatedAt: 1, _id: 1 }).select("studentId status").lean();
+        return new Map(records.map(({ studentId, status }) => [studentId, status]));
+      })
+    );
 
     // Compile summary for each student
     const summary = students.map((s) => {
@@ -307,8 +321,14 @@ router.get("/class/:classId/monthly-summary", async (req, res) => {
         statusIndicator = "needs_academic_support";
       }
 
+      const stages = counsellingStages.map((stage) => stage.get(s.studentId));
+      const counsellingStatus = stages.every((status) => status === "completed")
+        ? "complete"
+        : stages.some(Boolean) ? "in_progress" : "not_started";
+
       return {
         studentId: s.studentId,
+        counsellingStatus,
         name: s.name,
         class: s.class || classDoc.className,
         attendance: {

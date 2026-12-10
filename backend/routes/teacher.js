@@ -10,12 +10,12 @@ const Class = require("../models/Class");
 const SchoolAdmin = require("../models/SchoolAdmin");
 const StudentReport = require("../models/StudentReport");
 const { ensureRecordWithBootstrap } = require("../sync/bootstrapGuard");
-const { requireAuth, signAuthToken } = require("../middleware/auth");
+const { requireAuth, requireSession, signAuthToken } = require("../middleware/auth");
 const { checkLoginRateLimit } = require("../middleware/loginRateLimiter");
 const { saveBase64Media } = require("../utils/localMediaStore");
 
 // Create a new teacher
-router.post("/", async (req, res) => {
+router.post("/", requireSession("superadmin"), async (req, res) => {
   try {
     const teacher = new Teacher(req.body);
     await teacher.save();
@@ -164,7 +164,7 @@ router.get("/:id", async (req, res) => {
 });
 
 // Update teacher by ID
-router.put("/:id", async (req, res) => {
+router.put("/:id", requireSession("superadmin"), async (req, res) => {
   try {
     const identifier = req.params.id;
     // try update by _id or teacherId
@@ -295,11 +295,11 @@ router.get("/:teacherId/stats", async (req, res) => {
 });
 
 // Register Student by Teacher
-router.post("/register/student", async (req, res) => {
+router.post("/register/student", requireSession("teacher"), async (req, res) => {
   try {
-    const { teacherId, ...studentData } = req.body;
-
-    const teacher = await findTeacherByIdentifier(teacherId);
+    const teacher = await findTeacherByIdentifier(req.auth.identifier);
+    const { studentId, username, name, password, phone, email, class: grade, batch } = req.body;
+    const studentData = { studentId, username, name, password, phone, email, class: grade, batch };
     if (!teacher) {
       return res.status(404).json({ error: "Teacher not found" });
     }
@@ -366,7 +366,7 @@ router.get("/:teacherId/students", async (req, res) => {
     });
 
     const students = studentIds.size
-      ? await Student.find({ studentId: { $in: Array.from(studentIds) } }).select("-password").lean()
+      ? await Student.find({ studentId: { $in: Array.from(studentIds) } }).select("-password -metadata.counselling").lean()
       : [];
 
     const seen = new Set();

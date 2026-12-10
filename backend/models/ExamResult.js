@@ -97,7 +97,7 @@ const examResultSchema = new mongoose.Schema(
     },
     recordedBy: { type: String, default: "" },
   },
-  { timestamps: true }
+  { timestamps: true, optimisticConcurrency: true }
 );
 
 module.exports = mongoose.model("ExamResult", examResultSchema);

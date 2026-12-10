@@ -317,7 +317,7 @@ if (frontendDistDir && fs.existsSync(frontendIndexPath)) {
 
 const PORT = appConfig.port;
 
-app.listen(PORT, "0.0.0.0", () => {
+app.listen(PORT, process.env.BACKEND_HOST || "0.0.0.0", () => {
   const lanAddress = getLanAddress();
   console.log("========================================");
   console.log("ShikshaSarthi Local School Server started");

@@ -1,4 +1,5 @@
 const express = require("express");
+const { timingSafeEqual } = require("node:crypto");
 const router = express.Router();
 const SuperAdmin = require("../models/SuperAdmin");
 const SchoolAdmin = require("../models/SchoolAdmin");
@@ -6,7 +7,7 @@ const Teacher = require("../models/Teacher");
 const Student = require("../models/Student");
 const School = require("../models/School");
 const { ensureRecordWithBootstrap } = require("../sync/bootstrapGuard");
-const { requireAuth, signAuthToken } = require("../middleware/auth");
+const { requireAuth, requireSession, signAuthToken } = require("../middleware/auth");
 const { checkLoginRateLimit } = require("../middleware/loginRateLimiter");
 
 // SuperAdmin Login
@@ -57,18 +58,28 @@ router.post("/login", async (req, res) => {
 });
 
 // Create SuperAdmin (for initial setup only)
-router.post("/", async (req, res) => {
+router.post("/", async (req, res, next) => {
+  const setupKey = process.env.SUPERADMIN_SETUP_KEY;
+  const supplied = req.get("X-Setup-Key");
+  if (setupKey && supplied) {
+    const expected = Buffer.from(setupKey);
+    const actual = Buffer.from(supplied);
+    if (expected.length === actual.length && timingSafeEqual(expected, actual) &&
+        !await SuperAdmin.exists({}).setOptions({ includeDeleted: true })) return next();
+  }
+  return requireSession("superadmin")(req, res, next);
+}, async (req, res) => {
   try {
-    const superAdmin = new SuperAdmin(req.body);
-    await superAdmin.save();
-    res.status(201).json(superAdmin);
+    const { username, name, email, password } = req.body;
+    const superAdmin = await SuperAdmin.create({ username, name, email, password });
+    res.status(201).json({ username: superAdmin.username, name: superAdmin.name });
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
 });
 
 // Register School with its admin (1 school = 1 admin)
-router.post("/register/school", async (req, res) => {
+router.post("/register/school", requireSession("superadmin"), async (req, res) => {
   try {
     const { schoolId, schoolName, location, adminName, adminUsername, adminPassword, adminPhone } = req.body;
 
@@ -113,7 +124,7 @@ router.post("/register/school", async (req, res) => {
 });
 
 // Register SchoolAdmin (enforce 1 admin per school)
-router.post("/register/schooladmin", async (req, res) => {
+router.post("/register/schooladmin", requireSession("superadmin"), async (req, res) => {
   try {
     const { username, name, password, phone, schoolId } = req.body;
 
@@ -150,7 +161,7 @@ router.post("/register/schooladmin", async (req, res) => {
 });
 
 // Register Teacher
-router.post("/register/teacher", async (req, res) => {
+router.post("/register/teacher", requireSession("superadmin"), async (req, res) => {
   try {
     const teacher = new Teacher(req.body);
     await teacher.save();
@@ -161,7 +172,7 @@ router.post("/register/teacher", async (req, res) => {
 });
 
 // Register Student
-router.post("/register/student", async (req, res) => {
+router.post("/register/student", requireSession("superadmin"), async (req, res) => {
   try {
     const student = new Student(req.body);
     await student.save();
@@ -213,7 +224,7 @@ router.get("/schools/:schoolId/teachers", async (req, res) => {
 // Get students by school
 router.get("/schools/:schoolId/students", async (req, res) => {
   try {
-    const students = await Student.find({ schoolId: req.params.schoolId });
+    const students = await Student.find({ schoolId: req.params.schoolId }).select("-password -metadata.counselling");
     res.status(200).json(students);
   } catch (err) {
     res.status(500).json({ error: err.message });

@@ -23,10 +23,20 @@ const { assessmentQuestions, questionnaireQuestions, teacherFeedbackQuestions } 
 (await import("fs")).unlinkSync(tmp);
 
 const key = {
-  assessment: assessmentQuestions.map((q) => ({ id: q.id, correctAnswer: q.correctAnswer, correctAnswerHi: q.correctAnswerHi })),
+  assessment: assessmentQuestions.map((q) => ({ id: q.id, correctAnswer: q.correctAnswer, correctAnswerHi: q.correctAnswerHi, options: [...new Set([...q.options, ...(q.optionsHi || [])])] })),
   questionnaire: Object.fromEntries(
     questionnaireQuestions.map((q) => [q.id, Object.fromEntries((q.options || []).map((o) => [o.value, { label: o.label, labelHi: o.labelHi }]))])
   ),
+  questionnaireRules: Object.fromEntries(questionnaireQuestions.map((q) => [q.id, {
+    maxSelections: q.maxSelections,
+    needsDetail: q.options.filter((o) =>
+      (q.type === "single-select" && (q.proofPrompt || o.proofPrompt)) ||
+      o.value === q.followUp?.triggerValue
+    ).map((o) => o.value),
+  }])),
+  feedbackChoices: Object.fromEntries(teacherFeedbackQuestions.filter((q) => q.options).map((q) => [
+    q.id, { options: q.options.map((o) => o.value), maxSelections: q.maxSelections },
+  ])),
   teacherRatings: Object.fromEntries(
     teacherFeedbackQuestions.filter((q) => q.type === "rating").map((q) => [q.id, { label: q.question, labelHi: q.questionHi || "" }])
   ),

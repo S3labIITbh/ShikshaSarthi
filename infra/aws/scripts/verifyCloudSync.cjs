@@ -11,7 +11,7 @@
  * and that a delete is never dropped on a timestamp tie.
  */
 const assert = require("assert");
-const { mergeRecords, filterDelta, deltaTimestamp } = require("../src/lib/cloudSyncStore");
+const { mergeRecords, filterDelta, deltaTimestamp, isCollectionAllowed, SCHOOL_ACADEMIC_COLLECTIONS } = require("../src/lib/cloudSyncStore");
 
 let passed = 0;
 function check(name, fn) {
@@ -84,6 +84,14 @@ check("filterDelta excludes records not newer than the cursor", () => {
 check("deltaTimestamp prefers cloudUpdatedAt over client updatedAt", () => {
   const t = deltaTimestamp({ updatedAt: "2020-01-01T00:00:00.000Z", _sync: { cloudUpdatedAt: "2026-07-10T09:00:00.000Z" } });
   assert.strictEqual(t.toISOString(), "2026-07-10T09:00:00.000Z");
+});
+
+check("academic collections require a matching school scope", () => {
+  for (const collection of SCHOOL_ACADEMIC_COLLECTIONS) {
+    assert.equal(isCollectionAllowed(collection, "global", "SCHOOL-A"), false);
+    assert.equal(isCollectionAllowed(collection, "school-SCHOOL-B", "SCHOOL-A"), false);
+    assert.equal(isCollectionAllowed(collection, "school-SCHOOL-A", "SCHOOL-A"), true);
+  }
 });
 
 console.log(`\nAll ${passed} cloud-sync checks passed. Additions and deletions replicate correctly.`);

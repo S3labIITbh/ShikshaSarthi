@@ -1,6 +1,7 @@
 const { dynamo, PutCommand } = require("../lib/aws");
 const {
-  DEFAULT_COLLECTIONS,
+  isCollectionAllowed,
+  isSchoolAcademicCollection,
   mergeRecords,
   readCollectionState,
   sanitizeScope,
@@ -17,7 +18,7 @@ exports.handler = async (event) => {
   const nodeId = String(body.nodeId || `${schoolId}-node`);
   const scope = sanitizeScope(body.scope || "global", schoolId);
   const incomingCollections = body.collections && typeof body.collections === "object" ? body.collections : {};
-  const selectedCollections = Object.keys(incomingCollections).filter((name) => DEFAULT_COLLECTIONS.includes(name));
+  const selectedCollections = Object.keys(incomingCollections).filter((name) => isCollectionAllowed(name, scope, schoolId));
   const timestamp = nowIso();
 
   const summary = {
@@ -34,6 +35,12 @@ exports.handler = async (event) => {
     const incomingRecords = Array.isArray(incomingCollections[collectionName])
       ? incomingCollections[collectionName]
       : [];
+    if (isSchoolAcademicCollection(collectionName) && incomingRecords.some((record) => record?.schoolId !== schoolId)) {
+      summary.received += incomingRecords.length;
+      summary.failed += incomingRecords.length;
+      collectionResults[collectionName] = { error: "Records must belong to the target school", accepted: 0 };
+      continue;
+    }
 
     if (!incomingRecords.length) {
       continue;

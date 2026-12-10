@@ -2,6 +2,11 @@
 // Keys are the exact English text (trimmed). Missing keys fall back to English.
 export const PHRASES_HI: Record<string, string> = {
   // ---- common words & fragments
+  "Complete": "पूर्ण",
+  "In Progress": "प्रगति पर",
+  "Not Started": "शुरू नहीं हुआ",
+  "Could not download the marksheet": "अंकसूची डाउनलोड नहीं हो सकी",
+  "Draft": "मसौदा",
   "Analytics": "विश्लेषण",
   "Error Loading Quizzes": "क्विज़ लोड नहीं हो सकीं",
   "Loading student data...": "विद्यार्थी डेटा लोड हो रहा है...",

@@ -1,3 +1,4 @@
+import { getActiveRole } from '@/lib/session';
 import { ctFetch } from '@/counselling/lib/api';
 
 import React, { useEffect, useState } from 'react';
@@ -68,6 +69,8 @@ export default function StudentProfilePage() {
   const { id = '' } = useParams<{ id: string }>();
   const router = useRouter();
   const { language } = useLanguage();
+  const isTeacher = getActiveRole() === 'teacher';
+  const counsellingHome = isTeacher ? '/teacher/counselling' : '/schooladmin/counselling';
   const [student, setStudent] = useState<StudentDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [showAssessmentQuestions, setShowAssessmentQuestions] = useState(false);
@@ -127,7 +130,7 @@ export default function StudentProfilePage() {
           <p className="text-sm font-medium">
             {language === 'hi' ? 'विद्यार्थी प्रोफ़ाइल नहीं मिली।' : 'Student profile not found.'}
           </p>
-          <Link href="/teacher/counselling" className="text-xs text-[var(--color-primary)] font-semibold hover:underline mt-2 inline-block">
+          <Link href={counsellingHome} className="text-xs text-[var(--color-primary)] font-semibold hover:underline mt-2 inline-block">
             {language === 'hi' ? 'डैशबोर्ड पर लौटें' : 'Return to Dashboard'}
           </Link>
         </div>
@@ -158,7 +161,7 @@ export default function StudentProfilePage() {
         {/* Navigation & Action Bar */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <Link
-            href="/teacher/counselling"
+            href={counsellingHome}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-primary)] transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -166,7 +169,7 @@ export default function StudentProfilePage() {
           </Link>
 
           <div className="flex items-center gap-2.5">
-            {student.feedbackStatus !== 'completed' && (
+            {isTeacher && student.feedbackStatus !== 'completed' && (
               <Link
                 href={`/teacher/counselling/students/${student.id}/feedback`}
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 text-white font-semibold text-xs shadow-md shadow-blue-500/20 transition-all cursor-pointer"
@@ -176,15 +179,15 @@ export default function StudentProfilePage() {
               </Link>
             )}
 
-            <button
+            {isTeacher && <button
               type="button"
               onClick={() => setIsDeleteOpen(true)}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors cursor-pointer"
               title={language === 'hi' ? 'विद्यार्थी हटाएं' : 'Delete Student'}
             >
               <Trash2 className="w-3.5 h-3.5" />
-              <span>{language === 'hi' ? 'हटाएं' : 'Delete'}</span>
-            </button>
+              <span>{language === 'hi' ? 'आकलन रीसेट करें' : 'Reset counselling'}</span>
+            </button>}
           </div>
         </div>
 
@@ -580,12 +583,12 @@ export default function StudentProfilePage() {
                   <CheckCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <span>{language === 'hi' ? 'शिक्षक अवलोकन पूर्ण' : 'Educator Observations Complete'}</span>
                 </div>
-                <Link
+                {isTeacher && <Link
                   href={`/teacher/counselling/students/${student.id}/feedback`}
                   className="text-xs font-bold text-[var(--color-primary)] hover:underline"
                 >
                   {language === 'hi' ? 'अवलोकन संपादित करें' : 'Edit Observations'}
-                </Link>
+                </Link>}
               </div>
 
               {student.teacherFeedback.ratings && student.teacherFeedback.ratings.length > 0 && (
@@ -666,13 +669,13 @@ export default function StudentProfilePage() {
               <p className="text-xs text-[var(--color-text-secondary)] font-medium">
                 {language === 'hi' ? 'इस विद्यार्थी के लिए शिक्षक अवलोकन लंबित है।' : 'Educator observations pending for this student.'}
               </p>
-              <Link
+              {isTeacher && <Link
                 href={`/teacher/counselling/students/${student.id}/feedback`}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 text-white font-semibold text-xs shadow-md shadow-blue-500/20 transition-all"
               >
                 <MessageSquarePlus className="w-4 h-4" />
                 <span>{language === 'hi' ? 'अभी अवलोकन दर्ज करें' : 'Provide Observations Now'}</span>
-              </Link>
+              </Link>}
             </div>
           )}
         </div>

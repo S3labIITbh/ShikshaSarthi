@@ -1,10 +1,14 @@
 const express = require("express");
+const { randomUUID } = require("node:crypto");
 const router = express.Router();
 const { z } = require("zod");
 const xlsx = require("xlsx");
 const ExamResult = require("../models/ExamResult");
 const Student = require("../models/Student");
 const Class = require("../models/Class");
+const {
+  academicStaff, academicStudent, requireOwnAcademicRecord, requireStaffClass, staffClassFilter,
+} = require("../middleware/academicAccess");
 const {
   validateScores,
   calculateStudentScore,
@@ -51,10 +55,31 @@ function buildSubjects(keys, maxMarks) {
   }));
 }
 
+function validateClassScores(rows, cls, subjects, maxMarks, previousRows = []) {
+  const errors = validateScores(rows, subjects, maxMarks);
+  const enrolled = new Set(cls?.students || []);
+  const existing = new Map(previousRows.map((row) => [row.rollNo, row.studentId]));
+  const rolls = new Set();
+  const linkedStudents = new Set();
+  for (const { rollNo, studentId } of rows) {
+    if (rolls.has(rollNo)) errors.push(`Roll ${rollNo} appears more than once`);
+    if (studentId && linkedStudents.has(studentId)) errors.push(`Student ${studentId} appears more than once`);
+    if (studentId && !enrolled.has(studentId) && existing.get(rollNo) !== studentId) {
+      errors.push(`Roll ${rollNo} is linked to a student outside this class`);
+    }
+    rolls.add(rollNo);
+    if (studentId) linkedStudents.add(studentId);
+  }
+  return errors;
+}
+
 const zodMessage = (err) => err.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`);
 
-function findExam(id) {
+async function findExam(id, auth) {
+  const classIds = await Class.distinct("classId", staffClassFilter(auth));
   return ExamResult.findOne({
+    schoolId: auth.schoolId,
+    classId: { $in: classIds },
     $or: [{ examId: id }, ...(/^[0-9a-fA-F]{24}$/.test(id) ? [{ _id: id }] : [])],
   });
 }
@@ -87,8 +112,18 @@ const subjectSchema = z.object({
   teacher: z.string().optional(),
 });
 
+const scoreSchema = z.object({
+  studentId: z.string().optional(),
+  rollNo: z.string().trim().min(1),
+  studentName: z.string().trim().min(1),
+  marks: z.record(z.string(), z.union([z.number(), z.string(), z.null()])).optional(),
+  stream: z.string().optional(),
+  vocationalTrade: z.string().optional(),
+  remarks: z.string().optional(),
+});
+
 const createExamSchema = z.object({
-  examName: z.string().min(1, "Exam name is required"),
+  examName: z.string().trim().min(1, "Exam name is required"),
   schoolId: z.string().optional(),
   classId: z.string().min(1, "Class ID is required"),
   className: z.string().optional(),
@@ -101,30 +136,35 @@ const createExamSchema = z.object({
   maxMarksPerSubject: z.number().positive().default(20),
   totalMaxMarks: z.number().positive().optional(),
   subjects: z.array(subjectSchema).optional(),
-  studentScores: z.array(z.any()).optional(),
+  studentScores: z.array(scoreSchema).optional(),
   calculationFormula: z.enum(["top5_board", "all_subjects", "custom"]).default("top5_board"),
-  recordedBy: z.string().optional(),
 });
 
 const updateExamMarksSchema = z.object({
+  version: z.number().int().nonnegative().optional(),
   examName: z.string().min(1).optional(),
   status: z.enum(["draft", "published", "archived"]).optional(),
   maxMarksPerSubject: z.number().positive().optional(),
   totalMaxMarks: z.number().positive().optional(),
   subjects: z.array(subjectSchema).min(1).optional(),
-  studentScores: z.array(z.any()).min(1, "At least one student score is required"),
+  studentScores: z.array(scoreSchema).min(1, "At least one student score is required"),
 });
 
 // 1. GET /api/exam-results: list exams of one school or class
-router.get("/", async (req, res) => {
+router.get("/", academicStaff, async (req, res) => {
   try {
     const { schoolId, classId, className, academicYear, examType } = req.query;
     if (!schoolId && !classId) {
       return res.status(400).json({ success: false, message: "schoolId or classId is required" });
     }
-    const filter = {};
-    if (schoolId) filter.schoolId = schoolId;
-    if (classId) filter.classId = classId;
+    if (schoolId && schoolId !== req.auth.schoolId) {
+      return res.status(403).json({ success: false, message: "School access denied" });
+    }
+    const classIds = await Class.distinct("classId", staffClassFilter(req.auth));
+    const filter = {
+      schoolId: req.auth.schoolId,
+      classId: { $in: classId ? classIds.filter((id) => id === classId) : classIds },
+    };
     if (className) filter.className = className;
     if (academicYear) filter.academicYear = academicYear;
     if (examType) filter.examType = examType;
@@ -138,9 +178,9 @@ router.get("/", async (req, res) => {
 });
 
 // 2. GET /api/exam-results/:id
-router.get("/:id", async (req, res) => {
+router.get("/:id", academicStaff, async (req, res) => {
   try {
-    const exam = await findExam(req.params.id).lean();
+    const exam = await findExam(req.params.id, req.auth);
     if (!exam) {
       return res.status(404).json({ success: false, message: "Exam result sheet not found" });
     }
@@ -152,7 +192,7 @@ router.get("/:id", async (req, res) => {
 });
 
 // 3. POST /api/exam-results: create a result sheet for a class
-router.post("/", async (req, res) => {
+router.post("/", academicStaff, requireStaffClass, async (req, res) => {
   try {
     const parsed = createExamSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -160,19 +200,13 @@ router.post("/", async (req, res) => {
     }
     const v = parsed.data;
 
-    const cls = await Class.findOne({ classId: v.classId }).lean();
-    const schoolId = cls?.schoolId || v.schoolId;
-    if (!schoolId) {
-      return res.status(400).json({ success: false, errors: ["schoolId is required (class not found)"] });
-    }
+    const cls = req.schoolClass;
+    const schoolId = cls.schoolId;
     if (cls && v.schoolId && v.schoolId !== cls.schoolId) {
       return res.status(400).json({ success: false, errors: ["schoolId does not match the class's school"] });
     }
-    const className = cls?.className || v.className;
-    if (!className) {
-      return res.status(400).json({ success: false, errors: ["className is required (class not found)"] });
-    }
-    const section = v.section ?? cls?.section ?? "";
+    const className = cls.className;
+    const section = cls.section || v.section || "";
 
     const isSingle = v.subjectScope === "single_subject" || v.examType === "class_test";
     const isSecondary = !/^(11|12)$/.test(String(className));
@@ -186,6 +220,11 @@ router.post("/", async (req, res) => {
       }
     }
 
+    if ((isSingle && subjects.length !== 1) ||
+        new Set(subjects.map((subject) => subject.key)).size !== subjects.length ||
+        subjects.some((subject) => subject.passMarks > subject.maxMarks)) {
+      return res.status(400).json({ success: false, errors: ["Use unique subjects with valid maximum and passing marks"] });
+    }
     const countedSubjects = isSingle ? 1 : Math.min(subjects.length, 5);
     const totalMaxMarks = isSingle
       ? subjects[0].maxMarks
@@ -210,13 +249,13 @@ router.post("/", async (req, res) => {
         }));
     }
 
-    const markErrors = validateScores(rows, subjects, v.maxMarksPerSubject);
+    const markErrors = validateClassScores(rows, cls, subjects, v.maxMarksPerSubject);
     if (markErrors.length) {
       return res.status(400).json({ success: false, errors: markErrors });
     }
 
     const examDoc = new ExamResult({
-      examId: `EXAM-${v.academicYear}-${className}${section}-${Date.now()}`,
+      examId: `EXAM-${v.academicYear}-${className}${section}-${randomUUID()}`,
       schoolId,
       classId: v.classId,
       className,
@@ -233,7 +272,7 @@ router.post("/", async (req, res) => {
       subjects,
       calculationFormula: v.calculationFormula,
       status: "published",
-      recordedBy: req.auth?.identifier || v.recordedBy || "",
+      recordedBy: req.auth.identifier,
     });
     recalculate(examDoc, rows);
 
@@ -246,7 +285,7 @@ router.post("/", async (req, res) => {
 });
 
 // 4. PUT /api/exam-results/:id: update marks (everything is recalculated on the server)
-router.put("/:id", async (req, res) => {
+router.put("/:id", academicStaff, async (req, res) => {
   try {
     const parsed = updateExamMarksSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -254,18 +293,22 @@ router.put("/:id", async (req, res) => {
     }
     const v = parsed.data;
 
-    const exam = await findExam(req.params.id);
+    const exam = await findExam(req.params.id, req.auth);
     if (!exam) {
       return res.status(404).json({ success: false, message: "Exam result sheet not found" });
     }
 
+    if (v.version !== undefined && v.version !== (exam.__v ?? 0)) {
+      return res.status(409).json({ success: false, message: "The marksheet changed. Reload it before saving." });
+    }
     if (v.examName) exam.examName = v.examName;
     if (v.status) exam.status = v.status;
     if (v.maxMarksPerSubject) exam.maxMarksPerSubject = v.maxMarksPerSubject;
     if (v.totalMaxMarks) exam.totalMaxMarks = v.totalMaxMarks;
     if (v.subjects) exam.subjects = v.subjects;
 
-    const markErrors = validateScores(v.studentScores, exam.subjects, exam.maxMarksPerSubject);
+    const cls = await Class.findOne({ classId: exam.classId, schoolId: exam.schoolId }).lean();
+    const markErrors = validateClassScores(v.studentScores, cls, exam.subjects, exam.maxMarksPerSubject, exam.studentScores);
     if (markErrors.length) {
       return res.status(400).json({ success: false, errors: markErrors });
     }
@@ -275,20 +318,24 @@ router.put("/:id", async (req, res) => {
 
     res.json({ success: true, message: "Marksheet updated and recalculated successfully", data: exam });
   } catch (err) {
+    if (err.name === "VersionError") {
+      return res.status(409).json({ success: false, message: "The marksheet changed. Reload it before saving." });
+    }
     console.error("Error updating exam marks:", err);
     res.status(500).json({ success: false, message: err.message });
   }
 });
 
 // 5. POST /api/exam-results/:id/students: add a student row
-router.post("/:id/students", async (req, res) => {
+router.post("/:id/students", academicStaff, async (req, res) => {
   try {
-    const { rollNo, studentName, stream, vocationalTrade, marks } = req.body || {};
-    if (!rollNo || !studentName) {
-      return res.status(400).json({ success: false, message: "Roll number and student name are required" });
+    const parsed = scoreSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ success: false, errors: zodMessage(parsed.error) });
     }
+    const { rollNo, studentName, stream, vocationalTrade, marks } = parsed.data;
 
-    const exam = await findExam(req.params.id);
+    const exam = await findExam(req.params.id, req.auth);
     if (!exam) {
       return res.status(404).json({ success: false, message: "Exam result sheet not found" });
     }
@@ -300,6 +347,7 @@ router.post("/:id/students", async (req, res) => {
     const cls = await Class.findOne({ classId: exam.classId }).lean();
     const linked = cls?.students?.length
       ? await Student.findOne({
+          schoolId: exam.schoolId,
           studentId: { $in: cls.students },
           $or: [{ username: String(rollNo) }, { "metadata.rollNo": String(rollNo) }, { studentId: String(rollNo) }],
         }).lean()
@@ -324,15 +372,18 @@ router.post("/:id/students", async (req, res) => {
     await exam.save();
     res.status(201).json({ success: true, data: exam });
   } catch (err) {
+    if (err.name === "VersionError") {
+      return res.status(409).json({ success: false, message: "The marksheet changed. Reload it before saving." });
+    }
     console.error("Error adding student to exam:", err);
     res.status(500).json({ success: false, message: err.message });
   }
 });
 
 // 6. DELETE /api/exam-results/:id/students/:rollNo
-router.delete("/:id/students/:rollNo", async (req, res) => {
+router.delete("/:id/students/:rollNo", academicStaff, async (req, res) => {
   try {
-    const exam = await findExam(req.params.id);
+    const exam = await findExam(req.params.id, req.auth);
     if (!exam) {
       return res.status(404).json({ success: false, message: "Exam result sheet not found" });
     }
@@ -347,24 +398,28 @@ router.delete("/:id/students/:rollNo", async (req, res) => {
     await exam.save();
     res.json({ success: true, message: "Student removed from marksheet", data: exam });
   } catch (err) {
+    if (err.name === "VersionError") {
+      return res.status(409).json({ success: false, message: "The marksheet changed. Reload it before saving." });
+    }
     console.error("Error removing student:", err);
     res.status(500).json({ success: false, message: err.message });
   }
 });
 
 // 7. DELETE /api/exam-results/:id: soft delete, so the deletion syncs to other servers
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", academicStaff, async (req, res) => {
   try {
-    const exam = await findExam(req.params.id);
+    const exam = await findExam(req.params.id, req.auth);
     if (!exam) {
       return res.status(404).json({ success: false, message: "Exam result sheet not found" });
     }
-    await ExamResult.updateOne(
-      { _id: exam._id },
-      { $set: { isDeleted: true, synced: false, updatedAt: new Date() } }
-    );
+    exam.isDeleted = true;
+    await exam.save();
     res.json({ success: true, message: "Exam result sheet deleted successfully" });
   } catch (err) {
+    if (err.name === "VersionError") {
+      return res.status(409).json({ success: false, message: "The marksheet changed. Reload it before saving." });
+    }
     console.error("Error deleting exam:", err);
     res.status(500).json({ success: false, message: err.message });
   }
@@ -373,10 +428,10 @@ router.delete("/:id", async (req, res) => {
 // 8. GET /api/exam-results/student/:studentId: Get student report card across all exams
 // Scoped to the student's own school. A row matches by studentId; a row without
 // a studentId matches by roll number only inside one of the student's own classes.
-router.get("/student/:studentId", async (req, res) => {
+router.get("/student/:studentId", academicStudent, requireOwnAcademicRecord, async (req, res) => {
   try {
     const { studentId } = req.params;
-    const student = await Student.findOne({ studentId }).lean();
+    const student = await Student.findOne({ studentId, schoolId: req.auth.schoolId }).lean();
     if (!student) {
       return res.status(404).json({ success: false, message: "Student not found" });
     }
@@ -432,9 +487,9 @@ router.get("/student/:studentId", async (req, res) => {
 });
 
 // 9. GET /api/exam-results/:id/export-excel: marksheet + subject-wise summary in the school's format
-router.get("/:id/export-excel", async (req, res) => {
+router.get("/:id/export-excel", academicStaff, async (req, res) => {
   try {
-    const exam = await findExam(req.params.id).lean();
+    const exam = await findExam(req.params.id, req.auth);
     if (!exam) {
       return res.status(404).json({ success: false, message: "Exam result sheet not found" });
     }
@@ -493,6 +548,7 @@ router.get("/:id/export-excel", async (req, res) => {
 
     const buffer = xlsx.write(wb, { type: "buffer", bookType: "xlsx" });
     const safeFileName = `${exam.examName.replace(/[^a-zA-Z0-9_-]/g, "_")}.xlsx`;
+    res.setHeader("Access-Control-Expose-Headers", "Content-Disposition");
     res.setHeader("Content-Disposition", `attachment; filename="${safeFileName}"`);
     res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     res.send(buffer);

@@ -27,6 +27,9 @@ jobs:
         run: npm run lint
         continue-on-error: true
 
+      - name: Type-check frontend
+        run: npx tsc --noEmit -p tsconfig.app.json
+
       - name: Build frontend
         run: npm run build
 
@@ -51,3 +54,21 @@ jobs:
       - name: Syntax check backend scripts
         working-directory: backend
         run: node -c index.js
+
+      - name: Run academic integration tests
+        working-directory: backend
+        run: |
+          wrapper="$RUNNER_TEMP/shiksha-mongod"
+          cat > "$wrapper" <<'EOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          dbpath="${!#}"
+          exec docker run --rm --network host --user "$(id -u):$(id -g)" \
+            --volume "$dbpath:$dbpath" --entrypoint mongod mongo:7 "$@"
+          EOF
+          chmod +x "$wrapper"
+          docker pull mongo:7
+          MONGOD_BINARY="$wrapper" npm test
+
+      - name: Verify cloud sync merge rules
+        run: node infra/aws/scripts/verifyCloudSync.cjs

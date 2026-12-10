@@ -1,5 +1,6 @@
 const fs = require("fs");
 const path = require("path");
+const { SCHOOL_ACADEMIC_COLLECTIONS } = require("../sync/modelRegistry");
 const { appConfig, request } = require("./awsControlClient");
 const {
   applyUploadedChanges,
@@ -40,6 +41,12 @@ function cloudScope() {
   return String(process.env.AWS_SYNC_SCOPE || "global").trim() || "global";
 }
 
+function cloudCollections(input) {
+  return resolveCollections(input).filter((name) =>
+    cloudScope() === "school" || !SCHOOL_ACADEMIC_COLLECTIONS.includes(name)
+  );
+}
+
 function acceptedIdsByCollection(idsByCollection = {}) {
   return Object.fromEntries(
     Object.entries(idsByCollection)
@@ -55,7 +62,9 @@ function countRecords(collections = {}) {
 }
 
 async function pushPendingRecords({ collections, limit } = {}) {
-  const pending = await fetchPendingChanges({ collections, limit });
+  const pending = await fetchPendingChanges({
+    collections: cloudCollections(collections), limit, academicSchoolId: appConfig.aws.schoolId,
+  });
 
   if (!pending.totalRecords) {
     return {
@@ -108,7 +117,7 @@ async function pullCloudRecords({ collections, limit, forceFull = false } = {}) 
   const needsCursorMigration = state.cloudPullCursorVersion !== CLOUD_PULL_CURSOR_VERSION;
   const pageLimit = limit || Number(process.env.AWS_SYNC_PULL_LIMIT || 500);
   const maxPages = Math.max(1, Math.min(Number(process.env.AWS_SYNC_PULL_MAX_PAGES || 100), 500));
-  const selectedCollections = resolveCollections(collections);
+  const selectedCollections = cloudCollections(collections);
   const collectionCursors = state.cloudCollectionPullCursors || {};
   const nextCollectionCursors = { ...collectionCursors };
   let totalDownloadedRecords = 0;
@@ -158,8 +167,12 @@ async function pullCloudRecords({ collections, limit, forceFull = false } = {}) 
       collectionDownloadedRecords += downloadedRecords;
 
       if (downloadedRecords > 0) {
+        const downloaded = pull.data.collections?.[collectionName] || [];
+        const schoolRecords = SCHOOL_ACADEMIC_COLLECTIONS.includes(collectionName)
+          ? downloaded.filter((record) => record.schoolId === appConfig.aws.schoolId)
+          : downloaded;
         const pageApplied = await applyUploadedChanges(
-          { collections: pull.data.collections || {} },
+          { collections: { [collectionName]: schoolRecords } },
           { collections: [collectionName], markSynced: true }
         );
         for (const key of Object.keys(applied.summary)) {

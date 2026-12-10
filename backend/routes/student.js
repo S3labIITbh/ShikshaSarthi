@@ -4,12 +4,12 @@ const Student = require("../models/Student");
 const Question = require("../models/Question");
 const Quiz = require("../models/Quiz");
 const { ensureRecordWithBootstrap } = require("../sync/bootstrapGuard");
-const { requireAuth, signAuthToken } = require("../middleware/auth");
+const { requireAuth, requireSession, signAuthToken } = require("../middleware/auth");
 const { checkLoginRateLimit } = require("../middleware/loginRateLimiter");
 const { saveBase64Media } = require("../utils/localMediaStore");
 
 // Create a new student
-router.post("/", async (req, res) => {
+router.post("/", requireSession("superadmin"), async (req, res) => {
   try {
     const student = new Student(req.body);
     await student.save();
@@ -71,7 +71,7 @@ router.post("/login", async (req, res) => {
 // Get all students
 router.get("/", async (req, res) => {
   try {
-    const students = await Student.find();
+    const students = await Student.find().select("-password -metadata.counselling");
     res.status(200).json(students);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -81,7 +81,7 @@ router.get("/", async (req, res) => {
 // Get student by ID
 router.get("/:id", async (req, res) => {
   try {
-    const student = await Student.findOne({ studentId: req.params.id }).select("-password");
+    const student = await Student.findOne({ studentId: req.params.id }).select("-password -metadata.counselling");
     if (!student) return res.status(404).json({ message: "Student not found" });
     res.status(200).json(student);
   } catch (err) {
@@ -94,7 +94,7 @@ router.get("/:id", async (req, res) => {
 // students with zero attempts (never returns NaN).
 router.get("/:id/summary", async (req, res) => {
   try {
-    const student = await Student.findOne({ studentId: req.params.id }).select("-password");
+    const student = await Student.findOne({ studentId: req.params.id }).select("-password -metadata.counselling");
     if (!student) return res.status(404).json({ message: "Student not found" });
 
     const quizAttempted = Array.isArray(student.quizAttempted) ? student.quizAttempted : [];
@@ -226,7 +226,7 @@ router.get("/:id/summary", async (req, res) => {
 });
 
 // Update student by ID
-router.put("/:id", async (req, res) => {
+router.put("/:id", requireSession("superadmin"), async (req, res) => {
   try {
     const updated = await Student.findOneAndUpdate({ studentId: req.params.id }, req.body, {
       new: true,
@@ -265,11 +265,12 @@ router.delete("/:id", requireAuth("superadmin", "schooladmin"), async (req, res)
   }
 });
 
-router.patch("/:id/attempt-quiz", async (req, res) => {
+router.patch("/:id/attempt-quiz", requireSession("student"), async (req, res) => {
   try {
+    if (req.params.id !== req.auth.identifier) return res.status(403).json({ error: "Student access denied" });
     const { quizId, answers } = req.body;
 
-    const student = await Student.findOne({ studentId: req.params.id });
+    const student = await Student.findOne({ studentId: req.auth.identifier, schoolId: req.auth.schoolId });
     if (!student) return res.status(404).json({ message: "Student not found" });
 
     const quiz = await Quiz.findOne({ quizId });

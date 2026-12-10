@@ -12,6 +12,10 @@ export default defineConfig(({ mode }) => ({
     host: "::",
     port: 6091,
     proxy: {
+      '/sync': {
+        target: 'http://localhost:5000',
+        changeOrigin: true,
+      },
       '/api': {
         target: 'http://localhost:5000',
         changeOrigin: true,
@@ -31,6 +35,9 @@ export default defineConfig(({ mode }) => ({
       '/schooladmin': {
         target: 'http://localhost:5000',
         changeOrigin: true,
+        bypass: (request) => request.method === 'GET' && request.headers.accept?.includes('text/html')
+          ? '/index.html'
+          : undefined,
       },
       '/quizzes': {
         target: 'http://localhost:5000',

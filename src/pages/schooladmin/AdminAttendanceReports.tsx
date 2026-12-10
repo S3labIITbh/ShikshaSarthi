@@ -675,13 +675,13 @@ const AdminAttendanceReports: React.FC = () => {
                             <td className="py-3.5 px-4">
                               <Badge variant="outline" className="gap-1 border-indigo-200 text-indigo-700 bg-indigo-50/50">
                                 <Compass className="h-3 w-3" />
-                                {s.counsellingStatus ? s.counsellingStatus.replace("_", " ") : "—"}
+                                {s.counsellingStatus === "complete" ? tr("Complete") : s.counsellingStatus === "in_progress" ? tr("In Progress") : tr("Not Started")}
                               </Badge>
                             </td>
 
                             {/* Actions */}
                             <td className="py-3.5 px-4 text-right">
-                              <Link to={`/teacher/counselling/students/${encodeURIComponent(s.studentId)}`}>
+                              <Link to={`/schooladmin/counselling/students/${encodeURIComponent(s.studentId)}`}>
                                 <Button
                                   variant="ghost"
                                   size="sm"

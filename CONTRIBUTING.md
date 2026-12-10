@@ -113,3 +113,34 @@ cd backend && npm install && cd ..
 - 🎨 **UI/UX Polish**: Enhancing responsiveness, accessibility (a11y), and interactive components in Shadcn/Tailwind.
 - ⚡ **Offline Performance**: Optimizing client-side caching, local storage, and media preloading.
 - 🔄 **Sync & Edge Resilience**: Improving fault-tolerance during packet loss or intermittent school LAN disconnects.
+
+### Academic integration checks
+
+Run `npm --prefix backend test` with MongoDB's `mongod` on your PATH. The suite starts a
+disposable loopback database and backend, and exercises real logins across two schools.
+To verify the Class XII import with a local workbook, set `INTEGRATION_WORKBOOK` to its path
+when running the suite. Keep workbooks with student data out of Git.
+
+Run `node infra/aws/scripts/verifyCloudSync.cjs` for the cloud merge, deletion, and
+school-scope checks.
+
+### Academic records in school deployments
+
+Use the same `SYNC_API_KEY` on both peers for direct HTTP sync, including the legacy
+launcher sync agent. Superadmins can run sync through the signed-in interface.
+AWS record sync carries attendance, exam results, and counselling records in
+`AWS_SYNC_SCOPE=school` mode. Set `AWS_SCHOOL_ID` to the school's actual ID and deploy
+the backend and AWS handlers together for this mode.
+
+The Class XII workbook importer takes a workbook path, a school ID, and an existing
+Class XII ID. If the workbook includes new student accounts, set
+`IMPORT_CREDENTIALS_FILE` to a new file on a private path outside the repository.
+Point the backend configuration at the target database and run
+`node backend/scripts/import_xii_unit_test_results.js <workbook> <schoolId> <classId>`.
+The importer stages results as drafts, logs any differences from the workbook's
+printed summaries, and writes unique temporary passwords to the private file.
+Students can see results after the school reviews the differences and reruns the
+import with `--publish-reviewed`. Existing accounts retain their passwords.
+
+On an empty install, set `SUPERADMIN_SETUP_KEY` and send it in the `X-Setup-Key` header
+to `POST /superadmin` when creating the first superadmin. Remove the setup key afterward.

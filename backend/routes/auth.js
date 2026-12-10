@@ -1,6 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcrypt');
+const { randomInt } = require('node:crypto');
+const { requireSession } = require('../middleware/auth');
 const { RateLimiterMemory } = require('rate-limiter-flexible');
 
 const Student = require('../models/Student');
@@ -175,29 +177,30 @@ router.post('/reset-password', async (req, res) => {
 });
 
 // 3. Admin Set Student Password (For SchoolAdmin or SuperAdmin)
-router.post('/admin/reset-student-password', async (req, res) => {
-    const { adminId, adminRole, studentId, newPassword } = req.body;
+router.post('/admin/reset-student-password', requireSession('schooladmin', 'superadmin'), async (req, res) => {
+    const { studentId, newPassword } = req.body;
+    const { id: adminId, role: adminRole } = req.auth;
     const ip = req.ip;
 
     try {
-        if (!['SchoolAdmin', 'SuperAdmin'].includes(adminRole)) {
-            return res.status(403).json({ error: "Unauthorized access" });
+        const scope = adminRole === 'schooladmin' ? { schoolId: req.auth.schoolId } : {};
+        if (adminRole === 'schooladmin' && !scope.schoolId) {
+            return res.status(403).json({ error: "School access denied" });
         }
-
-        const student = await Student.findOne({ studentId });
+        const student = await Student.findOne({ studentId, ...scope });
         if (!student) {
             return res.status(404).json({ error: "Student not found" });
         }
 
         let finalPassword;
         if (newPassword) {
-            if (newPassword.length < 4) {
-                return res.status(400).json({ error: "Password must be at least 4 characters long" });
+            if (typeof newPassword !== "string" || newPassword.length < 8) {
+                return res.status(400).json({ error: "Password must be at least 8 characters long" });
             }
             finalPassword = newPassword;
             student.must_change_password = false;
         } else {
-            const randomNum = Math.floor(1000 + Math.random() * 9000);
+            const randomNum = randomInt(1000, 10000);
             finalPassword = `SS2026@${randomNum}`;
             student.must_change_password = true;
         }
@@ -225,15 +228,12 @@ router.post('/admin/reset-student-password', async (req, res) => {
 });
 
 // 3a. Admin Set School Admin Password (SuperAdmin only)
-router.post('/admin/reset-schooladmin-password', async (req, res) => {
-    const { adminId, adminRole, username, newPassword } = req.body;
+router.post('/admin/reset-schooladmin-password', requireSession('superadmin'), async (req, res) => {
+    const { username, newPassword } = req.body;
+    const { id: adminId, role: adminRole } = req.auth;
     const ip = req.ip;
 
     try {
-        if (adminRole !== 'SuperAdmin') {
-            return res.status(403).json({ error: "Only SuperAdmin can reset school admin passwords" });
-        }
-
         const schoolAdmin = await SchoolAdmin.findOne({ username });
         if (!schoolAdmin) {
             return res.status(404).json({ error: "School admin not found" });
@@ -241,13 +241,13 @@ router.post('/admin/reset-schooladmin-password', async (req, res) => {
 
         let finalPassword;
         if (newPassword) {
-            if (newPassword.length < 4) {
-                return res.status(400).json({ error: "Password must be at least 4 characters long" });
+            if (typeof newPassword !== "string" || newPassword.length < 8) {
+                return res.status(400).json({ error: "Password must be at least 8 characters long" });
             }
             finalPassword = newPassword;
             schoolAdmin.must_change_password = false;
         } else {
-            const randomNum = Math.floor(1000 + Math.random() * 9000);
+            const randomNum = randomInt(1000, 10000);
             finalPassword = `SS2026@${randomNum}`;
             schoolAdmin.must_change_password = true;
         }
@@ -275,15 +275,12 @@ router.post('/admin/reset-schooladmin-password', async (req, res) => {
 });
 
 // 3b. Admin Set Teacher Password (SuperAdmin only)
-router.post('/admin/reset-teacher-password', async (req, res) => {
-    const { adminId, adminRole, teacherId, newPassword } = req.body;
+router.post('/admin/reset-teacher-password', requireSession('superadmin'), async (req, res) => {
+    const { teacherId, newPassword } = req.body;
+    const { id: adminId, role: adminRole } = req.auth;
     const ip = req.ip;
 
     try {
-        if (adminRole !== 'SuperAdmin') {
-            return res.status(403).json({ error: "Only SuperAdmin can reset teacher passwords" });
-        }
-
         const teacher = await Teacher.findOne({ teacherId });
         if (!teacher) {
             return res.status(404).json({ error: "Teacher not found" });
@@ -291,13 +288,13 @@ router.post('/admin/reset-teacher-password', async (req, res) => {
 
         let finalPassword;
         if (newPassword) {
-            if (newPassword.length < 4) {
-                return res.status(400).json({ error: "Password must be at least 4 characters long" });
+            if (typeof newPassword !== "string" || newPassword.length < 8) {
+                return res.status(400).json({ error: "Password must be at least 8 characters long" });
             }
             finalPassword = newPassword;
             teacher.must_change_password = false;
         } else {
-            const randomNum = Math.floor(1000 + Math.random() * 9000);
+            const randomNum = randomInt(1000, 10000);
             finalPassword = `SS2026@${randomNum}`;
             teacher.must_change_password = true;
         }
@@ -325,14 +322,14 @@ router.post('/admin/reset-teacher-password', async (req, res) => {
 });
 
 // 4. Force Change Password (for logged in users)
-// This endpoint expects a userId and role, ideally from a session/JWT
-// For now we'll accept them in the body as requested by the frontend implementation
-router.post('/change-password', async (req, res) => {
-    const { userId, role, newPassword } = req.body;
+router.post('/change-password', requireSession('student', 'teacher', 'schooladmin', 'superadmin'), async (req, res) => {
+    const { newPassword } = req.body;
+    const userId = req.auth.id;
+    const role = { student: 'Student', teacher: 'Teacher', schooladmin: 'SchoolAdmin', superadmin: 'SuperAdmin' }[req.auth.role];
     const ip = req.ip;
 
     try {
-        if (!userId || !role || !newPassword) {
+        if (!userId || typeof newPassword !== "string") {
             return res.status(400).json({ error: "User ID, role and new password are required" });
         }
 
@@ -346,6 +343,9 @@ router.post('/change-password', async (req, res) => {
             return res.status(404).json({ error: "User not found" });
         }
 
+        if (!user.must_change_password) {
+            return res.status(403).json({ error: "Use the current-password change form for this account" });
+        }
         user.password = newPassword;
         user.must_change_password = false;
         await user.save();

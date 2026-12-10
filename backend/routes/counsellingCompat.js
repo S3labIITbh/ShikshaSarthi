@@ -8,6 +8,7 @@
 //   - "access code" is the student's ShikshaSarthi login ID
 //   - counselling records live in CounsellingQuestionnaire/Assessment/Feedback
 const express = require("express");
+const { stableRecordId } = require("../utils/recordIdentity");
 const router = express.Router();
 const Student = require("../models/Student");
 const Teacher = require("../models/Teacher");
@@ -18,11 +19,71 @@ const CounsellingQuestionnaire = require("../models/CounsellingQuestionnaire");
 const CounsellingAssessment = require("../models/CounsellingAssessment");
 const CounsellingFeedback = require("../models/CounsellingFeedback");
 const { readAuthToken } = require("../middleware/auth");
+const { counsellingRecordScope } = require("../utils/counsellingRecordScope");
 const KEY = require("../data/counsellingKey.json");
 const { computeCounsellingAnalytics } = require("../data/counsellingAnalytics.cjs");
 
 const COUNSELLING_CLASSES = ["8", "9", "10", "11", "12"];
 const TOTAL_QUESTIONS = KEY.assessment.length;
+
+function responseMap(rows, valueKey) {
+  if (!Array.isArray(rows) || !rows.length) return null;
+  const entries = new Map(rows.map((row) => [row?.questionId, row?.[valueKey]]));
+  return entries.size === rows.length ? entries : null;
+}
+
+function validChoices(values, allowed, limit) {
+  return Array.isArray(values) && values.length > 0 && values.length <= limit &&
+    new Set(values).size === values.length && values.every((value) => allowed.includes(value));
+}
+
+function validQuestionnaire(responses) {
+  const answers = responseMap(responses, "answer");
+  const questions = Object.entries(KEY.questionnaire);
+  return answers?.size === questions.length && questions.every(([id, options]) => {
+    const answer = answers.get(id);
+    const rule = KEY.questionnaireRules[id];
+    if (rule.maxSelections) return validChoices(answer, Object.keys(options), rule.maxSelections);
+    const choice = typeof answer === "string" ? answer : answer?.choice;
+    return typeof choice === "string" && Object.hasOwn(options, choice) &&
+      (!rule.needsDetail.includes(choice) ||
+        (typeof answer?.detail === "string" && Boolean(answer.detail.trim())));
+  });
+}
+
+function validFeedback(ratings, strongestAreas, interestedAreas, workingStyle, comment) {
+  const entries = responseMap(ratings, "rating");
+  const required = Object.keys(KEY.teacherRatings);
+  const { tf8, tf9, tf10 } = KEY.feedbackChoices;
+  return entries?.size === required.length && required.every((id) => {
+    const rating = entries.get(id);
+    return Number.isInteger(rating) && rating >= 1 && rating <= 5;
+  }) &&
+    validChoices(strongestAreas, tf8.options, tf8.maxSelections) &&
+    validChoices(interestedAreas, tf9.options, tf9.maxSelections) &&
+    tf10.options.includes(workingStyle) &&
+    (comment == null || typeof comment === "string");
+}
+
+async function saveCounsellingRecord(model, student, payload, allowEdits = false) {
+  const { studentId, schoolId } = student;
+  const existing = await model.findOne({ ...counsellingRecordScope(schoolId), studentId }).select("_id status").lean();
+  if (existing?.status === "completed" && !allowEdits) return null;
+  const id = existing?._id || stableRecordId(model.modelName, schoolId, studentId);
+  const filter = allowEdits
+    ? { _id: id }
+    : { _id: id, $or: [{ isDeleted: true }, { status: { $ne: "completed" } }] };
+  try {
+    return await model.findOneAndUpdate(
+      filter,
+      { ...payload, studentId, schoolId, isDeleted: false, status: "completed", completedAt: new Date() },
+      { upsert: true, new: true, includeDeleted: true, setDefaultsOnInsert: true }
+    ).lean();
+  } catch (error) {
+    if (error.code === 11000 && !allowEdits) return null;
+    throw error;
+  }
+}
 
 const classNumber = (s) => (String(s.class || "").match(/\d+/) || [""])[0];
 const recordStatus = (rec) => (!rec ? "not_started" : rec.status === "completed" ? "completed" : "in_progress");
@@ -36,7 +97,7 @@ async function schoolNameOf(schoolId) {
 // ---------- auth helpers ----------
 function staffOnly(req, res, next) {
   const auth = readAuthToken(req);
-  if (!auth || !["teacher", "schooladmin"].includes(auth.role)) {
+  if (!auth?.schoolId || !auth.identifier || !["teacher", "schooladmin"].includes(auth.role)) {
     return res.status(401).json({ error: "Not authenticated" });
   }
   req.ct = auth;
@@ -45,7 +106,7 @@ function staffOnly(req, res, next) {
 
 function teacherOnly(req, res, next) {
   const auth = readAuthToken(req);
-  if (!auth || auth.role !== "teacher") {
+  if (!auth?.schoolId || !auth.identifier || auth.role !== "teacher") {
     return res.status(401).json({ error: "Not authenticated" });
   }
   req.ct = auth;
@@ -56,7 +117,7 @@ function teacherOnly(req, res, next) {
 async function visibleStudents(auth, classFilter) {
   let students;
   if (auth.role === "teacher") {
-    const classes = await ClassModel.find({ teacherId: auth.identifier }).select("students").lean();
+    const classes = await ClassModel.find({ teacherId: auth.identifier, schoolId: auth.schoolId }).select("students").lean();
     const ids = [...new Set(classes.flatMap((c) => c.students || []))];
     students = await Student.find({ studentId: { $in: ids }, schoolId: auth.schoolId }).lean();
   } else {
@@ -86,11 +147,12 @@ function toOriginalRatings(ratings) {
   return Object.entries(ratings).map(([questionId, rating]) => ({ questionId, rating }));
 }
 
-async function loadRecords(studentIds) {
+async function loadRecords(studentIds, schoolId) {
+  const filter = { ...counsellingRecordScope(schoolId), studentId: { $in: studentIds } };
   const [qs, as, fs] = await Promise.all([
-    CounsellingQuestionnaire.find({ studentId: { $in: studentIds } }).lean(),
-    CounsellingAssessment.find({ studentId: { $in: studentIds } }).lean(),
-    CounsellingFeedback.find({ studentId: { $in: studentIds } }).lean(),
+    CounsellingQuestionnaire.find(filter).sort({ updatedAt: 1, _id: 1 }).lean(),
+    CounsellingAssessment.find(filter).sort({ updatedAt: 1, _id: 1 }).lean(),
+    CounsellingFeedback.find(filter).sort({ updatedAt: 1, _id: 1 }).lean(),
   ]);
   return {
     q: new Map(qs.map((r) => [r.studentId, { ...r, responses: toOriginalQuestionnaire(r.responses) }])),
@@ -186,7 +248,7 @@ router.get("/students", staffOnly, async (req, res) => {
     const search = String(req.query.search || "").trim().toLowerCase();
     if (search) students = students.filter((s) => String(s.name || "").toLowerCase().includes(search));
     students.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-    const recs = await loadRecords(students.map((s) => s.studentId));
+    const recs = await loadRecords(students.map((s) => s.studentId), req.ct.schoolId);
     const school = await schoolNameOf(req.ct.schoolId);
     res.json({ students: students.map((s) => toCtStudent(s, recs, school, false)) });
   } catch (error) {
@@ -217,7 +279,7 @@ router.post("/students/:id/profile", teacherOnly, async (req, res) => {
     };
     doc.markModified("metadata");
     await doc.save();
-    const recs = await loadRecords([doc.studentId]);
+    const recs = await loadRecords([doc.studentId], student.schoolId);
     res.status(201).json({ student: toCtStudent(doc.toObject(), recs, await schoolNameOf(doc.schoolId), false) });
   } catch (error) {
     console.error("ct profile:", error);
@@ -230,7 +292,7 @@ router.get("/students/:id", staffOnly, async (req, res) => {
   try {
     const student = await findVisibleStudent(req.ct, req.params.id);
     if (!student) return res.status(404).json({ error: "Student not found" });
-    const recs = await loadRecords([student.studentId]);
+    const recs = await loadRecords([student.studentId], student.schoolId);
     res.json({ student: toCtStudent(student, recs, await schoolNameOf(student.schoolId), true) });
   } catch (error) {
     console.error("ct student:", error);
@@ -245,10 +307,11 @@ router.delete("/students/:id", teacherOnly, async (req, res) => {
     const student = await findVisibleStudent(req.ct, req.params.id);
     if (!student) return res.status(404).json({ error: "Student not found or unauthorized" });
     const set = { $set: { isDeleted: true, synced: false, updatedAt: new Date() } };
+    const filter = { ...counsellingRecordScope(student.schoolId), studentId: student.studentId };
     await Promise.all([
-      CounsellingQuestionnaire.updateMany({ studentId: student.studentId }, set),
-      CounsellingAssessment.updateMany({ studentId: student.studentId }, set),
-      CounsellingFeedback.updateMany({ studentId: student.studentId }, set),
+      CounsellingQuestionnaire.updateMany(filter, set),
+      CounsellingAssessment.updateMany(filter, set),
+      CounsellingFeedback.updateMany(filter, set),
     ]);
     res.json({ success: true, message: "Counselling records reset", deletedId: student.studentId });
   } catch (error) {
@@ -263,23 +326,12 @@ router.post("/students/:id/feedback", teacherOnly, async (req, res) => {
     const student = await findVisibleStudent(req.ct, req.params.id);
     if (!student) return res.status(404).json({ error: "Student not found" });
     const { ratings, strongestAreas, interestedAreas, workingStyle, comment } = req.body || {};
-    if (!ratings || !Array.isArray(ratings)) return res.status(400).json({ error: "Ratings are required" });
-    const feedback = await CounsellingFeedback.findOneAndUpdate(
-      { studentId: student.studentId },
-      {
-        studentId: student.studentId,
-        teacherId: req.ct.identifier,
-        schoolId: student.schoolId,
-        ratings,
-        strongestAreas: strongestAreas || [],
-        interestedAreas: interestedAreas || [],
-        workingStyle: workingStyle || null,
-        comment: comment || null,
-        status: "completed",
-        completedAt: new Date(),
-      },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    ).lean();
+    if (!validFeedback(ratings, strongestAreas, interestedAreas, workingStyle, comment)) {
+      return res.status(400).json({ error: "Complete all required feedback fields with valid ratings and choices" });
+    }
+    const feedback = await saveCounsellingRecord(CounsellingFeedback, student, {
+      teacherId: req.ct.identifier, ratings, strongestAreas, interestedAreas, workingStyle, comment: comment || null,
+    }, true);
     res.status(201).json({ feedback: { ...feedback, id: String(feedback._id) }, success: true });
   } catch (error) {
     console.error("ct feedback:", error);
@@ -293,7 +345,7 @@ router.get("/analytics", staffOnly, async (req, res) => {
     const students = (await visibleStudents(req.ct, req.query.class)).sort((a, b) =>
       String(a.name).localeCompare(String(b.name))
     );
-    const recs = await loadRecords(students.map((s) => s.studentId));
+    const recs = await loadRecords(students.map((s) => s.studentId), req.ct.schoolId);
     const school = await schoolNameOf(req.ct.schoolId);
     const ctStudents = students.map((s) => toCtStudent(s, recs, school, true));
     res.json(computeCounsellingAnalytics(ctStudents));
@@ -306,16 +358,16 @@ router.get("/analytics", staffOnly, async (req, res) => {
 // ---------- student ----------
 function studentSelf(req, res, next) {
   const auth = readAuthToken(req);
-  if (!auth || auth.role !== "student") return res.status(401).json({ error: "Not authenticated" });
+  if (!auth?.schoolId || !auth.identifier || auth.role !== "student") return res.status(401).json({ error: "Not authenticated" });
   if (req.params.id && req.params.id !== auth.identifier) return res.status(403).json({ error: "Forbidden" });
   req.ct = auth;
   next();
 }
 
-async function studentStatus(studentId) {
-  const s = await Student.findOne({ studentId }).lean();
+async function studentStatus(studentId, schoolId) {
+  const s = await Student.findOne({ studentId, schoolId }).lean();
   if (!s) return null;
-  const recs = await loadRecords([studentId]);
+  const recs = await loadRecords([studentId], schoolId);
   const ct = toCtStudent(s, recs, "", false);
   return {
     id: ct.id,
@@ -330,7 +382,7 @@ async function studentStatus(studentId) {
 
 // GET /student/me  (original: POST /api/student/access returned this record)
 router.get("/student/me", studentSelf, async (req, res) => {
-  const student = await studentStatus(req.ct.identifier);
+  const student = await studentStatus(req.ct.identifier, req.ct.schoolId);
   if (!student) return res.status(404).json({ error: "Student not found" });
   res.json({ student });
 });
@@ -338,7 +390,7 @@ router.get("/student/me", studentSelf, async (req, res) => {
 // GET /student/:id/status
 router.get("/student/:id/status", studentSelf, async (req, res) => {
   try {
-    const student = await studentStatus(req.params.id);
+    const student = await studentStatus(req.params.id, req.ct.schoolId);
     if (!student) return res.status(404).json({ error: "Student not found" });
     res.json({ student });
   } catch {
@@ -349,19 +401,14 @@ router.get("/student/:id/status", studentSelf, async (req, res) => {
 // POST /student/:id/questionnaire  (original shape: { responses: [{ questionId, answer }] })
 router.post("/student/:id/questionnaire", studentSelf, async (req, res) => {
   try {
-    const student = await Student.findOne({ studentId: req.params.id }).lean();
+    const student = await Student.findOne({ studentId: req.params.id, schoolId: req.ct.schoolId }).lean();
     if (!student) return res.status(404).json({ error: "Student not found" });
-    const existing = await CounsellingQuestionnaire.findOne({ studentId: student.studentId }).lean();
-    if (existing && existing.status === "completed") {
-      return res.status(409).json({ error: "Questionnaire already completed" });
-    }
     const { responses } = req.body || {};
-    if (!responses || !Array.isArray(responses)) return res.status(400).json({ error: "Responses are required" });
-    await CounsellingQuestionnaire.findOneAndUpdate(
-      { studentId: student.studentId },
-      { studentId: student.studentId, schoolId: student.schoolId, responses, status: "completed", completedAt: new Date() },
-      { upsert: true, setDefaultsOnInsert: true }
-    );
+    if (!validQuestionnaire(responses)) {
+      return res.status(400).json({ error: "Answer every questionnaire item and provide required details" });
+    }
+    const saved = await saveCounsellingRecord(CounsellingQuestionnaire, student, { responses });
+    if (!saved) return res.status(409).json({ error: "Questionnaire already completed" });
     res.status(201).json({ success: true });
   } catch (error) {
     console.error("ct questionnaire:", error);
@@ -372,27 +419,22 @@ router.post("/student/:id/questionnaire", studentSelf, async (req, res) => {
 // POST /student/:id/assessment  (original: graded on the server, never trusting the client)
 router.post("/student/:id/assessment", studentSelf, async (req, res) => {
   try {
-    const student = await Student.findOne({ studentId: req.params.id }).lean();
+    const student = await Student.findOne({ studentId: req.params.id, schoolId: req.ct.schoolId }).lean();
     if (!student) return res.status(404).json({ error: "Student not found" });
-    const existing = await CounsellingAssessment.findOne({ studentId: student.studentId }).lean();
-    if (existing && existing.status === "completed") {
-      return res.status(409).json({ error: "Assessment already completed" });
-    }
     const { answers } = req.body || {};
-    if (!answers || !Array.isArray(answers)) return res.status(400).json({ error: "Answers are required" });
-    const answersMap = new Map(
-      answers.filter((a) => a && typeof a.questionId === "string").map((a) => [a.questionId, a.selectedAnswer])
-    );
+    const answersMap = responseMap(answers, "selectedAnswer");
+    if (!answersMap || [...answersMap].some(([id, choice]) =>
+      !KEY.assessment.find((question) => question.id === id)?.options.includes(choice)
+    )) {
+      return res.status(400).json({ error: "Provide at least one valid assessment answer" });
+    }
     const graded = KEY.assessment.map((q) => {
       const selected = answersMap.get(q.id) || "";
       return { questionId: q.id, selectedAnswer: selected, isCorrect: Boolean(selected && (q.correctAnswer === selected || q.correctAnswerHi === selected)) };
     });
     const score = graded.filter((r) => r.isCorrect).length;
-    await CounsellingAssessment.findOneAndUpdate(
-      { studentId: student.studentId },
-      { studentId: student.studentId, schoolId: student.schoolId, responses: graded, score, totalQuestions: TOTAL_QUESTIONS, status: "completed", completedAt: new Date() },
-      { upsert: true, setDefaultsOnInsert: true }
-    );
+    const saved = await saveCounsellingRecord(CounsellingAssessment, student, { responses: graded, score, totalQuestions: TOTAL_QUESTIONS });
+    if (!saved) return res.status(409).json({ error: "Assessment already completed" });
     res.status(201).json({ success: true, score, total: TOTAL_QUESTIONS });
   } catch (error) {
     console.error("ct assessment:", error);
@@ -403,7 +445,7 @@ router.post("/student/:id/assessment", studentSelf, async (req, res) => {
 // GET /student/:id/assessment
 router.get("/student/:id/assessment", studentSelf, async (req, res) => {
   try {
-    const a = await CounsellingAssessment.findOne({ studentId: req.params.id }).lean();
+    const a = await CounsellingAssessment.findOne({ ...counsellingRecordScope(req.ct.schoolId), studentId: req.params.id }).sort({ updatedAt: -1 }).lean();
     if (!a || a.status !== "completed") {
       return res.json({ error: "Assessment not completed yet", assessmentResponse: null });
     }

@@ -60,9 +60,14 @@ const SYNC_MODELS = {
   examResults: ExamResult,
 };
 
+const SCHOOL_ACADEMIC_COLLECTIONS = [
+  "counsellingQuestionnaires", "counsellingAssessments", "counsellingFeedbacks", "attendances", "examResults",
+];
+
 const SYNC_COLLECTIONS = Object.keys(SYNC_MODELS);
 
 module.exports = {
+  SCHOOL_ACADEMIC_COLLECTIONS,
   SYNC_MODELS,
   SYNC_COLLECTIONS,
 };

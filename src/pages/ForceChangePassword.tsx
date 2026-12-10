@@ -60,13 +60,7 @@ const ForceChangePassword: React.FC = () => {
             setIsLoading(true);
 
             const endpoint = `${API_URL}/api/auth/change-password`;
-            const payload: any = {
-                userId: userData.studentId || userData.teacherId || userData.username || userData._id,
-                role: userRole,
-                newPassword
-            };
-
-            await axios.post(endpoint, payload);
+            await axios.post(endpoint, { newPassword });
 
             toast({
                 title: "Success",

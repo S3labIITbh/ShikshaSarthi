@@ -242,6 +242,8 @@ const AppRoutes = () => {
       <Route path="/teacher/counselling/analytics" element={<CounsellingShell><CtAnalyticsPage /></CounsellingShell>} />
       <Route path="/teacher/counselling/roadmap" element={<CounsellingShell><CtTeacherRoadmapPage /></CounsellingShell>} />
       <Route path="/schooladmin/counselling" element={<CounsellingShell><CtTeacherDashboardPage /></CounsellingShell>} />
+      <Route path="/schooladmin/counselling/students/:id" element={<CounsellingShell><CtStudentDetailPage /></CounsellingShell>} />
+      <Route path="/schooladmin/counselling/roadmap" element={<CounsellingShell><CtTeacherRoadmapPage /></CounsellingShell>} />
       <Route path="/schooladmin/counselling/analytics" element={<CounsellingShell><CtAnalyticsPage /></CounsellingShell>} />
       <Route path="/teacher/attendance" element={<ClassAttendancePage />} />
       <Route path="/teacher/class-attendance" element={<ClassAttendancePage />} />

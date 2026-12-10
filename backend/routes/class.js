@@ -4,6 +4,9 @@ const router = express.Router();
 const Class = require("../models/Class");
 const Student = require("../models/Student");
 const Teacher = require("../models/Teacher");
+const {
+  academicStaff, academicStudent, requireOwnAcademicRecord, requireStaffClass, staffClassFilter,
+} = require("../middleware/academicAccess");
 const Quiz = require("../models/Quiz");
 const ClassDocument = require("../models/ClassDocument");
 const ClassAnnouncement = require("../models/ClassAnnouncement");
@@ -33,7 +36,7 @@ async function getClassWithContent(classId) {
   if (!classData) return null;
 
   const [studentDetails, documents, announcements, quizzes] = await Promise.all([
-    Student.find({ studentId: { $in: classData.students || [] } }).select("studentId name class batch phone schoolId"),
+    Student.find({ schoolId: classData.schoolId, studentId: { $in: classData.students || [] } }).select("studentId name class batch phone schoolId"),
     ClassDocument.find({ classId }).sort({ createdAt: -1 }),
     ClassAnnouncement.find({ classId }).sort({ createdAt: -1 }),
     Quiz.find({
@@ -53,14 +56,17 @@ function assertTeacherOwnsClass(classData, teacherId) {
 
 // List classes for one school or one teacher (a filter is required so one
 // school's classes are never listed to another school).
-router.get("/", async (req, res) => {
+router.get("/", academicStaff, async (req, res) => {
   try {
     if (!req.query.schoolId && !req.query.teacherId) {
       return res.status(400).json({ error: "schoolId or teacherId is required" });
     }
-    const filter = {};
-    if (req.query.schoolId) filter.schoolId = req.query.schoolId;
-    if (req.query.teacherId) filter.teacherId = req.query.teacherId;
+    const filter = staffClassFilter(req.auth);
+    if ((req.query.schoolId && req.query.schoolId !== filter.schoolId) ||
+        (req.query.teacherId && filter.teacherId && req.query.teacherId !== filter.teacherId)) {
+      return res.status(403).json({ error: "Class access denied" });
+    }
+    if (typeof req.query.teacherId === "string") filter.teacherId = req.query.teacherId;
     const classes = await Class.find(filter).sort({ createdAt: -1 }).lean();
     res.status(200).json(classes);
   } catch (err) {
@@ -69,20 +75,26 @@ router.get("/", async (req, res) => {
 });
 
 // Create a new class
-router.post("/", async (req, res) => {
+router.post("/", academicStaff, async (req, res) => {
   try {
-    const { className, subject, teacherId, schoolId, description } = req.body;
+    const { className, section, subject, description } = req.body;
+    const { schoolId } = req.auth;
+    const teacherId = req.auth.role === "teacher" ? req.auth.identifier : req.body.teacherId;
 
     if (!className || !subject || !teacherId || !schoolId) {
       return res.status(400).json({ error: "Missing required fields: className, subject, teacherId, schoolId" });
     }
 
+    if (typeof teacherId !== "string" || !await Teacher.exists({ teacherId, schoolId })) {
+      return res.status(404).json({ error: "Teacher not found in this school" });
+    }
+
     const classId = `${schoolId}-${teacherId}-${className}-${subject}-${Date.now()}`.replace(/\s+/g, "-");
-    const newClass = new Class({ classId, className, subject, teacherId, schoolId, description: description || "" });
+    const newClass = new Class({ classId, className, section, subject, teacherId, schoolId, description: description || "" });
     await newClass.save();
 
     await Teacher.findOneAndUpdate(
-      { teacherId },
+      { teacherId, schoolId },
       { $addToSet: { classes: newClass.classId } }
     );
 
@@ -93,9 +105,10 @@ router.post("/", async (req, res) => {
 });
 
 // Get students by school (for filtering) -- specific routes must stay above /:classId.
-router.get("/school/:schoolId/students", async (req, res) => {
+router.get("/school/:schoolId/students", academicStaff, async (req, res) => {
   try {
-    const students = await Student.find({ schoolId: req.params.schoolId })
+    if (req.params.schoolId !== req.auth.schoolId) return res.status(403).json({ error: "School access denied" });
+    const students = await Student.find({ schoolId: req.auth.schoolId })
       .select("studentId name class batch phone schoolId")
       .sort({ batch: 1, class: 1, name: 1 });
     res.status(200).json(students);
@@ -119,9 +132,13 @@ router.get("/school/:schoolId/class/:className/subjects", async (req, res) => {
 });
 
 // Get all classes for a teacher
-router.get("/teacher/:teacherId", async (req, res) => {
+router.get("/teacher/:teacherId", academicStaff, async (req, res) => {
   try {
-    const classes = await Class.find({ teacherId: req.params.teacherId }).sort({ createdAt: -1 });
+    const filter = staffClassFilter(req.auth);
+    if (filter.teacherId && filter.teacherId !== req.params.teacherId) {
+      return res.status(403).json({ error: "Class access denied" });
+    }
+    const classes = await Class.find({ ...filter, teacherId: req.params.teacherId }).sort({ createdAt: -1 });
     res.status(200).json(classes);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -129,9 +146,13 @@ router.get("/teacher/:teacherId", async (req, res) => {
 });
 
 // Full teacher workspace data for classes, documents, announcements and targeted quizzes.
-router.get("/teacher/:teacherId/workspace", async (req, res) => {
+router.get("/teacher/:teacherId/workspace", academicStaff, async (req, res) => {
   try {
-    const classes = await Class.find({ teacherId: req.params.teacherId }).sort({ createdAt: -1 });
+    const filter = staffClassFilter(req.auth);
+    if (filter.teacherId && filter.teacherId !== req.params.teacherId) {
+      return res.status(403).json({ error: "Class access denied" });
+    }
+    const classes = await Class.find({ ...filter, teacherId: req.params.teacherId }).sort({ createdAt: -1 });
     const classIds = classes.map((item) => item.classId);
     const [documents, announcements, quizzes] = await Promise.all([
       ClassDocument.find({ classId: { $in: classIds } }).sort({ createdAt: -1 }),
@@ -153,12 +174,13 @@ router.get("/teacher/:teacherId/workspace", async (req, res) => {
 });
 
 // Student class workspace with only enrolled class content.
-router.get("/student/:studentId", async (req, res) => {
+router.get("/student/:studentId", academicStudent, requireOwnAcademicRecord, async (req, res) => {
   try {
-    const student = await Student.findOne({ studentId: req.params.studentId }).select("-password");
+    const student = await Student.findOne({ studentId: req.params.studentId, schoolId: req.auth.schoolId }).select("-password -metadata.counselling");
     if (!student) return res.status(404).json({ error: "Student not found" });
 
     const classes = await Class.find({
+      schoolId: req.auth.schoolId,
       $or: [
         { students: student.studentId },
         { classId: { $in: student.classes || [] } },
@@ -209,7 +231,7 @@ router.get("/student/:studentId", async (req, res) => {
 });
 
 // Get a specific class with student/content details
-router.get("/:classId", async (req, res) => {
+router.get("/:classId", academicStaff, requireStaffClass, async (req, res) => {
   try {
     const payload = await getClassWithContent(req.params.classId);
     if (!payload) return res.status(404).json({ message: "Class not found" });
@@ -220,11 +242,11 @@ router.get("/:classId", async (req, res) => {
 });
 
 // Get students in a specific class
-router.get("/:classId/students", async (req, res) => {
+router.get("/:classId/students", academicStaff, requireStaffClass, async (req, res) => {
   try {
-    const classData = await Class.findOne({ classId: req.params.classId }).lean();
-    if (!classData) return res.status(404).json({ error: "Class not found" });
+    const classData = req.schoolClass;
     const students = await Student.find({
+      schoolId: classData.schoolId,
       studentId: { $in: classData.students || [] },
     }).select("studentId name class batch phone schoolId profilePhoto");
     res.status(200).json(students);
@@ -234,17 +256,20 @@ router.get("/:classId/students", async (req, res) => {
 });
 
 // Add student to class
-router.post("/:classId/students", async (req, res) => {
+router.post("/:classId/students", academicStaff, requireStaffClass, async (req, res) => {
   try {
     const { studentId } = req.body;
     const classData = await Class.findOne({ classId: req.params.classId });
     if (!classData) return res.status(404).json({ error: "Class not found" });
 
+    if (typeof studentId !== "string" || !await Student.exists({ studentId, schoolId: req.auth.schoolId })) {
+      return res.status(404).json({ error: "Student not found in this school" });
+    }
     if (!classData.students.includes(studentId)) {
       classData.students.push(studentId);
       classData.studentJoinedAt.set(studentId, new Date());
       await classData.save();
-      await Student.findOneAndUpdate({ studentId }, { $addToSet: { classes: classData.classId } });
+      await Student.findOneAndUpdate({ studentId, schoolId: req.auth.schoolId }, { $addToSet: { classes: classData.classId } });
     }
 
     res.status(200).json(await getClassWithContent(req.params.classId));
@@ -254,14 +279,14 @@ router.post("/:classId/students", async (req, res) => {
 });
 
 // Remove student from class
-router.delete("/:classId/students/:studentId", async (req, res) => {
+router.delete("/:classId/students/:studentId", academicStaff, requireStaffClass, async (req, res) => {
   try {
     const classData = await Class.findOne({ classId: req.params.classId });
     if (!classData) return res.status(404).json({ error: "Class not found" });
 
     classData.students = classData.students.filter((studentId) => studentId !== req.params.studentId);
     await classData.save();
-    await Student.findOneAndUpdate({ studentId: req.params.studentId }, { $pull: { classes: classData.classId } });
+    await Student.findOneAndUpdate({ studentId: req.params.studentId, schoolId: req.auth.schoolId }, { $pull: { classes: classData.classId } });
 
     res.status(200).json({ message: "Student removed from class" });
   } catch (err) {

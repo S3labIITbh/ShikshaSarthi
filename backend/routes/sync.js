@@ -2,6 +2,9 @@ const express = require("express");
 const fetch = require("node-fetch");
 const { MongoClient } = require("mongodb");
 const router = express.Router();
+const { requireSyncAccess, syncRequestHeaders } = require("../middleware/syncAccess");
+
+router.use(requireSyncAccess);
 const {
   SYNC_COLLECTIONS,
   parseDate,
@@ -214,7 +217,7 @@ router.post("/bootstrap", async (req, res) => {
       });
     }
 
-    const remoteResponse = await fetch(`${remoteBaseUrl}/sync/download`);
+    const remoteResponse = await fetch(`${remoteBaseUrl}/sync/download`, { headers: syncRequestHeaders(), redirect: "error" });
     if (!remoteResponse.ok) {
       const errorBody = await remoteResponse.text();
       return res.status(502).json({

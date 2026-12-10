@@ -407,8 +407,8 @@ const QuizDetails = () => {
                               alt="Question" 
                               className="max-w-full h-auto rounded"
                               onError={(e) => {
-                                e.target.style.display = 'none';
-                                e.target.nextSibling.style.display = 'block';
+                                e.currentTarget.style.display = 'none';
+                                e.currentTarget.nextElementSibling?.classList.remove('hidden');
                               }}
                             />
                             <p className="text-sm text-blue-600 hidden">
@@ -479,8 +479,8 @@ const QuizDetails = () => {
                                 alt="Hint" 
                                 className="max-w-xs h-auto rounded border"
                                 onError={(e) => {
-                                  e.target.style.display = 'none';
-                                  e.target.nextSibling.style.display = 'block';
+                                  e.currentTarget.style.display = 'none';
+                                  e.currentTarget.nextElementSibling?.classList.remove('hidden');
                                 }}
                               />
                               <p className="text-xs text-yellow-600 hidden">

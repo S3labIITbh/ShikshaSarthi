@@ -1,4 +1,4 @@
-import { clearAllAuth } from '@/lib/session';
+import { clearAllAuth, getActiveRole } from '@/lib/session';
 import { ctFetch } from '@/counselling/lib/api';
 
 import React, { useEffect, useState, useCallback } from 'react';
@@ -12,6 +12,8 @@ import { useLanguage } from '@/counselling/lib/context/LanguageContext';
 
 export default function TeacherDashboard() {
   const { language } = useLanguage();
+  const isTeacher = getActiveRole() === 'teacher';
+  const counsellingHome = isTeacher ? '/teacher/counselling' : '/schooladmin/counselling';
   const [teacher, setTeacher] = useState<{ name: string; school?: string } | null>(null);
   const [students, setStudents] = useState<StudentListItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -94,7 +96,7 @@ export default function TeacherDashboard() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
+          {isTeacher && <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
             <Link
               href="/teacher/counselling/students/new"
               className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 text-white font-semibold text-xs shadow-md shadow-blue-500/20 transition-all cursor-pointer active:scale-[0.98]"
@@ -102,7 +104,7 @@ export default function TeacherDashboard() {
               <Plus className="w-4 h-4" />
               <span>{language === 'hi' ? 'विद्यार्थी जोड़ें' : 'Add Student'}</span>
             </Link>
-          </div>
+          </div>}
         </div>
 
         {/* Cohort Analytics Quick Access Card */}
@@ -131,7 +133,7 @@ export default function TeacherDashboard() {
 
           <div className="shrink-0">
             <Link
-              href="/teacher/counselling/analytics"
+              href={`${counsellingHome}/analytics`}
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white text-blue-950 font-bold text-xs hover:bg-blue-50 shadow-md transition-all active:scale-[0.98]"
             >
               <BarChart3 className="w-4 h-4 text-blue-600" />
@@ -209,9 +211,9 @@ export default function TeacherDashboard() {
         ) : (
           <StudentTable
             students={students}
-            onStudentDeleted={(deletedId) =>
-              setStudents((prev) => prev.filter((s) => s.id !== deletedId))
-            }
+            canEdit={isTeacher}
+            counsellingHome={counsellingHome}
+            onStudentReset={fetchTeacherAndStudents}
           />
         )}
       </main>

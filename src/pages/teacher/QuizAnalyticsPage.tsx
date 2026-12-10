@@ -1005,7 +1005,7 @@ export default function QuizAnalyticsPage() {
       : 0,
     correct: report.correct,
     total: report.correct + report.incorrect + report.unattempted
-  })).sort((a, b) => b.score - a.score);
+  })).sort((a, b) => Number(b.score) - Number(a.score));
 
   if (loading) {
     return (

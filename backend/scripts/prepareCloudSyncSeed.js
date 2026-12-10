@@ -31,6 +31,11 @@ const COLLECTION_NAME_MAP = {
   vocabularychapters: "vocabularyChapters",
   classdocuments: "classDocuments",
   classannouncements: "classAnnouncements",
+  counsellingquestionnaires: "counsellingQuestionnaires",
+  counsellingassessments: "counsellingAssessments",
+  counsellingfeedbacks: "counsellingFeedbacks",
+  attendances: "attendances",
+  examresults: "examResults",
 };
 
 function normalizeId(id) {

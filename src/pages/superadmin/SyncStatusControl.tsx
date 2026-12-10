@@ -1,3 +1,4 @@
+import axios from 'axios';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -43,8 +44,7 @@ const SyncStatusControl: React.FC = () => {
 
   const loadStatus = useCallback(async () => {
     try {
-      const res = await fetch(`${API_URL}/sync/aws-status`);
-      const data = await res.json();
+      const { data } = await axios.get(`${API_URL}/sync/aws-status`);
       setStatus(data);
     } catch (_error) {
       setStatus(null);
@@ -62,12 +62,7 @@ const SyncStatusControl: React.FC = () => {
   const runSyncNow = async () => {
     setSyncing(true);
     try {
-      const res = await fetch(`${API_URL}/sync/aws-run`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ trigger: 'manual' }),
-      });
-      const data = await res.json();
+      const { data } = await axios.post(`${API_URL}/sync/aws-run`, { trigger: 'manual' });
       if (data.ok) {
         const s = data.sync?.summary || {};
         toast({

@@ -117,6 +117,7 @@ interface OverallSummary {
 interface ExamDoc {
   _id: string;
   examId: string;
+  __v?: number;
   schoolId: string;
   classId: string;
   className: string;
@@ -570,6 +571,7 @@ const UnitTestMarksPage: React.FC = () => {
       setSaving(true);
       const res = await axios.put(`${API_BASE}/api/exam-results/${currentExam.examId}`, {
         studentScores: scores,
+        version: currentExam.__v,
       });
 
       if (res.data.success) {
@@ -730,9 +732,21 @@ const UnitTestMarksPage: React.FC = () => {
   };
 
   // Download Excel
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
     if (!currentExam) return;
-    window.open(`${API_BASE}/api/exam-results/${currentExam.examId}/export-excel`, '_blank');
+    try {
+      const { data, headers } = await axios.get(
+        `${API_BASE}/api/exam-results/${encodeURIComponent(currentExam.examId)}/export-excel`,
+        { responseType: 'blob' }
+      );
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(data);
+      link.download = /filename="([^"]+)"/.exec(headers['content-disposition'] || '')?.[1] || `${currentExam.examId}.xlsx`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    } catch {
+      toast({ title: tr("Could not download the marksheet"), variant: 'destructive' });
+    }
   };
 
   // Filtered exams for the switcher hub
@@ -1015,6 +1029,7 @@ const UnitTestMarksPage: React.FC = () => {
               <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
                 {currentExam?.examName || tr("Assessment Marksheet")}
               </h2>
+              {currentExam?.status === 'draft' && <Badge variant="outline">{tr("Draft")}</Badge>}
               <Badge className={isSingleSubject ? 'bg-amber-600 text-white' : 'bg-blue-600 text-white'}>
                 {isSingleSubject ? `Class Test: ${singleSubjectName}` : tr("Consolidated Term Exam")}
               </Badge>

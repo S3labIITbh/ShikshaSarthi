@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-const { SYNC_MODELS, SYNC_COLLECTIONS } = require("./modelRegistry");
+const { SYNC_MODELS, SYNC_COLLECTIONS, SCHOOL_ACADEMIC_COLLECTIONS } = require("./modelRegistry");
 const { restoreCloudUrlsForUpload, getMediaMapSnapshot } = require("./mediaSyncService");
 
 const DEFAULT_INCREMENTAL_LIMIT = Number(process.env.SYNC_INCREMENTAL_LIMIT || 500);
@@ -128,12 +128,21 @@ function normalizeCollectionPayload(rawPayload) {
 
 async function applySingleRecord(model, collectionName, record, { markSynced }) {
   const normalizedRecord = normalizeSyncRecord(record, { markSynced });
+  const { _id: incomingId, schoolId, classId, studentId, dateString } = normalizedRecord;
   const incomingUpdatedAt = parseDate(normalizedRecord.updatedAt) || new Date(0);
 
-  const existingRecord = await model
+  let existingRecord = await model
     .findById(normalizedRecord._id)
     .setOptions({ includeDeleted: true })
     .lean();
+
+  // Older nodes generated independent IDs for the same marked attendance day.
+  // Keep the local ID and apply the latest state for that school's record.
+  if (!existingRecord && collectionName === "attendances" && schoolId && classId && studentId && dateString) {
+    existingRecord = await model.findOne({ schoolId, classId, studentId, dateString })
+      .setOptions({ includeDeleted: true }).lean();
+    if (existingRecord) normalizedRecord._id = existingRecord._id;
+  }
 
   if (!existingRecord) {
     // Use replaceOne upsert to bypass model save hooks (e.g. password re-hash hooks)
@@ -147,7 +156,7 @@ async function applySingleRecord(model, collectionName, record, { markSynced }) 
 
     return {
       collection: collectionName,
-      id: String(normalizedRecord._id),
+      id: String(incomingId),
       status: "inserted",
       updatedAt: normalizedRecord.updatedAt,
     };
@@ -166,7 +175,7 @@ async function applySingleRecord(model, collectionName, record, { markSynced }) 
   if (!strictlyNewer && !tombstoneWinsTie) {
     return {
       collection: collectionName,
-      id: String(normalizedRecord._id),
+      id: String(incomingId),
       status: "skipped",
       reason: "local-newer-or-equal",
       updatedAt: existingUpdatedAt,
@@ -182,7 +191,7 @@ async function applySingleRecord(model, collectionName, record, { markSynced }) 
 
   return {
     collection: collectionName,
-    id: String(normalizedRecord._id),
+    id: String(incomingId),
     status: "updated",
     updatedAt: normalizedRecord.updatedAt,
   };
@@ -267,7 +276,7 @@ async function fetchDeltaChanges({ lastSync, collections, limit }) {
   };
 }
 
-async function fetchPendingChanges({ collections, limit }) {
+async function fetchPendingChanges({ collections, limit, academicSchoolId }) {
   const selectedCollections = resolveCollections(collections);
   const effectiveLimit = normalizeLimit(limit, DEFAULT_INCREMENTAL_LIMIT);
   const mediaMap = getMediaMapSnapshot();
@@ -279,6 +288,9 @@ async function fetchPendingChanges({ collections, limit }) {
     const model = SYNC_MODELS[collectionName];
     const records = await model
       .find({
+        ...(academicSchoolId && SCHOOL_ACADEMIC_COLLECTIONS.includes(collectionName)
+          ? { schoolId: academicSchoolId }
+          : {}),
         $or: [
           { synced: false },
           { synced: { $exists: false } },

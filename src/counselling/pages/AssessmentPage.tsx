@@ -420,7 +420,7 @@ export default function StudentAssessmentPage() {
               <button
                 type="button"
                 onClick={performFinalSubmission}
-                disabled={isSubmitting}
+                disabled={isSubmitting || answeredCount === 0}
                 className="px-6 py-2.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 text-white shadow-md shadow-blue-500/20 transition-all cursor-pointer disabled:opacity-50"
               >
                 {isSubmitting

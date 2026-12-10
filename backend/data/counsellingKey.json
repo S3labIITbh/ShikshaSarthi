@@ -3,77 +3,215 @@
     {
       "id": "a1",
       "correctAnswer": "Stop and wait",
-      "correctAnswerHi": "रुकना और इंतज़ार करना"
+      "correctAnswerHi": "रुकना और इंतज़ार करना",
+      "options": [
+        "Go quickly",
+        "Stop and wait",
+        "Ignore it",
+        "Run across",
+        "जल्दी से आगे बढ़ जाना",
+        "रुकना और इंतज़ार करना",
+        "लाल बत्ती को नज़रअंदाज़ करना",
+        "सड़क पर दौड़कर पार करना"
+      ]
     },
     {
       "id": "a2",
       "correctAnswer": "All in one - 112",
-      "correctAnswerHi": "सभी आपातकालीन सेवाओं के लिए एक नंबर – 112"
+      "correctAnswerHi": "सभी आपातकालीन सेवाओं के लिए एक नंबर – 112",
+      "options": [
+        "Police - 100",
+        "Ambulance - 108",
+        "Fire - 101",
+        "All in one - 112",
+        "पुलिस – 100",
+        "एम्बुलेंस – 108",
+        "दमकल – 101",
+        "सभी आपातकालीन सेवाओं के लिए एक नंबर – 112"
+      ]
     },
     {
       "id": "a3",
       "correctAnswer": "Look carefully for traffic and cross safely",
-      "correctAnswerHi": "यातायात को ध्यान से देखकर सुरक्षित तरीके से सड़क पार करना"
+      "correctAnswerHi": "यातायात को ध्यान से देखकर सुरक्षित तरीके से सड़क पार करना",
+      "options": [
+        "Run without looking",
+        "Look carefully for traffic and cross safely",
+        "Follow anyone nearby",
+        "Use your phone while crossing",
+        "बिना देखे सड़क पार करने के लिए दौड़ना",
+        "यातायात को ध्यान से देखकर सुरक्षित तरीके से सड़क पार करना",
+        "पास में मौजूद किसी भी व्यक्ति का अनुसरण करना",
+        "सड़क पार करते समय मोबाइल फोन का इस्तेमाल करना"
+      ]
     },
     {
       "id": "a4",
       "correctAnswer": "To remove germs and reduce illness",
-      "correctAnswerHi": "कीटाणुओं को हटाने और बीमारियों के खतरे को कम करने के लिए"
+      "correctAnswerHi": "कीटाणुओं को हटाने और बीमारियों के खतरे को कम करने के लिए",
+      "options": [
+        "To remove germs and reduce illness",
+        "To make our hands cold",
+        "To make food taste better",
+        "It is not necessary",
+        "कीटाणुओं को हटाने और बीमारियों के खतरे को कम करने के लिए",
+        "हाथों को ठंडा करने के लिए",
+        "भोजन का स्वाद बेहतर बनाने के लिए",
+        "हाथ धोना आवश्यक नहीं है"
+      ]
     },
     {
       "id": "a5",
       "correctAnswer": "Earth",
-      "correctAnswerHi": "पृथ्वी"
+      "correctAnswerHi": "पृथ्वी",
+      "options": [
+        "Mars",
+        "Earth",
+        "Jupiter",
+        "Venus",
+        "मंगल ग्रह",
+        "पृथ्वी",
+        "बृहस्पति ग्रह",
+        "शुक्र ग्रह"
+      ]
     },
     {
       "id": "a6",
       "correctAnswer": "10",
-      "correctAnswerHi": "10"
+      "correctAnswerHi": "10",
+      "options": [
+        "9",
+        "10",
+        "11",
+        "12"
+      ]
     },
     {
       "id": "a7",
       "correctAnswer": "₹5",
-      "correctAnswerHi": "₹5"
+      "correctAnswerHi": "₹5",
+      "options": [
+        "₹3",
+        "₹5",
+        "₹10",
+        "₹15"
+      ]
     },
     {
       "id": "a8",
       "correctAnswer": "7",
-      "correctAnswerHi": "7"
+      "correctAnswerHi": "7",
+      "options": [
+        "2",
+        "4",
+        "7",
+        "8"
+      ]
     },
     {
       "id": "a9",
       "correctAnswer": "Ravi",
-      "correctAnswerHi": "रवि"
+      "correctAnswerHi": "रवि",
+      "options": [
+        "Raju",
+        "Amit",
+        "Ravi",
+        "Cannot tell",
+        "राजू",
+        "अमित",
+        "रवि",
+        "निश्चित रूप से नहीं बता सकते"
+      ]
     },
     {
       "id": "a10",
       "correctAnswer": "Chair",
-      "correctAnswerHi": "कुर्सी"
+      "correctAnswerHi": "कुर्सी",
+      "options": [
+        "Doctor",
+        "Teacher",
+        "Engineer",
+        "Chair",
+        "डॉक्टर",
+        "शिक्षक",
+        "इंजीनियर",
+        "कुर्सी"
+      ]
     },
     {
       "id": "a11",
       "correctAnswer": "Ask the teacher or someone who can help",
-      "correctAnswerHi": "शिक्षक या किसी ऐसे व्यक्ति से पूछना जो आपकी मदद कर सके"
+      "correctAnswerHi": "शिक्षक या किसी ऐसे व्यक्ति से पूछना जो आपकी मदद कर सके",
+      "options": [
+        "Give up",
+        "Ask the teacher or someone who can help",
+        "Copy someone",
+        "Ignore it",
+        "प्रयास छोड़ देना",
+        "शिक्षक या किसी ऐसे व्यक्ति से पूछना जो आपकी मदद कर सके",
+        "किसी दूसरे विद्यार्थी की नकल करना",
+        "उसे नज़रअंदाज़ करना"
+      ]
     },
     {
       "id": "a12",
       "correctAnswer": "Understand the mistake and try again",
-      "correctAnswerHi": "अपनी गलती को समझना और दोबारा प्रयास करना"
+      "correctAnswerHi": "अपनी गलती को समझना और दोबारा प्रयास करना",
+      "options": [
+        "Hide it",
+        "Blame someone",
+        "Understand the mistake and try again",
+        "Stop learning",
+        "गलती छिपाना",
+        "किसी और को दोष देना",
+        "अपनी गलती को समझना और दोबारा प्रयास करना",
+        "सीखना बंद कर देना"
+      ]
     },
     {
       "id": "a13",
       "correctAnswer": "Listen to both ideas and discuss them",
-      "correctAnswerHi": "दोनों के विचार ध्यान से सुनना और उन पर चर्चा करना"
+      "correctAnswerHi": "दोनों के विचार ध्यान से सुनना और उन पर चर्चा करना",
+      "options": [
+        "Fight",
+        "Ignore the other person",
+        "Listen to both ideas and discuss them",
+        "Leave the group",
+        "लड़ाई करना",
+        "दूसरे व्यक्ति की बात को नज़रअंदाज़ करना",
+        "दोनों के विचार ध्यान से सुनना और उन पर चर्चा करना",
+        "समूह छोड़ देना"
+      ]
     },
     {
       "id": "a14",
       "correctAnswer": "Decide which is more urgent and plan your time",
-      "correctAnswerHi": "तय करना कि कौन-सा कार्य अधिक जरूरी है और अपने समय की योजना बनाना"
+      "correctAnswerHi": "तय करना कि कौन-सा कार्य अधिक जरूरी है और अपने समय की योजना बनाना",
+      "options": [
+        "Do nothing",
+        "Decide which is more urgent and plan your time",
+        "Randomly choose one",
+        "Wait for someone else",
+        "कुछ भी न करना",
+        "तय करना कि कौन-सा कार्य अधिक जरूरी है और अपने समय की योजना बनाना",
+        "बिना सोचे किसी एक कार्य को चुन लेना",
+        "किसी और के निर्णय का इंतज़ार करना"
+      ]
     },
     {
       "id": "a15",
       "correctAnswer": "Ask questions, learn and try",
-      "correctAnswerHi": "प्रश्न पूछना, सीखना और प्रयास करना"
+      "correctAnswerHi": "प्रश्न पूछना, सीखना और प्रयास करना",
+      "options": [
+        "Pretend you know",
+        "Ask questions, learn and try",
+        "Give up",
+        "Avoid the task",
+        "ऐसा दिखाना कि आपको वह कार्य आता है",
+        "प्रश्न पूछना, सीखना और प्रयास करना",
+        "प्रयास छोड़ देना",
+        "उस कार्य से बचना"
+      ]
     }
   ],
   "questionnaire": {
@@ -388,6 +526,94 @@
         "label": "Personalized career counselling",
         "labelHi": "व्यक्तिगत करियर परामर्श प्राप्त करना"
       }
+    }
+  },
+  "questionnaireRules": {
+    "q1": {
+      "maxSelections": 3,
+      "needsDetail": []
+    },
+    "q2": {
+      "maxSelections": 3,
+      "needsDetail": []
+    },
+    "q3": {
+      "maxSelections": 3,
+      "needsDetail": []
+    },
+    "q4": {
+      "needsDetail": [
+        "by_myself",
+        "with_group",
+        "both",
+        "depends",
+        "exploring"
+      ]
+    },
+    "q5": {
+      "needsDetail": []
+    },
+    "q6": {
+      "maxSelections": 2,
+      "needsDetail": []
+    },
+    "q7": {
+      "needsDetail": [
+        "yes_know_one"
+      ]
+    },
+    "q8": {
+      "maxSelections": 4,
+      "needsDetail": []
+    },
+    "q9": {
+      "needsDetail": []
+    },
+    "q10": {
+      "maxSelections": 3,
+      "needsDetail": []
+    }
+  },
+  "feedbackChoices": {
+    "tf8": {
+      "options": [
+        "academic",
+        "problem_solving",
+        "communication",
+        "creativity",
+        "technical_practical",
+        "leadership",
+        "teamwork",
+        "sports",
+        "helping_others",
+        "other"
+      ],
+      "maxSelections": 3
+    },
+    "tf9": {
+      "options": [
+        "mathematics",
+        "science",
+        "computers_technology",
+        "arts_creativity",
+        "sports",
+        "agriculture_nature",
+        "technical_machines",
+        "helping_people",
+        "business",
+        "leadership",
+        "other"
+      ],
+      "maxSelections": 3
+    },
+    "tf10": {
+      "options": [
+        "independent",
+        "group_based",
+        "both",
+        "depends",
+        "not_enough"
+      ]
     }
   },
   "teacherRatings": {

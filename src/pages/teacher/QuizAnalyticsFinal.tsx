@@ -399,7 +399,7 @@ export default function QuizAnalyticsFinal() {
               onKeyPress={(e) => e.key === 'Enter' && loadAnalytics()}
               className="flex-1 text-lg bg-white/70"
             />
-            <Button onClick={loadAnalytics} disabled={loading} size="lg" className="px-8 w-full sm:w-auto">
+            <Button onClick={() => loadAnalytics()} disabled={loading} size="lg" className="px-8 w-full sm:w-auto">
               {loading ? (
                 <>
                   <div className="animate-spin mr-2">⏳</div>

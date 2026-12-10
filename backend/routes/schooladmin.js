@@ -6,7 +6,7 @@ const Teacher = require("../models/Teacher");
 const Student = require("../models/Student");
 const Class = require("../models/Class");
 const { ensureRecordWithBootstrap } = require("../sync/bootstrapGuard");
-const { requireAuth, signAuthToken } = require("../middleware/auth");
+const { requireAuth, requireSession, signAuthToken } = require("../middleware/auth");
 const { checkLoginRateLimit } = require("../middleware/loginRateLimiter");
 const { saveBase64Media } = require("../utils/localMediaStore");
 
@@ -85,10 +85,11 @@ router.get("/:username", async (req, res) => {
 });
 
 // Register Teacher
-router.post("/register/teacher", async (req, res) => {
+router.post("/register/teacher", requireSession("schooladmin"), async (req, res) => {
   try {
-    const { adminUsername, adminId, adminIdentifier, ...teacherData } = req.body;
-    const adminLookupKey = adminUsername || adminId || adminIdentifier;
+    const { teacherId, username, name, password, phone, email } = req.body;
+    const teacherData = { teacherId, username, name, password, phone, email };
+    const adminLookupKey = req.auth.identifier;
 
     const schoolAdmin = await findSchoolAdminByIdentifier(adminLookupKey);
     if (!schoolAdmin) {
@@ -108,10 +109,11 @@ router.post("/register/teacher", async (req, res) => {
 });
 
 // Register Student
-router.post("/register/student", async (req, res) => {
+router.post("/register/student", requireSession("schooladmin"), async (req, res) => {
   try {
-    const { adminUsername, adminId, adminIdentifier, ...studentData } = req.body;
-    const adminLookupKey = adminUsername || adminId || adminIdentifier;
+    const { studentId, username, name, password, phone, email, class: grade, batch } = req.body;
+    const studentData = { studentId, username, name, password, phone, email, class: grade, batch };
+    const adminLookupKey = req.auth.identifier;
 
     const schoolAdmin = await findSchoolAdminByIdentifier(adminLookupKey);
     if (!schoolAdmin) {
@@ -174,7 +176,7 @@ router.get("/:username/students", async (req, res) => {
       return res.status(404).json({ error: "SchoolAdmin not found" });
     }
 
-    const students = await Student.find({ schoolId: schoolAdmin.schoolId });
+    const students = await Student.find({ schoolId: schoolAdmin.schoolId }).select("-password -metadata.counselling");
     res.status(200).json(students);
   } catch (err) {
     res.status(500).json({ error: err.message });

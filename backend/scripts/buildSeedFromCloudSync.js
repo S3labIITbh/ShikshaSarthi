@@ -31,6 +31,11 @@ const CLOUD_SYNC_TO_MONGO_COLLECTION = {
   vocabularyChapters: "vocabularychapters",
   classDocuments: "classdocuments",
   classAnnouncements: "classannouncements",
+  counsellingQuestionnaires: "counsellingquestionnaires",
+  counsellingAssessments: "counsellingassessments",
+  counsellingFeedbacks: "counsellingfeedbacks",
+  attendances: "attendances",
+  examResults: "examresults",
 };
 
 const bucket = process.argv[2] || process.env.AWS_SCHOOL_DATA_BUCKET;

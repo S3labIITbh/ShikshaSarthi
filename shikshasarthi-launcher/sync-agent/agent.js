@@ -5,6 +5,12 @@ const cron = require('node-cron');
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://db:27017/app';
 const HUB_URL = process.env.HUB_URL || 'http://100.111.94.52:6091';
 
+const hub = axios.create({
+    baseURL: HUB_URL,
+    maxRedirects: 0,
+    headers: process.env.SYNC_API_KEY ? { 'X-Sync-Key': process.env.SYNC_API_KEY } : {},
+});
+
 // Group collections to pull
 const COLLECTIONS_TO_PULL = ['students', 'teachers', 'schoolAdmins', 'superAdmins', 'schools', 'classes', 'quizzes', 'questions'];
 
@@ -31,7 +37,7 @@ async function syncData() {
         if (unsyncedReports.length > 0) {
             console.log(`Found ${unsyncedReports.length} unsynced reports. Uploading...`);
             // Fixed URL: removed /api/ prefix to match backend mount point
-            await axios.post(`${HUB_URL}/sync/upload-reports`, { reports: unsyncedReports });
+            await hub.post("/sync/upload-reports", { reports: unsyncedReports });
 
             const reportIds = unsyncedReports.map(r => r._id);
             await StudentReport.updateMany({ _id: { $in: reportIds } }, { $set: { synced: true } });
@@ -43,7 +49,7 @@ async function syncData() {
             try {
                 console.log(`Pulling updates for: ${colName}...`);
                 // Fixed URL: removed /api/ prefix to match backend mount point
-                const response = await axios.get(`${HUB_URL}/sync/get-latest/${colName}`);
+                const response = await hub.get(`/sync/get-latest/${colName}`);
                 const items = response.data.items;
 
                 if (items && items.length > 0) {

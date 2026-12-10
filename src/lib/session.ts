@@ -22,6 +22,7 @@ const AUTH_KEYS = [
   "superadmin",
   "nmmsUser",
   "Login_student",
+  "student_session",
   "advancedQuizDraft.v1",
 ];
 

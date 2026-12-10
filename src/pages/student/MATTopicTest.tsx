@@ -154,7 +154,7 @@ const MATTopicTest: React.FC = () => {
   // Timer effect
   useEffect(() => {
     if (testStarted && totalTimeRemaining > 0 && !submitting) {
-      timerIntervalRef.current = setInterval(() => {
+      timerIntervalRef.current = window.setInterval(() => {
         setTotalTimeRemaining(prev => {
           if (prev <= 1) {
             handleSubmitTest();

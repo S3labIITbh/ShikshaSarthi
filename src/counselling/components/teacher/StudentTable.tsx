@@ -26,11 +26,12 @@ export interface StudentListItem {
 
 interface StudentTableProps {
   students: StudentListItem[];
-  onCopyCode?: (code: string) => void;
-  onStudentDeleted?: (studentId: string) => void;
+  canEdit: boolean;
+  counsellingHome: string;
+  onStudentReset: () => void;
 }
 
-export function StudentTable({ students, onStudentDeleted }: StudentTableProps) {
+export function StudentTable({ students, canEdit, counsellingHome, onStudentReset }: StudentTableProps) {
   const { language } = useLanguage();
   const [summaryStudentId, setSummaryStudentId] = useState<string | null>(null);
   const [deletingStudent, setDeletingStudent] = useState<StudentListItem | null>(null);
@@ -47,7 +48,7 @@ export function StudentTable({ students, onStudentDeleted }: StudentTableProps) 
         const data = await res.json();
         throw new Error(data.error || 'Failed to delete student');
       }
-      onStudentDeleted?.(deletingStudent.id);
+      onStudentReset();
       setDeletingStudent(null);
     } finally {
       setIsDeleting(false);
@@ -172,14 +173,14 @@ export function StudentTable({ students, onStudentDeleted }: StudentTableProps) 
                       </button>
 
                       <Link
-                        href={`/teacher/counselling/students/${student.id}`}
+                        href={`${counsellingHome}/students/${encodeURIComponent(student.id)}`}
                         className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-[var(--color-surface-soft)] hover:bg-[var(--color-border-subtle)] text-[var(--color-text-primary)] border border-[var(--color-border-subtle)] transition-all"
                       >
                         <Eye className="w-3.5 h-3.5" />
                         <span>{language === 'hi' ? 'प्रोफ़ाइल' : 'Profile'}</span>
                       </Link>
 
-                      {isFeedbackDone ? (
+                      {canEdit && (isFeedbackDone ? (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60">
                           <CheckCircle className="w-3.5 h-3.5" />
                           <span>{language === 'hi' ? 'दर्ज' : 'Done'}</span>
@@ -204,18 +205,17 @@ export function StudentTable({ students, onStudentDeleted }: StudentTableProps) 
                               : 'Wait...'}
                           </span>
                         </Link>
-                      )}
+                      ))}
 
-                      {/* Delete Student Button */}
-                      <button
+                      {canEdit && <button
                         type="button"
                         onClick={() => setDeletingStudent(student)}
-                        title={language === 'hi' ? 'विद्यार्थी हटाएं' : 'Delete Student'}
+                        title={language === 'hi' ? 'परामर्श रीसेट करें' : 'Reset counselling'}
                         className="p-1.5 rounded-xl text-[var(--color-text-muted)] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-transparent hover:border-rose-200 dark:hover:border-rose-900/50 transition-all cursor-pointer"
-                        aria-label="Delete Student"
+                        aria-label={language === 'hi' ? 'परामर्श रीसेट करें' : 'Reset counselling'}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      </button>}
                     </div>
                   </td>
                 </tr>

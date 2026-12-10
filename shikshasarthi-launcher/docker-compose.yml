@@ -31,6 +31,7 @@ services:
     restart: always
     environment:
       - HUB_URL=http://100.111.94.52:6091
+      - SYNC_API_KEY=${SYNC_API_KEY:-}
       - MONGO_URI=mongodb://db:27017/app
     depends_on:
       - db

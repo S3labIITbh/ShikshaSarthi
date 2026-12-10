@@ -1,9 +1,11 @@
 const path = require("path");
 const fs = require("fs");
+const { randomBytes } = require("node:crypto");
 const mongoose = require("mongoose");
 const xlsx = require("xlsx");
 
 require("dotenv").config({ path: path.join(__dirname, "../.env") });
+mongoose.plugin(require("../utils/syncMetadataPlugin"));
 
 const Student = require("../models/Student");
 const Class = require("../models/Class");
@@ -11,105 +13,106 @@ const School = require("../models/School");
 const ExamResult = require("../models/ExamResult");
 const { calculateStudentScore, calculateSummaries } = require("../utils/examCalculations");
 
-const EXCEL_PATH = path.join(__dirname, "../../XII_2026_Result _UNIT TEST.xlsx");
+const { getMongoUri } = require("../config/appConfig");
+
+function sheetStudentRows(sheet) {
+  return xlsx.utils.sheet_to_json(sheet, { header: 1 }).filter(
+    (row) => typeof row[0] === "number" && row[1] && row[2]
+  );
+}
+
+function readMark(value) {
+  if (value == null || ["", "AB", "ABSENT"].includes(String(value).trim().toUpperCase())) return null;
+  return Number(value);
+}
 
 async function importData() {
-  const mongoUri = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/app";
-  console.log("Connecting to MongoDB:", mongoUri);
-  await mongoose.connect(mongoUri);
-
-  if (!fs.existsSync(EXCEL_PATH)) {
-    throw new Error(`Excel file not found at ${EXCEL_PATH}`);
+  const [workbookPath, schoolId, classId, ...flags] = process.argv.slice(2);
+  const credentialsPath = process.env.IMPORT_CREDENTIALS_FILE;
+  const publish = flags.includes("--publish-reviewed");
+  if (!workbookPath || !schoolId || !classId || flags.some((flag) => flag !== "--publish-reviewed")) {
+    throw new Error("Usage: pass <workbook> <schoolId> <classId> [--publish-reviewed]");
+  }
+  if (!fs.existsSync(workbookPath)) throw new Error("Workbook file not found");
+  const wb = xlsx.readFile(workbookPath);
+  const requiredSheets = ["JULY", "AUG", "qUARTERLY"];
+  if (!requiredSheets.every((sheet) => wb.Sheets[sheet])) {
+    throw new Error(`Workbook must contain sheets: ${requiredSheets.join(", ")}`);
   }
 
-  const wb = xlsx.readFile(EXCEL_PATH);
-  console.log("Workbook sheets found:", wb.SheetNames);
-
-  const school = await School.findOne({ schoolId: "SCH-DEMO-01" }) || await School.findOne();
-  const schoolId = school ? school.schoolId : "SCH-DEMO-01";
-  console.log("Target schoolId:", schoolId);
-
-  // 1. Ensure Class XII B exists
-  const classId = "CLS-12B";
-  let cls = await Class.findOne({ classId });
-  if (!cls) {
-    cls = new Class({
-      classId,
-      className: "12",
-      subject: "Science & Vocational (XII-B)",
-      teacherId: "teacher1",
-      schoolId,
-      students: [],
-      description: "Class XII Section B (Science: PCM / PCB with Media & Ent / Health Care)",
-    });
-    await cls.save();
-    console.log("Created Class CLS-12B");
-  } else {
-    cls.className = "12";
-    cls.subject = "Science & Vocational (XII-B)";
-    console.log("Found existing Class CLS-12B");
+  const rowsBySheet = Object.fromEntries(requiredSheets.map((name) => [name, sheetStudentRows(wb.Sheets[name])]));
+  const rawStudentRows = rowsBySheet.JULY;
+  const julyRolls = new Set(rawStudentRows.map((row) => String(row[2]).trim()));
+  if (!julyRolls.size || julyRolls.size !== rawStudentRows.length) {
+    throw new Error("The July roster must contain unique, nonempty rolls");
   }
-
-  // 2. Extract and create/update all 28 students
-  const julySheet = wb.Sheets["JULY"];
-  const julyRows = xlsx.utils.sheet_to_json(julySheet, { header: 1 });
-  const rawStudentRows = julyRows.filter(
-    (r) => typeof r[0] === "number" && r[1] && r[2]
-  );
-  console.log(`Found ${rawStudentRows.length} student rows from July sheet`);
-
-  const studentIds = [];
-  // Plain text on purpose: the Student model hashes passwords in its pre-save
-  // hook. Hashing here as well made every imported account impossible to log in.
-  const DEFAULT_PASSWORD = "Student@123";
-
-  for (const row of rawStudentRows) {
-    const sNo = row[0];
-    const name = String(row[1]).trim();
-    const rollNo = String(row[2]).trim();
-    const studentId = `STU-XII-${rollNo}`;
-    studentIds.push(studentId);
-
-    // Stream determination: 12201-12210 is Maths / Media & Ent; 12301-12318 is Biology / Health Care
-    const isMaths = Number(rollNo) < 12300;
-    const stream = isMaths ? "Maths" : "Biology";
-    const vocationalTrade = isMaths ? "Media & Entertainment" : "Health Care";
-
-    let student = await Student.findOne({ studentId });
-    if (!student) {
-      student = new Student({
-        studentId,
-        username: rollNo,
-        name,
-        schoolId,
-        password: DEFAULT_PASSWORD,
-        must_change_password: true,
-        class: "12",
-        batch: "2026",
-        classes: [classId],
-        metadata: { rollNo, stream, vocationalTrade },
-      });
-      await student.save();
-      console.log(`Created student ${studentId}: ${name} (Roll: ${rollNo}, Stream: ${stream})`);
-    } else {
-      student.name = name;
-      student.username = rollNo;
-      student.class = "12";
-      student.batch = "2026";
-      student.metadata = { ...(student.metadata || {}), rollNo, stream, vocationalTrade };
-      student.markModified("metadata");
-      if (!student.classes.includes(classId)) {
-        student.classes.push(classId);
-      }
-      await student.save();
-      console.log(`Updated student ${studentId}: ${name}`);
+  for (const [name, max] of [["JULY", 20], ["AUG", 25], ["qUARTERLY", 50]]) {
+    const rows = rowsBySheet[name];
+    const rolls = new Set(rows.map((row) => String(row[2]).trim()));
+    if (!rows.length || rolls.size !== rows.length || [...rolls].some((roll) => !julyRolls.has(roll))) {
+      throw new Error(`${name} has missing, duplicate, or unrecognized roster entries`);
+    }
+    if (rows.some((row) => Array.from({ length: 6 }, (_, i) => readMark(row[3 + i]))
+      .some((mark) => mark !== null && (!Number.isFinite(mark) || mark < 0 || mark > max)))) {
+      throw new Error(`${name} contains invalid subject marks`);
     }
   }
 
+  await mongoose.connect(getMongoUri().mongoUri);
+  if (!await School.exists({ schoolId })) throw new Error("Target school not found");
+  const cls = await Class.findOne({ classId, schoolId });
+  if (!cls || cls.className !== "12") throw new Error("Select an existing Class XII in the target school");
+
+  console.log(`Found ${rawStudentRows.length} student rows from July sheet`);
+  const studentIdByRoll = new Map();
+  const roster = await Promise.all(rawStudentRows.map(async (row) => {
+    const name = String(row[1]).trim();
+    const rollNo = String(row[2]).trim();
+    const stableId = `${classId}-${rollNo}`;
+    const existing = await Student.findOne({
+      schoolId,
+      $or: [{ studentId: stableId }, {
+        classes: classId,
+        $or: [{ studentId: `STU-XII-${rollNo}` }, { username: rollNo }, { "metadata.rollNo": rollNo }],
+      }],
+    });
+    const isMaths = Number(rollNo) < 12300;
+    const stream = isMaths ? "Maths" : "Biology";
+    const vocationalTrade = isMaths ? "Media & Entertainment" : "Health Care";
+    const studentId = existing?.studentId || stableId;
+    studentIdByRoll.set(rollNo, studentId);
+    return { name, rollNo, stream, vocationalTrade, studentId, existing };
+  }));
+
+  const newAccounts = roster.filter((row) => !row.existing).map((row) => ({
+    studentId: row.studentId, temporaryPassword: randomBytes(18).toString("base64url"),
+  }));
+  if (newAccounts.length) {
+    if (!credentialsPath) {
+      throw new Error("Set IMPORT_CREDENTIALS_FILE to a new private file to create student accounts");
+    }
+    fs.writeFileSync(credentialsPath, JSON.stringify(newAccounts, null, 2) + "\n", { flag: "wx", mode: 0o600 });
+  }
+  const passwords = new Map(newAccounts.map((account) => [account.studentId, account.temporaryPassword]));
+  const studentIds = roster.map((row) => row.studentId);
+  for (const { name, rollNo, stream, vocationalTrade, studentId, existing } of roster) {
+    const student = existing || new Student({
+      studentId, schoolId, password: passwords.get(studentId), must_change_password: true,
+    });
+    student.name = name;
+    student.username ||= rollNo;
+    student.class = "12";
+    student.batch = "2026";
+    student.metadata = { ...(student.metadata || {}), rollNo, stream, vocationalTrade };
+    student.markModified("metadata");
+    student.classes.addToSet(classId);
+    await student.save();
+  }
+
   // Update Class roster
-  cls.students = studentIds;
+  cls.students.addToSet(...studentIds);
   await cls.save();
-  console.log(`Enrolled ${studentIds.length} students into Class CLS-12B`);
+  console.log(`Enrolled ${studentIds.length} students into class ${classId}`);
 
   // 3. Helper to parse Exam Sheets
   const examConfigs = [
@@ -149,11 +152,7 @@ async function importData() {
   ];
 
   for (const config of examConfigs) {
-    const ws = wb.Sheets[config.sheetName];
-    const rows = xlsx.utils.sheet_to_json(ws, { header: 1 });
-    const studentRows = rows.filter(
-      (r) => typeof r[0] === "number" && r[1] && r[2]
-    );
+    const studentRows = rowsBySheet[config.sheetName];
 
     // Subject teachers as printed on the school's subject-wise sheets.
     const subjectDefs = [
@@ -177,12 +176,12 @@ async function importData() {
       const rawRes = r[12] ? String(r[12]).trim().toUpperCase() : "";
       excelResults[rollNo] = rawRes.startsWith("P") ? "PASS" : rawRes.startsWith("F") ? "FAIL" : "";
       return {
-        studentId: `STU-XII-${rollNo}`,
+        studentId: studentIdByRoll.get(rollNo),
         rollNo,
         studentName: String(r[1]).trim(),
         stream: isMaths ? "Maths" : "Biology",
         vocationalTrade: isMaths ? "Media & Entertainment" : "Health Care",
-        marks: Object.fromEntries(markKeys.map((k, i) => [k, r[3 + i] === "" || r[3 + i] == null ? null : Number(r[3 + i])])),
+        marks: Object.fromEntries(markKeys.map((k, i) => [k, readMark(r[3 + i])])),
         remarks: "",
       };
     });
@@ -250,14 +249,17 @@ async function importData() {
       if (diff.length) console.warn(`  ! ${config.sheetName} overall: ${diff.map((k) => `${k} sheet=${excelOverall[k]} calculated=${overallSummary[k]}`).join(", ")}`);
     }
 
-    let examDoc = await ExamResult.findOne({ examId: config.examId });
+    const sourceExamId = `IMPORT-${classId}-${config.examId}`;
+    let examDoc = await ExamResult.findOne({
+      schoolId, classId, examId: { $in: [sourceExamId, config.examId] },
+    });
     if (!examDoc) {
       examDoc = new ExamResult({
-        examId: config.examId,
+        examId: sourceExamId,
         schoolId,
         classId,
         className: "12",
-        section: "B",
+        section: cls.section || "",
         academicYear: "2026",
         examName: config.examName,
         examType: config.examType,
@@ -270,7 +272,7 @@ async function importData() {
         subjectwiseSummary,
         overallSummary,
         calculationFormula: "top5_board",
-        status: "published",
+        status: publish ? "published" : "draft",
         recordedBy: "excel-import",
       });
       await examDoc.save();
@@ -283,17 +285,18 @@ async function importData() {
       examDoc.studentScores = studentScores;
       examDoc.subjectwiseSummary = subjectwiseSummary;
       examDoc.overallSummary = overallSummary;
-      examDoc.status = "published";
+      examDoc.status = publish ? "published" : "draft";
       await examDoc.save();
       console.log(`Updated ExamResult: ${config.examName}`);
     }
   }
 
-  console.log("\n All 2026 Class XII Unit Test and Quarterly Exam data imported successfully!");
+  console.log(publish ? "\nReviewed results published." : "\nResults staged as drafts for school review.");
   await mongoose.disconnect();
 }
 
 importData().catch((err) => {
   console.error("Import failed:", err);
-  process.exit(1);
+  process.exitCode = 1;
+  return mongoose.disconnect();
 });

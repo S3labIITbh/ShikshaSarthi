@@ -243,6 +243,7 @@ interface AvailableExamItem {
   examName: string;
   month: string;
   examType: string;
+  status?: string;
   subjectScope: string;
   totalMaxMarks: number;
   maxMarksPerSubject: number;
@@ -698,6 +699,7 @@ const ClassPerformanceAnalyticsPage: React.FC = () => {
                   <Badge className="bg-blue-600 text-white font-semibold text-xs py-0.5">
                     {tr(data.activeExam.month || '')} {data.activeExam.academicYear || ''} • {tr("Max:")} {data.activeExam.totalMaxMarks} {tr("marks")}</Badge>
                 )}
+                {data.activeExam?.status === 'draft' && <Badge variant="outline">{tr("Draft")}</Badge>}
                 {isRefreshing && (
                   <Activity className="h-3.5 w-3.5 text-blue-600 animate-spin" />
                 )}
